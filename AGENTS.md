@@ -1,5 +1,7 @@
 # Advisior ("Crop Advisor") — Permanent Project Rules
 
+> **Supported languages are only `en`, `kn`, `hi`, `te`, `ta`.** No other language code, font, synonym list, translation file, or test may exist. Language work in older prompts that mentions other languages is void.
+
 These rules apply across all phases and all agents working in this repository.
 
 ## 1. Real, Never Simulated

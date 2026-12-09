@@ -9,8 +9,8 @@ Every feature follows `AGENTS.md` (real data only, source + fetched-at provenanc
 - Interactive **what-if** sliders/adjustments to explore changes in soil parameters, water availability, or season without altering deterministic ranking logic.
 - Any unverified agronomy threshold is flagged `TODO-VERIFY` with a `source` field.
 
-## 2. Voice-First Across 22 Indian Languages
-- Supports all 22 scheduled Indian languages (+ Indian English) via Sarvam STT/TTS/Translate, with Gnani STT/TTS fallback and Groq Whisper last-resort STT.
+## 2. Voice-First Across 5 Languages (`en`, `kn`, `hi`, `te`, `ta`)
+- Supports English, Kannada, Hindi, Telugu, and Tamil via Sarvam STT/TTS/Translate, with Gnani STT/TTS fallback and Groq Whisper last-resort STT.
 - Push-to-talk / hands-free voice input and spoken audio replies tailored for low-literacy and regional-language farmers.
 - Zero persistent storage or logging of raw audio or transcripts.
 

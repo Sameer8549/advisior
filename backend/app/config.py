@@ -74,9 +74,9 @@ class Settings(BaseSettings):
     # Provider runtime & live-test budgets
     PROVIDER_TIMEOUT_SECONDS: float = Field(default=15.0, ge=1.0, le=120.0)
     PROVIDER_PROBE_TTL_SECONDS: float = Field(default=60.0, ge=1.0, le=600.0)
-    LIVE_TEST_BUDGET_SARVAM: int = Field(default=5, ge=0)
+    LIVE_TEST_BUDGET_SARVAM: int = Field(default=20, ge=0)
     LIVE_TEST_BUDGET_GNANI: int = Field(default=5, ge=0)
-    LIVE_TEST_BUDGET_GROQ: int = Field(default=10, ge=0)
+    LIVE_TEST_BUDGET_GROQ: int = Field(default=15, ge=0)
     LIVE_TEST_BUDGET_DATA_GOV_IN: int = Field(default=5, ge=0)
     LIVE_TEST_BUDGET_OPEN_METEO: int = Field(default=5, ge=0)
 

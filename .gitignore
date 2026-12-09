@@ -32,6 +32,8 @@ backend/.env.*
 *.sqlite
 *.sqlite3
 backend/app/data/*.db*
+backend/app/data/tts_cache/
+backend/app/data/.i18n_translate_cache.json
 ml/data/*.csv
 backend/app/data/crops_user.csv
 
