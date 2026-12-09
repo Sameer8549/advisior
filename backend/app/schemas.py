@@ -7,6 +7,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, Field
 
+SUPPORTED_LANGS = ("en", "kn", "hi", "te", "ta")
+LangCode = Literal["en", "kn", "hi", "te", "ta"]
+
 
 def _normalize_enum_token(value: object, aliases: dict[str, str]) -> object:
     if not isinstance(value, str):
@@ -17,6 +20,8 @@ def _normalize_enum_token(value: object, aliases: dict[str, str]) -> object:
 
 _SOIL_ALIASES = {
     "black soil": "black",
+    "black / regur": "black",
+    "regur": "black",
     "red soil": "red",
     "alluvial soil": "alluvial",
     "sandy soil": "sandy",
@@ -90,7 +95,7 @@ class RecommendRequest(BaseModel):
     season: NormalizedSeason
     rain: NormalizedRain
     water: NormalizedWater
-    locale: Literal["en", "kn", "hi"] = "en"
+    locale: LangCode = "en"
     soil_card: SoilCardInput | None = None
 
 
@@ -104,7 +109,7 @@ class CropResult(BaseModel):
     """Exact CropResult shape consumed by frontend/src/App.tsx."""
 
     name: str
-    local: dict[Literal["en", "kn", "hi"], str]
+    local: dict[LangCode, str]
     tone: str
     score: int = Field(..., ge=1, le=5)
     fit: str
@@ -139,3 +144,63 @@ class RecommendResponse(BaseModel):
     ml_used: bool
     rules_version: str
     sources: list[SourceInfo]
+
+
+class VoiceTranscribeResponse(BaseModel):
+    transcript: str | None = None
+    lang: LangCode | None = None
+    provider: str
+    latency_ms: float = 0.0
+    fallback_used: bool = False
+    low_confidence: bool = False
+    fallback: Literal["tiles"] | None = None
+    format_rejected: bool = False
+    detail: str = ""
+
+
+class VoiceSpeakRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2500)
+    lang: LangCode = "en"
+    voice: str | None = None
+    stream: bool = False
+
+
+class VoiceSpeakResponse(BaseModel):
+    provider: str
+    audio_base64: str | None = None
+    content_type: str = "audio/wav"
+    cached: bool = False
+    cache_age_seconds: float = 0.0
+    latency_ms: float = 0.0
+    fallback_used: bool = False
+    fallback: Literal["browser"] | None = None
+    detail: str = ""
+
+
+class VoiceUnderstandRequest(BaseModel):
+    transcript: str = Field(..., min_length=1, max_length=1000)
+    lang: LangCode = "en"
+
+
+class LlmExtractedIntent(BaseModel):
+    soil: SoilType | None = None
+    season: Season | None = None
+    rain: RainLevel | None = None
+    water: WaterSource | None = None
+    unknown_fields: list[str] = Field(default_factory=list)
+    confidence: float = Field(..., ge=0.0, le=1.0)
+
+
+class VoiceUnderstandResponse(BaseModel):
+    soil: SoilType | None = None
+    season: Season | None = None
+    rain: RainLevel | None = None
+    water: WaterSource | None = None
+    unknown_fields: list[str] = Field(default_factory=list)
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    needs_confirmation: bool
+    disagreements: list[str] = Field(default_factory=list)
+    synonym_matches: dict[str, list[str]] = Field(default_factory=dict)
+    provider: str
+    fallback_used: bool = False
+    latency_ms: float = 0.0

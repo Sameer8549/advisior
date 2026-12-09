@@ -71,5 +71,411 @@
     "season_switch": "In {season_label} season, {extra} more {crop_word} fit ({best_crop}).",
     "soil_card_tip": "Add soil card N, P, K, and pH readings to refine covered crops.",
     "drainage_tip": "Check local sowing windows and drainage before planting."
+  },
+  "locales": {
+    "en": {
+      "fit_labels": {
+        "5": "Very good fit",
+        "4": "Good fit",
+        "3": "Moderate fit",
+        "2": "Weak fit",
+        "1": "Poor fit"
+      },
+      "rain_descriptions": {
+        "low": "<400 mm",
+        "medium": "400-800 mm",
+        "high": ">800 mm"
+      },
+      "labels": {
+        "soil": {
+          "black": "black soil",
+          "red": "red soil",
+          "alluvial": "alluvial soil",
+          "sandy": "sandy soil",
+          "laterite": "laterite soil",
+          "clay": "clay soil"
+        },
+        "season": {
+          "kharif": "Kharif",
+          "rabi": "Rabi",
+          "zaid": "Zaid"
+        },
+        "rain": {
+          "low": "low rainfall",
+          "medium": "medium rainfall",
+          "high": "high rainfall"
+        },
+        "water": {
+          "rainfed": "rainfed",
+          "borewell": "borewell irrigation",
+          "canal": "canal irrigation",
+          "tank": "tank irrigation",
+          "drip": "drip irrigation"
+        }
+      },
+      "facts": {
+        "sow": "Sow",
+        "harvest": "Harvest",
+        "water": "Water"
+      },
+      "summary": "{crop} is a {fit_lower} for your {soil_label} in {season_label} with {rain_label} and {water_label}.",
+      "why_factors": {
+        "soil": {
+          "best": "{soil_cap} is well suited for {crop} root growth and moisture retention.",
+          "ok": "{soil_cap} is workable for {crop} when field drainage and tilth are managed."
+        },
+        "season": {
+          "best": "{season_label} sowing matches {crop}'s primary growing window.",
+          "ok": "{season_label} sowing is viable for {crop} with local variety selection."
+        },
+        "rain": {
+          "best": "Your {rain_label} ({rain_desc}) aligns well with {crop}'s seasonal water pattern.",
+          "ok": "{crop} can tolerate {rain_label} ({rain_desc}) if moisture stress is watched."
+        },
+        "water": {
+          "best": "{water_cap} supports {crop} reliably through key growth stages.",
+          "ok": "{water_cap} is usable for {crop}, though timely irrigation helps during dry spells."
+        },
+        "ml_positive": "Soil card nutrients (N/P/K/pH) align positively with {crop} (+{delta:.1f} rule points).",
+        "ml_negative": "Soil card nutrients (N/P/K/pH) are less typical for {crop} ({delta:.1f} rule points)."
+      },
+      "excluded": {
+        "season_mismatch": "{crop} is suited to {best_seasons} season, not {season_label}.",
+        "soil_mismatch": "{crop} does not match {soil_label} conditions well.",
+        "rain_mismatch": "{crop} is poorly suited to {rain_label} ({rain_desc}).",
+        "water_mismatch": "{crop} requires more reliable irrigation than {water_label}.",
+        "lower_rank": "{crop} ranked outside your top 3 matches for these field conditions."
+      },
+      "improve": {
+        "water_upgrade": "With {water_label}, {extra} more {crop_word} fit ({best_crop}).",
+        "season_switch": "In {season_label} season, {extra} more {crop_word} fit ({best_crop}).",
+        "soil_card_tip": "Add soil card N, P, K, and pH readings to refine covered crops.",
+        "drainage_tip": "Check local sowing windows and drainage before planting."
+      }
+    },
+    "kn": {
+      "fit_labels": {
+        "5": "ತುಂಬಾ ಚೆನ್ನಾಗಿ ಹೊಂದುತ್ತದೆ",
+        "4": "ಒಳ್ಳೆಯ ಹೊಂದಾಣಿಕೆ",
+        "3": "ಮಧ್ಯಮ ಫಿಟ್",
+        "2": "ದುರ್ಬಲ ಫಿಟ್",
+        "1": "ಸರಿಯಾಗಿ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ"
+      },
+      "rain_descriptions": {
+        "low": "<400 ಮಿ.ಮೀ.",
+        "medium": "400-800 ಮಿ.ಮೀ.",
+        "high": ">800 ಮಿ.ಮೀ."
+      },
+      "labels": {
+        "soil": {
+          "black": "ಕಪ್ಪು ಮಣ್ಣು",
+          "red": "ಕೆಂಪು ಮಣ್ಣು",
+          "alluvial": "ಮೆಕ್ಕಲು ಮಣ್ಣು",
+          "sandy": "ಮರಳಿನ ಮಣ್ಣು",
+          "laterite": "ಲ್ಯಾಟರೈಟ್ ಮಣ್ಣು",
+          "clay": "ಜೇಡಿ ಮಣ್ಣು"
+        },
+        "season": {
+          "kharif": "ಖರೀಫ್",
+          "rabi": "ರಬಿ",
+          "zaid": "ಝೈದ್"
+        },
+        "rain": {
+          "low": "ಕಡಿಮೆ ಮಳೆ",
+          "medium": "ಮಧ್ಯಮ ಮಳೆ",
+          "high": "ಹೆಚ್ಚಿನ ಮಳೆ"
+        },
+        "water": {
+          "rainfed": "ಮಳೆ ಆಶ್ರಿತ",
+          "borewell": "ಬೋರ್‌ವೆಲ್ ನೀರಾವರಿ",
+          "canal": "ಕಾಲುವೆ ನೀರಾವರಿ",
+          "tank": "ಟ್ಯಾಂಕ್ ನೀರಾವರಿ",
+          "drip": "ಹನಿ ನೀರಾವರಿ"
+        }
+      },
+      "facts": {
+        "sow": "ಬಿತ್ತಿ",
+        "harvest": "ಕೊಯ್ಲು",
+        "water": "ನೀರು"
+      },
+      "summary": "{crop} ಎಂಬುದು {season_label} ನಲ್ಲಿರುವ ನಿಮ್ಮ {soil_label} ಗಾಗಿ {fit_lower} ಆಗಿದೆ, ಜೊತೆಗೆ {rain_label} ಮತ್ತು {water_label} ಸಹ ಇವೆ.",
+      "why_factors": {
+        "soil": {
+          "best": "{soil_cap} ಬೇರುಗಳ ಬೆಳವಣಿಗೆ ಮತ್ತು ತೇವಾಂಶವನ್ನು ಉಳಿಸಿಕೊಳ್ಳಲು {crop} ಗೆ ಸೂಕ್ತವಾಗಿದೆ.",
+          "ok": "ಕ್ಷೇತ್ರದ ಒಳಚರಂಡಿ ಮತ್ತು ಬೇಸಾಯವನ್ನು ನಿರ್ವಹಿಸಿದಾಗ {soil_cap} ಎಂಬುದು {crop} ಗೆ ಕಾರ್ಯಸಾಧ್ಯವಾಗುತ್ತದೆ."
+        },
+        "season": {
+          "best": "{season_label} ಬಿತ್ತನೆ ಹೊಂದಾಣಿಕೆಗಳು {crop} ರ ಪ್ರಾಥಮಿಕ ಬೆಳೆಯುವ ವಿಂಡೋ.",
+          "ok": "ಸ್ಥಳೀಯ ತಳಿ ಆಯ್ಕೆಯೊಂದಿಗೆ {crop} ಗೆ {season_label} ಬಿತ್ತನೆ ಕಾರ್ಯಸಾಧ್ಯವಾಗಿದೆ."
+        },
+        "rain": {
+          "best": "ನಿಮ್ಮ {rain_label} ({rain_desc}) {crop} ರ ಕಾಲೋಚಿತ ನೀರಿನ ಮಾದರಿಯೊಂದಿಗೆ ಚೆನ್ನಾಗಿ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ.",
+          "ok": "ತೇವಾಂಶದ ಒತ್ತಡವನ್ನು ಗಮನಿಸಿದರೆ {crop} {rain_label} ({rain_desc}) ಅನ್ನು ಸಹಿಸಿಕೊಳ್ಳಬಲ್ಲಳು."
+        },
+        "water": {
+          "best": "{water_cap} ಪ್ರಮುಖ ಬೆಳವಣಿಗೆಯ ಹಂತಗಳ ಮೂಲಕ {crop} ಅನ್ನು ವಿಶ್ವಾಸಾರ್ಹವಾಗಿ ಬೆಂಬಲಿಸುತ್ತದೆ.",
+          "ok": "{water_cap} ಅನ್ನು {crop} ಗೆ ಬಳಸಬಹುದು, ಆದರೂ ಒಣ ಹವೆ ಇರುವಾಗ ಸಕಾಲಿಕ ನೀರಾವರಿ ಸಹಾಯ ಮಾಡುತ್ತದೆ."
+        },
+        "ml_positive": "ಮಣ್ಣಿನ ಕಾರ್ಡ್ ಪೋಷಕಾಂಶಗಳು (N/P/K/pH) {crop} ನೊಂದಿಗೆ ಧನಾತ್ಮಕವಾಗಿ ಹೊಂದಾಣಿಕೆಯಾಗುತ್ತವೆ (+{delta:.1f} ನಿಯಮ ಬಿಂದುಗಳು).",
+        "ml_negative": "ಮಣ್ಣಿನ ಕಾರ್ಡ್ ಪೋಷಕಾಂಶಗಳು (N/P/K/pH) {crop} ಗೆ ಕಡಿಮೆ ವಿಶಿಷ್ಟವಾಗಿವೆ ({delta:.1f} ನಿಯಮ ಬಿಂದುಗಳು)."
+      },
+      "excluded": {
+        "season_mismatch": "{crop} ಎಂಬುದು {best_seasons} ಸೀಸನ್‌ಗೆ ಸೂಕ್ತವಾಗಿದೆ, {season_label} ಅಲ್ಲ.",
+        "soil_mismatch": "{crop} ಎಂಬುದು {soil_label} ಷರತ್ತುಗಳಿಗೆ ಸರಿಯಾಗಿ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ.",
+        "rain_mismatch": "{crop} ಎಂಬುದು {rain_label} ({rain_desc}) ಗೆ ಸೂಕ್ತವಲ್ಲ.",
+        "water_mismatch": "{crop} ಗೆ {water_label} ಗಿಂತ ಹೆಚ್ಚು ವಿಶ್ವಾಸಾರ್ಹ ನೀರಾವರಿ ಅಗತ್ಯವಿದೆ.",
+        "lower_rank": "ಈ ಕ್ಷೇತ್ರ ಪರಿಸ್ಥಿತಿಗಳಿಗೆ ನಿಮ್ಮ ಟಾಪ್ 3 ಹೊಂದಾಣಿಕೆಗಳ ಹೊರಗೆ {crop} ಶ್ರೇಯಾಂಕವನ್ನು ಪಡೆದಿದೆ."
+      },
+      "improve": {
+        "water_upgrade": "{water_label} ಜೊತೆಗೆ, {extra} ಹೆಚ್ಚು {crop_word} ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ ({best_crop}).",
+        "season_switch": "{season_label} ಸೀಸನ್‌ನಲ್ಲಿ, {extra} ಹೆಚ್ಚು {crop_word} ಫಿಟ್ ({best_crop}).",
+        "soil_card_tip": "ಮಣ್ಣಿನ ಕಾರ್ಡ್ N, P, K, ಮತ್ತು pH ವಾಚನಗೋಷ್ಠಿಯನ್ನು ಸೇರಿಸಿ ಮುಚ್ಚಿದ ಬೆಳೆಗಳನ್ನು ಉತ್ತಮಗೊಳಿಸಿ.",
+        "drainage_tip": "ನೆಡುವ ಮೊದಲು ಸ್ಥಳೀಯ ಬಿತ್ತನೆ ಸಮಯ ಮತ್ತು ನೀರು ಬಸಿದು ಹೋಗುವ ವ್ಯವಸ್ಥೆಯನ್ನು ಪರೀಕ್ಷಿಸಿ."
+      }
+    },
+    "hi": {
+      "fit_labels": {
+        "5": "बहुत अच्छी फिटिंग है",
+        "4": "अच्छा फिट है",
+        "3": "मध्यम फिट",
+        "2": "फिटिंग कमजोर है",
+        "1": "खराब फिट"
+      },
+      "rain_descriptions": {
+        "low": "<400 मिमी",
+        "medium": "400-800 मिमी",
+        "high": ">800 मिमी"
+      },
+      "labels": {
+        "soil": {
+          "black": "काली मिट्टी",
+          "red": "लाल मिट्टी",
+          "alluvial": "जलोढ़ मिट्टी",
+          "sandy": "बलुई मिट्टी",
+          "laterite": "लैटेराइट मिट्टी",
+          "clay": "चिकनी मिट्टी"
+        },
+        "season": {
+          "kharif": "खरीफ",
+          "rabi": "रबी",
+          "zaid": "ज़ैद"
+        },
+        "rain": {
+          "low": "कम वर्षा",
+          "medium": "मध्यम वर्षा",
+          "high": "अधिक वर्षा"
+        },
+        "water": {
+          "rainfed": "वर्षा-सिंचित",
+          "borewell": "बोरवेल सिंचाई",
+          "canal": "नहर सिंचाई",
+          "tank": "टैंक सिंचाई",
+          "drip": "ड्रिप सिंचाई"
+        }
+      },
+      "facts": {
+        "sow": "बोओ",
+        "harvest": "कटाई",
+        "water": "पानी"
+      },
+      "summary": "{crop} आपके {soil_label} और {season_label} में {rain_label} व {water_label} के लिए {fit_lower} है।",
+      "why_factors": {
+        "soil": {
+          "best": "{soil_cap} जड़ के विकास और नमी बनाए रखने के लिए {crop} के लिए उपयुक्त है।",
+          "ok": "क्षेत्रीय जल निकासी और जुताई के प्रबंधन के दौरान {soil_cap} , {crop} के लिए काम करने योग्य है।"
+        },
+        "season": {
+          "best": "{season_label} बुवाई के लिए {crop} की प्राथमिक विकास अवधि।",
+          "ok": "स्थानीय किस्म के चयन के साथ {crop} के लिए {season_label} बुवाई व्यवहार्य है।"
+        },
+        "rain": {
+          "best": "आपका {rain_label} ({rain_desc}) {crop} के मौसमी जल पैटर्न के साथ अच्छी तरह से मेल खाता है।",
+          "ok": "{crop} {rain_label} ({rain_desc}) को सहन कर सकती है यदि नमी के तनाव पर ध्यान रखा जाए।"
+        },
+        "water": {
+          "best": "{water_cap} विकास के प्रमुख चरणों के माध्यम से {crop} का विश्वसनीय रूप से समर्थन करता है।",
+          "ok": "{water_cap} का उपयोग {crop} के लिए किया जा सकता है, हालाँकि सूखे के समय में समय पर सिंचाई से मदद मिलती है।"
+        },
+        "ml_positive": "मिट्टी के कार्ड के पोषक तत्व (N/P/K/pH), {crop} के साथ सकारात्मक रूप से संरेखित होते हैं (+{delta:.1f} नियम बिंदु)।",
+        "ml_negative": "मिट्टी कार्ड पोषक तत्व (N/P/K/pH) {crop} ({delta:.1f} नियम बिंदु) के लिए कम विशिष्ट हैं।"
+      },
+      "excluded": {
+        "season_mismatch": "{crop} , {best_seasons} सीज़न के लिए उपयुक्त है, {season_label} के लिए नहीं।",
+        "soil_mismatch": "{crop} अच्छी तरह से {soil_label} की शर्तों से मेल नहीं खाता है।",
+        "rain_mismatch": "{crop} , {rain_label} ({rain_desc}) के लिए उपयुक्त नहीं है।",
+        "water_mismatch": "{crop} को {water_label} की तुलना में अधिक विश्वसनीय सिंचाई की आवश्यकता होती है।",
+        "lower_rank": "इन फ़ील्ड स्थितियों के लिए आपके शीर्ष 3 मैचों में {crop} बाहर है।"
+      },
+      "improve": {
+        "water_upgrade": "{water_label} के साथ, {extra} से अधिक {crop_word} फिट ({best_crop})।",
+        "season_switch": "सीज़न {season_label} में, {extra} से {crop_word} अधिक {best_crop} फिट हैं।",
+        "soil_card_tip": "ढकी हुई फसलों को बेहतर बनाने के लिए मिट्टी कार्ड N, P, K और pH रीडिंग जोड़ें।",
+        "drainage_tip": "रोपण से पहले स्थानीय बुवाई की अवधि और जल निकासी की जाँच करें।"
+      }
+    },
+    "te": {
+      "fit_labels": {
+        "5": "చాలా బాగుంది.",
+        "4": "సరిగ్గా సరిపోయింది",
+        "3": "మితమైన ఫిట్",
+        "2": "సరిగ్గా సరిపోలేదు",
+        "1": "సరిగ్గా సరిపోలేదు"
+      },
+      "rain_descriptions": {
+        "low": "<400 mm",
+        "medium": "400-800 మి.మీ.",
+        "high": ">800 మి.మీ."
+      },
+      "labels": {
+        "soil": {
+          "black": "నల్ల రేగడి మట్టి",
+          "red": "ఎర్ర మట్టి",
+          "alluvial": "ఒండ్రు మట్టి",
+          "sandy": "ఇసుక నేల",
+          "laterite": "లేటరైట్ నేల",
+          "clay": "బంకమట్టి నేల"
+        },
+        "season": {
+          "kharif": "ఖరీఫ్",
+          "rabi": "రబీ",
+          "zaid": "జైద్"
+        },
+        "rain": {
+          "low": "తక్కువ వర్షపాతం",
+          "medium": "మధ్యస్థాయి వర్షపాతం",
+          "high": "ఎక్కువ వర్షపాతం"
+        },
+        "water": {
+          "rainfed": "వర్షాధార",
+          "borewell": "బోరుబావుల ద్వారా సాగు",
+          "canal": "కాలువ నీటిపారుదల",
+          "tank": "ట్యాంక్ నీటిపారుదల",
+          "drip": "డ్రిప్ ఇరిగేషన్"
+        }
+      },
+      "facts": {
+        "sow": "విత్తు",
+        "harvest": "కోత",
+        "water": "నీరు"
+      },
+      "summary": "{crop} అనేది మీ {soil_label} కోసం {season_label} లోని {fit_lower} మరియు {rain_label} మరియు {water_label} తో కూడినది.",
+      "why_factors": {
+        "soil": {
+          "best": "{soil_cap} అనేది {crop} వేరు పెరుగుదల మరియు తేమ నిలుపుదల కోసం బాగా సరిపోతుంది.",
+          "ok": "క్షేత్ర పారుదల మరియు దుక్కిని నిర్వహించినప్పుడు {soil_cap} అనేది {crop} కు పనికొస్తుంది."
+        },
+        "season": {
+          "best": "{season_label} విత్తనాలు నాటే సమయం {crop} యొక్క ప్రధాన పెరుగుదల సమయం.",
+          "ok": "స్థానిక రకాలను ఎంచుకోవడం ద్వారా {crop} కోసం {season_label} విత్తడం సాధ్యమవుతుంది."
+        },
+        "rain": {
+          "best": "మీ {rain_label} ({rain_desc}) అనేది {crop} యొక్క కాలానుగుణ నీటి నమూనాతో బాగా సరిపోతుంది.",
+          "ok": "తేమ ఒత్తిడిని గమనిస్తే {crop} అనేది {rain_label} ({rain_desc}) ని తట్టుకోగలదు."
+        },
+        "water": {
+          "best": "{water_cap} అనేది కీలక వృద్ధి దశల ద్వారా {crop}కు నమ్మకంగా మద్దతు ఇస్తుంది.",
+          "ok": "పొడి కాలాల్లో సకాలంలో నీటిపారుదల సహాయపడినప్పటికీ, {water_cap} అనేది {crop} కోసం ఉపయోగించవచ్చు."
+        },
+        "ml_positive": "నేల కార్డు పోషకాలు (N/P/K/pH) {crop}తో సానుకూలంగా సమలేఖనం అవుతాయి (+{delta:.1f} నియమం పాయింట్లు).",
+        "ml_negative": "నేల కార్డు పోషకాలు (N/P/K/pH) {crop} ({delta:.1f} నియమం పాయింట్లు) కోసం తక్కువ సాధారణం."
+      },
+      "excluded": {
+        "season_mismatch": "{crop} అనేది {best_seasons} సీజన్‌కు సరిపోతుంది, {season_label} కు కాదు.",
+        "soil_mismatch": "{crop} అనేది {soil_label} షరతులకు సరిగ్గా సరిపోలడం లేదు.",
+        "rain_mismatch": "{crop} అనేది {rain_label} ({rain_desc}) కు సరిగ్గా సరిపోదు.",
+        "water_mismatch": "{crop} కి {water_label} కంటే మరింత నమ్మకమైన నీటిపారుదల అవసరం.",
+        "lower_rank": "ఈ ఫీల్డ్ పరిస్థితులకు మీ టాప్ 3 మ్యాచ్‌ల వెలుపల {crop} ర్యాంక్ ఉంది."
+      },
+      "improve": {
+        "water_upgrade": "{water_label} తో, {extra} ఎక్కువ {crop_word} సరిపోతుంది ({best_crop}).",
+        "season_switch": "{season_label} సీజన్‌లో, {extra} కంటే {crop_word} ఎక్కువ ఫిట్ ({best_crop}).",
+        "soil_card_tip": "కప్పబడిన పంటలను మెరుగుపరచడానికి మట్టి కార్డు N, P, K మరియు pH రీడింగ్‌లను జోడించండి.",
+        "drainage_tip": "నాటడానికి ముందు స్థానిక విత్తనాలు నాటే సమయాలను, నీటి పారుదలని తనిఖీ చేయండి."
+      }
+    },
+    "ta": {
+      "fit_labels": {
+        "5": "மிகவும் நல்ல பொருத்தம்.",
+        "4": "சரியாகப் பொருந்துகிறது",
+        "3": "மிதமான பொருத்தம்",
+        "2": "சரியாகப் பொருந்தவில்லை",
+        "1": "சரியாகப் பொருந்தவில்லை"
+      },
+      "rain_descriptions": {
+        "low": "<400 மிமீ",
+        "medium": "400-800 மி.மீ.",
+        "high": ">800 மி.மீ."
+      },
+      "labels": {
+        "soil": {
+          "black": "கருப்பு மண்",
+          "red": "சிவப்பு மண்",
+          "alluvial": "வண்டல் மண்",
+          "sandy": "மணற்பாங்கான மண்",
+          "laterite": "களிமண் மண்",
+          "clay": "களிமண்"
+        },
+        "season": {
+          "kharif": "கரீஃப்",
+          "rabi": "ரபி",
+          "zaid": "ஸைத்"
+        },
+        "rain": {
+          "low": "குறைந்த மழைப்பொழிவு",
+          "medium": "மிதமான மழை",
+          "high": "அதிக மழை"
+        },
+        "water": {
+          "rainfed": "மழைநீர் பாசனம்",
+          "borewell": "குழாய் கிணறு பாசனம்",
+          "canal": "வாய்க்கால் பாசனம்",
+          "tank": "குளம் பாசனம்",
+          "drip": "சொட்டு நீர் பாசனம்"
+        }
+      },
+      "facts": {
+        "sow": "விதை",
+        "harvest": "அறுவடை",
+        "water": "தண்ணீர்"
+      },
+      "summary": "{crop} என்பது {season_label} இல் உள்ள உங்கள் {soil_label} க்கான {fit_lower} ஆகும், மேலும் {rain_label} மற்றும் {water_label} உடன்.",
+      "why_factors": {
+        "soil": {
+          "best": "{soil_cap} ஆனது {crop} வேர் வளர்ச்சிக்கும் ஈரப்பதத்தைத் தக்கவைப்பதற்கும் ஏற்றது.",
+          "ok": "வயல் வடிகால் மற்றும் உழவு நிர்வகிக்கப்படும்போது, {soil_cap} என்பது {crop}க்கு வேலை செய்யக்கூடியதாக இருக்கும்."
+        },
+        "season": {
+          "best": "{season_label} விதைப்புப் போட்டிகள் {crop} இன் முதன்மை வளரும் சாளரத்தை.",
+          "ok": "உள்ளூர் வகை தேர்வுகளுடன் {crop} க்கு {season_label} விதைப்பு சாத்தியமாகும்."
+        },
+        "rain": {
+          "best": "உங்களுடைய {rain_label} ({rain_desc}) ஆனது {crop} இன் பருவகால நீர் முறையுடன் நன்றாக ஒத்துப்போகிறது.",
+          "ok": "ஈரப்பதம் காரணமாக ஏற்படும் அழுத்தத்தைக் கவனித்தால், {crop} ஆனது {rain_label} ({rain_desc}) ஐத் தாங்கும்."
+        },
+        "water": {
+          "best": "{water_cap} முக்கிய வளர்ச்சி நிலைகள் மூலம் {crop} ஐ நம்பகத்தன்மையுடன் ஆதரிக்கிறது.",
+          "ok": "வறண்ட காலங்களில் சரியான நேரத்தில் நீர்ப்பாசனம் செய்தால், {water_cap} என்பது {crop}க்கு பயன்படுத்தக்கூடியதாக இருக்கும்."
+        },
+        "ml_positive": "மண் அட்டை ஊட்டச்சத்துக்கள் (N/P/K/pH) {crop} உடன் நேர்மறையாக ஒத்துப்போகின்றன (+{delta:.1f} விதி புள்ளிகள்).",
+        "ml_negative": "மண் அட்டை ஊட்டச்சத்துக்கள் (N/P/K/pH) {crop}க்கு குறைவான பொதுவானவை ({delta:.1f} விதி புள்ளிகள்)."
+      },
+      "excluded": {
+        "season_mismatch": "{crop} என்பது {best_seasons} சீசனுக்குப் பொருந்தும், {season_label}க்கு அல்ல.",
+        "soil_mismatch": "{crop} ஆனது {soil_label} நிபந்தனைகளுடன் சரியாகப் பொருந்தவில்லை.",
+        "rain_mismatch": "{crop} என்பது {rain_label} ({rain_desc})க்கு பொருத்தமற்றது.",
+        "water_mismatch": "{crop}க்கு {water_label}ஐ விட நம்பகமான நீர்ப்பாசனம் தேவைப்படுகிறது.",
+        "lower_rank": "இந்த கள நிலைமைகளுக்கு உங்கள் முதல் 3 பொருத்தங்களுக்கு வெளியே {crop} தரவரிசைப்படுத்தப்பட்டுள்ளது."
+      },
+      "improve": {
+        "water_upgrade": "{water_label} உடன், {extra} ஆனது {crop_word} ஐ விட {best_crop} பொருத்தமாக இருக்கும்.",
+        "season_switch": "{season_label} சீசனில், {extra} ஆனது {crop_word} ஃபிட் ({best_crop}).",
+        "soil_card_tip": "மண் அட்டை N, P, K மற்றும் pH அளவீடுகளைச் சேர்த்து மூடப்பட்ட பயிர்களைச் செம்மைப்படுத்தவும்.",
+        "drainage_tip": "நடவு செய்வதற்கு முன் உள்ளூர் விதைப்பு காலங்கள் மற்றும் வடிகால்களை சரிபார்க்கவும்."
+      }
+    }
+  },
+  "locales_meta": {
+    "verification": "TODO-VERIFY",
+    "source": "sarvam-translate:v1 from English templates"
   }
 }

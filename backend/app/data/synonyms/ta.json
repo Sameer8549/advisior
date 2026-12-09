@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "lang": "ta",
+    "needs_review": true,
+    "verification": "TODO-VERIFY",
+    "source": "TODO-VERIFY: Tamil regional agronomy terms pending native review"
+  },
+  "soil": {
+    "black": ["கரிசல் மண்", "கரிசல்", "கருப்பு மண்", "karisal", "karisal man", "regur"],
+    "red": ["செம்மண்", "சிவப்பு மண்", "semman"],
+    "alluvial": ["வண்டல் மண்", "வண்டல்", "vandal", "vandal man"],
+    "sandy": ["மணல் மண்", "மணல்", "manal", "manal man"],
+    "laterite": ["செம்புரை மண்", "laterite"],
+    "clay": ["களிமண்", "kaliman"]
+  },
+  "season": {
+    "kharif": ["கரீப்", "பருவமழை", "குறுவை", "kharif"],
+    "rabi": ["ரபி", "சம்பா", "குளிர்காலம்", "rabi"],
+    "zaid": ["சையத்", "கோடை", "zaid"]
+  },
+  "rain": {
+    "low": ["குறைந்த மழை", "குறைவான மழை", "kuraintha mazhai"],
+    "medium": ["மிதமான மழை", "சராசரி மழை", "mithamana mazhai"],
+    "high": ["அதிக மழை", "கனமழை", "adhiga mazhai"]
+  },
+  "water": {
+    "rainfed": ["மானாவாரி", "மழை நீர் மட்டும்", "maanavari", "rainfed"],
+    "borewell": ["ஆழ்துளை கிணறு", "போர்வெல்", "borewell"],
+    "canal": ["கால்வாய்", "வாய்க்கால்", "kaalvaai", "canal"],
+    "tank": ["குளம்", "ஏரி", "kulam", "tank"],
+    "drip": ["சொட்டு நீர்", "சொட்டு நீர்ப்பாசனம்", "sottu neer", "drip"]
+  }
+}

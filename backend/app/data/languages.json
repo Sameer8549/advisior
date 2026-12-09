@@ -1,0 +1,89 @@
+{
+  "languages": [
+    {
+      "code": "en",
+      "native_name": "English",
+      "english_name": "English",
+      "script": "Latin",
+      "bcp47": "en-IN",
+      "reviewed": true,
+      "stt": [
+        "sarvam:saaras:v4",
+        "gnani:prisma-v3.0",
+        "groq:whisper-large-v3-turbo"
+      ],
+      "tts": [
+        "sarvam:bulbul:v3",
+        "gnani:timbre-v3.0"
+      ]
+    },
+    {
+      "code": "kn",
+      "native_name": "ಕನ್ನಡ",
+      "english_name": "Kannada",
+      "script": "Kannada",
+      "bcp47": "kn-IN",
+      "reviewed": false,
+      "stt": [
+        "sarvam:saaras:v4",
+        "gnani:prisma-v3.0",
+        "groq:whisper-large-v3-turbo"
+      ],
+      "tts": [
+        "sarvam:bulbul:v3",
+        "gnani:timbre-v3.0"
+      ]
+    },
+    {
+      "code": "hi",
+      "native_name": "हिन्दी",
+      "english_name": "Hindi",
+      "script": "Devanagari",
+      "bcp47": "hi-IN",
+      "reviewed": false,
+      "stt": [
+        "sarvam:saaras:v4",
+        "gnani:prisma-v3.0",
+        "groq:whisper-large-v3-turbo"
+      ],
+      "tts": [
+        "sarvam:bulbul:v3",
+        "gnani:timbre-v3.0"
+      ]
+    },
+    {
+      "code": "te",
+      "native_name": "తెలుగు",
+      "english_name": "Telugu",
+      "script": "Telugu",
+      "bcp47": "te-IN",
+      "reviewed": false,
+      "stt": [
+        "sarvam:saaras:v4",
+        "gnani:prisma-v3.0",
+        "groq:whisper-large-v3-turbo"
+      ],
+      "tts": [
+        "sarvam:bulbul:v3",
+        "gnani:timbre-v3.0"
+      ]
+    },
+    {
+      "code": "ta",
+      "native_name": "தமிழ்",
+      "english_name": "Tamil",
+      "script": "Tamil",
+      "bcp47": "ta-IN",
+      "reviewed": false,
+      "stt": [
+        "sarvam:saaras:v4",
+        "gnani:prisma-v3.0",
+        "groq:whisper-large-v3-turbo"
+      ],
+      "tts": [
+        "sarvam:bulbul:v3",
+        "gnani:timbre-v3.0"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "lang": "hi",
+    "needs_review": true,
+    "verification": "TODO-VERIFY",
+    "source": "TODO-VERIFY: Hindi regional agronomy terms pending native review"
+  },
+  "soil": {
+    "black": ["काली मिट्टी", "काली", "रेगुर", "kali mitti", "regur"],
+    "red": ["लाल मिट्टी", "लाल", "lal mitti"],
+    "alluvial": ["जलोढ़", "जलोढ़ मिट्टी", "दोमट", "jalodh", "domat"],
+    "sandy": ["बलुई", "रेतीली", "रेतीली मिट्टी", "balui", "retili"],
+    "laterite": ["लेटेराइट", "लेटेराइट मिट्टी", "laterite"],
+    "clay": ["चिकनी मिट्टी", "चिकनी", "chikni mitti", "chikni"]
+  },
+  "season": {
+    "kharif": ["खरीफ", "खरीफ़", "मानसून", "बरसात", "kharif"],
+    "rabi": ["रबी", "सर्दी", "ठंड", "rabi"],
+    "zaid": ["जायद", "ज़ायद", "गर्मी", "zaid"]
+  },
+  "rain": {
+    "low": ["कम बारिश", "हल्की बारिश", "कम वर्षा", "kam barish"],
+    "medium": ["मध्यम बारिश", "सामान्य बारिश", "औसत बारिश", "madhyam barish"],
+    "high": ["अधिक बारिश", "ज़्यादा बारिश", "ज्यादा बारिश", "भारी बारिश", "tez barish"]
+  },
+  "water": {
+    "rainfed": ["वर्षा आधारित", "बारानी", "केवल बारिश", "barani", "rainfed"],
+    "borewell": ["बोरवेल", "नलकूप", "ट्यूबवेल", "borewell", "tubewell"],
+    "canal": ["नहर", "nahar", "canal"],
+    "tank": ["तालाब", "कुंड", "talab", "tank"],
+    "drip": ["ड्रिप", "टपक सिंचाई", "फव्वारा", "drip"]
+  }
+}

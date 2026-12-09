@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "lang": "en",
+    "needs_review": true,
+    "verification": "TODO-VERIFY",
+    "source": "TODO-VERIFY: regional Indian soil/season/rain/water terminology list"
+  },
+  "soil": {
+    "black": ["black", "black soil", "black cotton", "regur", "kali mitti", "karisu", "karisal", "nalla regadi"],
+    "red": ["red", "red soil", "red loam", "lal mitti", "kempu mannu", "semman", "erra matti"],
+    "alluvial": ["alluvial", "alluvial soil", "silt", "river silt", "loam", "jalodh", "mekkalu"],
+    "sandy": ["sandy", "sandy soil", "sand", "retili", "balui", "maralu", "isuka", "manal"],
+    "laterite": ["laterite", "laterite soil", "jambittige"],
+    "clay": ["clay", "clay soil", "heavy clay", "jedi", "chikni", "banka matti", "kaliman"]
+  },
+  "season": {
+    "kharif": ["kharif", "monsoon", "rainy season", "mungaru"],
+    "rabi": ["rabi", "winter", "post monsoon", "hingaru"],
+    "zaid": ["zaid", "summer", "besige"]
+  },
+  "rain": {
+    "low": ["low", "low rain", "low rainfall", "less rain", "dry", "scarce", "below 400"],
+    "medium": ["medium", "medium rain", "moderate rain", "moderate rainfall", "average rain", "400 to 800"],
+    "high": ["high", "high rain", "heavy rain", "heavy rainfall", "lots of rain", "above 800"]
+  },
+  "water": {
+    "rainfed": ["rainfed", "rainfed only", "rain only", "no irrigation", "barani", "maanavari"],
+    "borewell": ["borewell", "bore well", "tubewell", "tube well", "groundwater", "pump"],
+    "canal": ["canal", "flow irrigation", "dam canal"],
+    "tank": ["tank", "pond", "tank or pond", "stored water", "kere", "talab", "cheruvu", "kulam"],
+    "drip": ["drip", "sprinkler", "drip or sprinkler", "micro irrigation"]
+  }
+}

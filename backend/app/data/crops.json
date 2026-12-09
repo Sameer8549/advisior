@@ -8,7 +8,9 @@
       "names": {
         "en": "Pigeon pea",
         "kn": "ತೊಗರಿ",
-        "hi": "अरहर"
+        "hi": "अरहर",
+        "te": "కంది",
+        "ta": "துவரை"
       },
       "tone": "crop-tur",
       "verification": "TODO-VERIFY",
@@ -83,7 +85,9 @@
         "kn": "ನೀರು ನಿಲ್ಲದಂತೆ ನೋಡಿಕೊಳ್ಳಿ. ಭಾರೀ ಮಳೆಯ ನಂತರ ನೀರು ಹರಿದುಹೋಗುವಂತೆ ಮಾಡಿ.",
         "hi": "खेत में पानी न जमा होने दें। भारी बारिश के बाद जल निकासी करें।",
         "verification": "TODO-VERIFY",
-        "source": "TODO-VERIFY: conservative placeholder"
+        "source": "TODO-VERIFY: conservative placeholder",
+        "te": "నీరు నిల్వ ఉండకుండా చూసుకోండి. భారీ వర్షం తర్వాత లోతట్టు ప్రాంతాల్లోని నీటిని బయటకు పంపండి.",
+        "ta": "தேங்கி நிற்கும் நீரைத் தவிர்க்கவும். பலத்த மழைக்குப் பிறகு தாழ்வான இடங்களில் தேங்கிய நீரை வடியுங்கள்."
       },
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
@@ -96,7 +100,9 @@
       "names": {
         "en": "Sorghum",
         "kn": "ಜೋಳ",
-        "hi": "ज्वार"
+        "hi": "ज्वार",
+        "te": "సొర్ఘం",
+        "ta": "சோளம்"
       },
       "tone": "crop-jowar",
       "verification": "TODO-VERIFY",
@@ -179,7 +185,9 @@
         "kn": "ಮೊದಲ ಮೂರು ವಾರಗಳಲ್ಲಿ ಸಸಿಗಳನ್ನು ಕಾಂಡ ನೊಣದ ಹಾನಿಗಾಗಿ ಗಮನಿಸಿ.",
         "hi": "शुरुआती तीन सप्ताहों में तना मक्खी के नुकसान की निगरानी करें।",
         "verification": "TODO-VERIFY",
-        "source": "TODO-VERIFY: conservative placeholder"
+        "source": "TODO-VERIFY: conservative placeholder",
+        "te": "మొదటి మూడు వారాల్లో మొలకల ఎగువ భాగంలో ఎగురుతూ ఎగిరిపోయే పురుగుల నష్టాన్ని పర్యవేక్షించండి.",
+        "ta": "முதல் மூன்று வாரங்களில் இளம் நாற்றுகளைச் சுட்டு ஈ தாக்குதலைக் கண்காணிக்கவும்."
       },
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
@@ -192,7 +200,9 @@
       "names": {
         "en": "Cotton",
         "kn": "ಹತ್ತಿ",
-        "hi": "कपास"
+        "hi": "कपास",
+        "te": "పత్తి",
+        "ta": "பருத்தி"
       },
       "tone": "crop-cotton",
       "verification": "TODO-VERIFY",
@@ -266,7 +276,9 @@
         "kn": "ಮಳೆ ಬೇಗ ನಿಂತರೆ ಮಳೆಯಾಶ್ರಿತ ಹತ್ತಿಗೆ ಅಪಾಯ ಹೆಚ್ಚು; ಗುಲಾಬಿ ಕಾಯಿಕೊರಕವನ್ನು ಗಮನಿಸಿ.",
         "hi": "मानसून जल्दी खत्म होने पर असिंचित कपास में जोखिम अधिक होता है; गुलाबी सुंडी की निगरानी करें।",
         "verification": "TODO-VERIFY",
-        "source": "TODO-VERIFY: conservative placeholder"
+        "source": "TODO-VERIFY: conservative placeholder",
+        "te": "వర్షాధార పత్తికి రుతుపవనాలు ముందుగా ముగిస్తే ఎక్కువ ప్రమాదం ఉంటుంది; గులాబీ రంగు బొల్లి పురుగు కోసం వెతకండి.",
+        "ta": "பருவமழை சீக்கிரமே முடிந்தால் மானாவாரி பருத்தி அதிக ஆபத்தை கொண்டுள்ளது; அதனால் இளஞ்சிவப்பு அந்துப்பூச்சிகளைத் தேடுங்கள்."
       },
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
@@ -279,7 +291,9 @@
       "names": {
         "en": "Paddy / Rice",
         "kn": "ಭತ್ತ",
-        "hi": "धान"
+        "hi": "धान",
+        "te": "వరి / బియ్యం",
+        "ta": "நெல் / அரிசி"
       },
       "tone": "crop-rice",
       "verification": "TODO-VERIFY",
@@ -363,7 +377,9 @@
         "kn": "ಹೂ ಬಿಡುವ ಮತ್ತು ಕಾಳು ತುಂಬುವ ಹಂತದಲ್ಲಿ ನೀರಿನ ಲಭ್ಯತೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
         "hi": "फूल आने और दाने भरने के समय पानी की उपलब्धता सुनिश्चित करें।",
         "verification": "TODO-VERIFY",
-        "source": "TODO-VERIFY: conservative placeholder"
+        "source": "TODO-VERIFY: conservative placeholder",
+        "te": "పుష్పించే సమయంలో మరియు ధాన్యం నింపే సమయంలో నమ్మకమైన కట్టడం మరియు నీటి సరఫరా ఉండేలా చూసుకోండి.",
+        "ta": "பூக்கும்போதும், தானியங்கள் சேரும்போதும் நம்பகமான கட்டுதல் மற்றும் நீர் விநியோகத்தை உறுதிசெய்யவும்."
       },
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
@@ -376,7 +392,9 @@
       "names": {
         "en": "Maize",
         "kn": "ಮೆಕ್ಕೆಜೋಳ",
-        "hi": "मक्का"
+        "hi": "मक्का",
+        "te": "మొక్కజొన్న",
+        "ta": "சோளம்"
       },
       "tone": "crop-maize",
       "verification": "TODO-VERIFY",
@@ -473,7 +491,9 @@
         "kn": "ಸಸಿ ಹಂತದಲ್ಲಿ ನೀರು ನಿಲ್ಲದಂತೆ ನೋಡಿಕೊಳ್ಳಿ; ಲದ್ದಿ ಹುಳುವಿನ ಬಗ್ಗೆ ಎಚ್ಚರವಿರಲಿ.",
         "hi": "पौध अवस्था में जलभराव से बचें; फॉल आर्मीवर्म की निगरानी करें।",
         "verification": "TODO-VERIFY",
-        "source": "TODO-VERIFY: conservative placeholder"
+        "source": "TODO-VERIFY: conservative placeholder",
+        "te": "మొలక దశలో నీటి నిల్వను నివారించండి; చిన్న చుట్టలలో ఫాల్ ఆర్మీవార్మ్ కోసం చూడండి.",
+        "ta": "நாற்றின் கட்டத்தில் நீர் தேங்குவதைத் தவிர்க்கவும்; இளம் சுழல்களில் ஃபால் அர்மிப்புழுவை கவனியுங்கள்."
       },
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
@@ -486,7 +506,9 @@
       "names": {
         "en": "Finger millet",
         "kn": "ರಾಗಿ",
-        "hi": "रागी"
+        "hi": "रागी",
+        "te": "చిరుమణి",
+        "ta": "தினை"
       },
       "tone": "crop-ragi",
       "verification": "TODO-VERIFY",
@@ -570,7 +592,9 @@
         "kn": "ಮೊದಲ 30 ದಿನ ಕಳೆ ನಿಯಂತ್ರಿಸಿ ಮತ್ತು ತೇವಾಂಶ ಹೆಚ್ಚಿದ್ದಾಗ ಬೆಂಕಿ ರೋಗ ಗಮನಿಸಿ.",
         "hi": "पहले 30 दिनों तक खरपतवार नियंत्रण रखें और नमी में झुलसा रोग की जांच करें।",
         "verification": "TODO-VERIFY",
-        "source": "TODO-VERIFY: conservative placeholder"
+        "source": "TODO-VERIFY: conservative placeholder",
+        "te": "మొదటి 30 రోజులలో విత్తనమడిని కలుపు లేకుండా ఉంచండి మరియు తేమతో కూడిన వాతావరణంలో బ్లాస్ట్ కోసం చూడండి.",
+        "ta": "முதல் 30 நாட்களுக்கு விதைப்படுக்கையில் களைகள் இல்லாமல் பார்த்துக் கொள்ளுங்கள், ஈரப்பதமான காலநிலையில் வெடிப்பு நோய் ஏற்படாமல் பார்த்துக் கொள்ளுங்கள்."
       },
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
@@ -583,7 +607,9 @@
       "names": {
         "en": "Groundnut",
         "kn": "ಕಡಲೆಕಾಯಿ",
-        "hi": "मूंगफली"
+        "hi": "मूंगफली",
+        "te": "వేరుశనగ",
+        "ta": "நிலக்கடலை"
       },
       "tone": "crop-groundnut",
       "verification": "TODO-VERIFY",
@@ -677,7 +703,9 @@
         "kn": "ಕಾಯಿ ಕಟ್ಟುವ ಸಮಯದಲ್ಲಿ ಮಣ್ಣು ಸಡಿಲವಾಗಿರಲಿ; ಕೊಯ್ಲಿನ ವೇಳೆ ಹೆಚ್ಚು ತೇವಾಂಶ ತಪ್ಪಿಸಿ.",
         "hi": "फलियां बनते समय मिट्टी भुरभुरी रखें; कटाई के पास अधिक नमी से बचें।",
         "verification": "TODO-VERIFY",
-        "source": "TODO-VERIFY: conservative placeholder"
+        "source": "TODO-VERIFY: conservative placeholder",
+        "te": "వదులుగా ఉండే పై మట్టి పెగ్గింగ్‌కు సహాయపడుతుంది; అఫ్లాటాక్సిన్‌ను నివారించడానికి పంట సమయంలో అధిక తేమను నివారించండి.",
+        "ta": "தளர்வான மேல் மண் அள்ளுவதற்கு உதவுகிறது; அறுவடைக்கு அருகில் அதிக ஈரப்பதத்தைத் தவிர்ப்பது அஃப்ளாடாக்சினைத் தடுக்க உதவும்."
       },
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
@@ -690,7 +718,9 @@
       "names": {
         "en": "Sugarcane",
         "kn": "ಕಬ್ಬು",
-        "hi": "गन्ना"
+        "hi": "गन्ना",
+        "te": "చెరకు",
+        "ta": "கரும்பு"
       },
       "tone": "crop-sugarcane",
       "verification": "TODO-VERIFY",
@@ -773,7 +803,9 @@
         "kn": "ವರ್ಷಪೂರ್ತಿ ನೀರಾವರಿ ಅಗತ್ಯವಿದೆ; ಮಳೆಯಾಶ್ರಿತ ಬೆಳೆಯಾಗಿ ಬೆಳೆಯಬೇಡಿ.",
         "hi": "साल भर सिंचाई की आवश्यकता होती है; केवल वर्षा आधारित बुवाई न करें।",
         "verification": "TODO-VERIFY",
-        "source": "TODO-VERIFY: conservative placeholder"
+        "source": "TODO-VERIFY: conservative placeholder",
+        "te": "సంవత్సరం పొడవునా నీటిపారుదల అవసరం; వర్షాధార-మాత్రమే నాటడం మానుకోండి.",
+        "ta": "வருடம் முழுவதும் நீர்ப்பாசனம் தேவைப்படுகிறது; மழைநீரை மட்டுமே நம்பியிருக்கும் நடவு முறையைத் தவிர்க்கவும்."
       },
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",

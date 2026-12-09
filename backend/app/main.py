@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from app.config import Settings, get_settings
 from app.middleware import SecurityAndLoggingMiddleware, SlidingWindowRateLimiter
 from app.providers.registry import ProviderRegistry
-from app.routers import crops, health
+from app.routers import crops, health, languages, voice
 from app.services.db import check_db_ready
 from app.services.ml_model import load_ml_model
 from app.services.rules import load_rule_assets
@@ -106,6 +106,8 @@ def create_app(
 
     app.include_router(health.router)
     app.include_router(crops.router)
+    app.include_router(languages.router)
+    app.include_router(voice.router)
     return app
 
 

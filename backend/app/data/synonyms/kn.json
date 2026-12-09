@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "lang": "kn",
+    "needs_review": true,
+    "verification": "TODO-VERIFY",
+    "source": "TODO-VERIFY: Kannada regional agronomy terms pending native review"
+  },
+  "soil": {
+    "black": ["ಕಪ್ಪು ಮಣ್ಣು", "ಕಪ್ಪು", "ಎರೆ ಮಣ್ಣು", "ಕರಿಸು", "kappu mannu", "ere mannu", "karisu", "regur"],
+    "red": ["ಕೆಂಪು ಮಣ್ಣು", "ಕೆಂಪು", "kempu mannu"],
+    "alluvial": ["ಮೆಕ್ಕಲು ಮಣ್ಣು", "ಮೆಕ್ಕಲು", "mekkalu mannu", "mekkalu"],
+    "sandy": ["ಮರಳು ಮಣ್ಣು", "ಮರಳು", "maralu mannu", "maralu"],
+    "laterite": ["ಜಂಬಿಟ್ಟಿಗೆ", "ಜಂಬಿಟ್ಟಿಗೆ ಮಣ್ಣು", "jambittige"],
+    "clay": ["ಜೇಡಿ ಮಣ್ಣು", "ಜೇಡಿ", "jedi mannu", "jedi"]
+  },
+  "season": {
+    "kharif": ["ಮುಂಗಾರು", "ಖರೀಫ್", "ಮಳೆಗಾಲ", "mungaru", "kharif"],
+    "rabi": ["ಹಿಂಗಾರು", "ರಬಿ", "ಚಳಿಗಾಲ", "hingaru", "rabi"],
+    "zaid": ["ಬೇಸಿಗೆ", "ಜೈದ್", "besige", "zaid"]
+  },
+  "rain": {
+    "low": ["ಕಡಿಮೆ ಮಳೆ", "ಸ್ವಲ್ಪ ಮಳೆ", "kadime male"],
+    "medium": ["ಮಧ್ಯಮ ಮಳೆ", "ಸಾಧಾರಣ ಮಳೆ", "madhyama male"],
+    "high": ["ಹೆಚ್ಚು ಮಳೆ", "ಭಾರೀ ಮಳೆ", "ಜೋರು ಮಳೆ", "hechchu male"]
+  },
+  "water": {
+    "rainfed": ["ಮಳೆ ಆಶ್ರಿತ", "ಮಳೆಯಾಶ್ರಿತ", "ನೀರಾವರಿ ಇಲ್ಲ", "male ashrita"],
+    "borewell": ["ಬೋರ್‌ವೆಲ್", "ಬೋರ್ ವೆಲ್", "ಕೊಳವೆ ಬಾವಿ", "borewell"],
+    "canal": ["ಕಾಲುವೆ", "kaluve", "canal"],
+    "tank": ["ಕೆರೆ", "ಕೊಳ", "kere", "tank"],
+    "drip": ["ಹನಿ ನೀರಾವರಿ", "ತುಂತುರು ನೀರಾವರಿ", "hani neeravari", "drip"]
+  }
+}

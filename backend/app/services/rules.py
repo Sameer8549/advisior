@@ -214,6 +214,13 @@ def compute_rule_score(
     return round(raw, 2), factors
 
 
+def _locale_reasons(reasons: dict[str, Any], locale: str) -> dict[str, Any]:
+    loc_map = reasons.get("locales")
+    if isinstance(loc_map, dict) and isinstance(loc_map.get(locale), dict):
+        return loc_map[locale]
+    return reasons
+
+
 def _blocking_reason(
     crop: dict[str, Any],
     factors: dict[str, tuple[float, str]],
@@ -222,12 +229,15 @@ def _blocking_reason(
     *,
     is_season_mismatch: bool,
 ) -> tuple[str, str]:
-    labels = reasons["labels"]
-    rain_desc = reasons["rain_descriptions"][req.rain.value]
+    loc_reasons = _locale_reasons(reasons, req.locale)
+    labels = loc_reasons["labels"]
+    rain_desc = loc_reasons["rain_descriptions"][req.rain.value]
+    crop_display = crop["names"].get(req.locale) if req.locale != "en" else crop["name"]
+    crop_display = crop_display or crop["name"]
     if is_season_mismatch:
         best_seasons = ", ".join(labels["season"][s] for s in crop["season"].get("best", [])) or "another"
-        msg = reasons["excluded"]["season_mismatch"].format(
-            crop=crop["name"],
+        msg = loc_reasons["excluded"]["season_mismatch"].format(
+            crop=crop_display,
             best_seasons=best_seasons,
             season_label=labels["season"][req.season.value],
         )
@@ -236,8 +246,8 @@ def _blocking_reason(
     weakest_key = min(("soil", "rain", "water"), key=lambda k: factors[k][0])
     if factors[weakest_key][0] == 0.0:
         code = f"{weakest_key}_mismatch"
-        msg = reasons["excluded"][code].format(
-            crop=crop["name"],
+        msg = loc_reasons["excluded"][code].format(
+            crop=crop_display,
             soil_label=labels["soil"][req.soil.value],
             rain_label=labels["rain"][req.rain.value],
             rain_desc=rain_desc,
@@ -245,7 +255,7 @@ def _blocking_reason(
         )
         return code, msg
 
-    return "lower_rank", reasons["excluded"]["lower_rank"].format(crop=crop["name"])
+    return "lower_rank", loc_reasons["excluded"]["lower_rank"].format(crop=crop_display)
 
 
 def _build_why_points(
@@ -255,12 +265,14 @@ def _build_why_points(
     reasons: dict[str, Any],
     ml_delta: float,
 ) -> list[str]:
-    labels = reasons["labels"]
-    rain_desc = reasons["rain_descriptions"][req.rain.value]
+    loc_reasons = _locale_reasons(reasons, req.locale)
+    labels = loc_reasons["labels"]
+    rain_desc = loc_reasons["rain_descriptions"][req.rain.value]
     soil_label = labels["soil"][req.soil.value]
     water_label = labels["water"][req.water.value]
+    crop_display = (crop["names"].get(req.locale) if req.locale != "en" else crop["name"]) or crop["name"]
     ctx = {
-        "crop": crop["name"],
+        "crop": crop_display,
         "soil_cap": soil_label[0].upper() + soil_label[1:],
         "season_label": labels["season"][req.season.value],
         "rain_label": labels["rain"][req.rain.value],
@@ -271,14 +283,14 @@ def _build_why_points(
     for key in ("soil", "season", "rain", "water"):
         tier = factors[key][1]
         if tier in ("best", "ok"):
-            points.append(reasons["why_factors"][key][tier].format(**ctx))
+            points.append(loc_reasons["why_factors"][key][tier].format(**ctx))
 
     if ml_delta >= 1.0:
-        points.append(reasons["why_factors"]["ml_positive"].format(crop=crop["name"], delta=ml_delta))
+        points.append(loc_reasons["why_factors"]["ml_positive"].format(crop=crop_display, delta=ml_delta))
     elif ml_delta <= -1.0:
-        points.append(reasons["why_factors"]["ml_negative"].format(crop=crop["name"], delta=ml_delta))
+        points.append(loc_reasons["why_factors"]["ml_negative"].format(crop=crop_display, delta=ml_delta))
 
-    return points or [reasons["why_factors"]["season"]["ok"].format(**ctx)]
+    return points or [loc_reasons["why_factors"]["season"]["ok"].format(**ctx)]
 
 
 def _evaluate_candidates(
@@ -322,7 +334,7 @@ def _build_improve_hints(
     ml_adjustments: dict[str, float],
     base_strong_count: int,
 ) -> list[str]:
-    reasons = assets.reasons
+    reasons = _locale_reasons(assets.reasons, req.locale)
     labels = reasons["labels"]
     hints: list[str] = []
 
@@ -395,7 +407,9 @@ def recommend_crops(
     cfg = settings or get_settings()
     loaded_assets = assets or load_rule_assets()
     reasons = loaded_assets.reasons
-    labels = reasons["labels"]
+    loc_reasons = _locale_reasons(reasons, req.locale)
+    labels = loc_reasons["labels"]
+    facts_labels = loc_reasons.get("facts", {"sow": "Sow", "harvest": "Harvest", "water": "Water"})
 
     ml_adjustments: dict[str, float] = {}
     ml_used = False
@@ -424,15 +438,16 @@ def recommend_crops(
     for item in top_items:
         crop = item["crop"]
         fit_score = item["fit_score"]
-        fit_label = reasons["fit_labels"][str(fit_score)]
+        fit_label = loc_reasons["fit_labels"][str(fit_score)]
         sowing_info = crop["sowing_months"].get(req.season.value) or next(
             iter(crop["sowing_months"].values())
         )
         sowing_range = sowing_info["range"]
         sowing_tuple = (int(sowing_range[0]), int(sowing_range[1]))
+        crop_display = (crop["names"].get(req.locale) if req.locale != "en" else crop["name"]) or crop["name"]
 
-        summary = reasons["summary"].format(
-            crop=crop["name"],
+        summary = loc_reasons["summary"].format(
+            crop=crop_display,
             fit_lower=fit_label.lower(),
             soil_label=labels["soil"][req.soil.value],
             season_label=labels["season"][req.season.value],
@@ -442,15 +457,19 @@ def recommend_crops(
         recommendations.append(
             CropResult(
                 name=crop["name"],
-                local=crop["names"],
+                local={k: crop["names"].get(k, crop["name"]) for k in ("en", "kn", "hi", "te", "ta")},
                 tone=crop["tone"],
                 score=fit_score,
                 fit=fit_label,
                 reason=summary,
                 facts=[
-                    CropFact(icon="calendar", label="Sow", value=sowing_info["label"]),
-                    CropFact(icon="clock", label="Harvest", value=crop["duration_days"]["harvest"]),
-                    CropFact(icon="water", label="Water", value=crop["water_need"]),
+                    CropFact(icon="calendar", label=facts_labels["sow"], value=sowing_info["label"]),
+                    CropFact(
+                        icon="clock",
+                        label=facts_labels["harvest"],
+                        value=crop["duration_days"]["harvest"],
+                    ),
+                    CropFact(icon="water", label=facts_labels["water"], value=crop["water_need"]),
                 ],
                 why=_build_why_points(crop, item["factors"], req, reasons, item["ml_delta"]),
                 warning=crop["cautions"].get(req.locale, crop["cautions"]["en"]),

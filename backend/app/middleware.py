@@ -74,15 +74,16 @@ class SecurityAndLoggingMiddleware(BaseHTTPMiddleware):
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex
         start = time.monotonic()
 
+        max_allowed = 2_200_000 if request.url.path == "/v1/voice/transcribe" else self.max_body_bytes
         content_length = request.headers.get("content-length")
         if content_length is not None:
             try:
-                if int(content_length) > self.max_body_bytes:
+                if int(content_length) > max_allowed:
                     return self._finish(
                         JSONResponse(
                             status_code=413,
                             content={
-                                "detail": f"Request body exceeds limit of {self.max_body_bytes} bytes.",
+                                "detail": f"Request body exceeds limit of {max_allowed} bytes.",
                                 "request_id": request_id,
                             },
                         ),
@@ -102,12 +103,12 @@ class SecurityAndLoggingMiddleware(BaseHTTPMiddleware):
                 )
 
         body = await request.body()
-        if len(body) > self.max_body_bytes:
+        if len(body) > max_allowed:
             return self._finish(
                 JSONResponse(
                     status_code=413,
                     content={
-                        "detail": f"Request body exceeds limit of {self.max_body_bytes} bytes.",
+                        "detail": f"Request body exceeds limit of {max_allowed} bytes.",
                         "request_id": request_id,
                     },
                 ),

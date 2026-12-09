@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "lang": "te",
+    "needs_review": true,
+    "verification": "TODO-VERIFY",
+    "source": "TODO-VERIFY: Telugu regional agronomy terms pending native review"
+  },
+  "soil": {
+    "black": ["నల్ల రేగడి", "నల్ల మట్టి", "నల్ల నేల", "nalla regadi", "nalla matti", "regur"],
+    "red": ["ఎర్ర మట్టి", "ఎర్ర నేల", "erra matti"],
+    "alluvial": ["ఒండ్రు మట్టి", "ఒండ్రు నేల", "ondru matti"],
+    "sandy": ["ఇసుక మట్టి", "ఇసుక నేల", "isuka matti"],
+    "laterite": ["లాటరైట్", "లాటరైట్ మట్టి", "laterite"],
+    "clay": ["బంకమట్టి", "బంక మట్టి", "banka matti"]
+  },
+  "season": {
+    "kharif": ["ఖరీఫ్", "వానాకాలం", "kharif"],
+    "rabi": ["రబీ", "యాసంగి", "చలికాలం", "rabi"],
+    "zaid": ["జైద్", "వేసవి", "zaid"]
+  },
+  "rain": {
+    "low": ["తక్కువ వర్షం", "స్వల్ప వర్షం", "takkuva varsham"],
+    "medium": ["మధ్యస్థ వర్షం", "సాధారణ వర్షం", "madhyastha varsham"],
+    "high": ["అధిక వర్షం", "భారీ వర్షం", "adhika varsham"]
+  },
+  "water": {
+    "rainfed": ["వర్షాధారం", "వర్షాధార", "varshadharam", "rainfed"],
+    "borewell": ["బోర్‌వెల్", "బోరు", "borewell"],
+    "canal": ["కాలువ", "kaluva", "canal"],
+    "tank": ["చెరువు", "కుంట", "cheruvu", "tank"],
+    "drip": ["డ్రిప్", "బిందు సేద్యం", "తుంపర సేద్యం", "drip"]
+  }
+}
