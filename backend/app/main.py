@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from app.config import Settings, get_settings
 from app.middleware import SecurityAndLoggingMiddleware, SlidingWindowRateLimiter
 from app.providers.registry import ProviderRegistry
-from app.routers import crops, health, languages, voice
+from app.routers import crops, health, languages, mandi, voice, weather
 from app.services.db import check_db_ready
 from app.services.ml_model import load_ml_model
 from app.services.rules import load_rule_assets
@@ -43,6 +43,7 @@ def create_app(
         app_instance.state.settings = cfg
         app_instance.state.rule_assets = load_rule_assets()
         app_instance.state.model_status = load_ml_model()
+        app_instance.state.ttl_cache = {}
         check_db_ready(str(cfg.resolved_db_path))
         registry = ProviderRegistry(cfg, transport=provider_transport)
         await registry.startup_validate()
@@ -64,6 +65,7 @@ def create_app(
     app.state.settings = cfg
     app.state.rule_assets = load_rule_assets()
     app.state.model_status = load_ml_model()
+    app.state.ttl_cache = {}
     app.state.providers = ProviderRegistry(cfg, transport=provider_transport)
 
     limiter = SlidingWindowRateLimiter(
@@ -108,6 +110,8 @@ def create_app(
     app.include_router(crops.router)
     app.include_router(languages.router)
     app.include_router(voice.router)
+    app.include_router(weather.router)
+    app.include_router(mandi.router)
     return app
 
 

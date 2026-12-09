@@ -87,6 +87,7 @@ class AgmarknetClient(BaseProviderClient):
         commodity: str | None = None,
         state: str | None = None,
         district: str | None = None,
+        arrival_date: str | None = None,
         limit: int = 20,
         offset: int = 0,
     ) -> ProviderResult[AgmarknetPricesData]:
@@ -102,6 +103,8 @@ class AgmarknetClient(BaseProviderClient):
             params["filters[state]"] = state
         if district:
             params["filters[district]"] = district
+        if arrival_date:
+            params["filters[arrival_date]"] = arrival_date
 
         payload, latency_ms = await self.request_json(
             "GET",
@@ -126,6 +129,16 @@ class AgmarknetClient(BaseProviderClient):
                 records=records,
             ),
             latency_ms=latency_ms,
+            metadata={
+                "resource_id": "9ef84268-d588-465a-a308-a864a43d0070",
+                "historical_supported": False,
+                "source_title": str(
+                    payload.get(
+                        "title",
+                        "Current Daily Price of Various Commodities from Various Markets (Mandi)",
+                    )
+                ),
+            },
         )
 
     async def _probe(self) -> ProbeResult:

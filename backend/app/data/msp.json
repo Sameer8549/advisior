@@ -1,0 +1,154 @@
+{
+  "marketing_season": "2026-27",
+  "verification": "TODO-VERIFY",
+  "source_note": "TODO-VERIFY: Official CCEA/PIB Kharif MSP 2026-27 and Sugarcane FRP 2026-27 rates pending final human review.",
+  "source_url": "https://pib.gov.in/PressReleasePage.aspx",
+  "historical_note": "Agmarknet daily resource 9ef84268-d588-465a-a308-a864a43d0070 provides current daily arrivals snapshot only (no historical series); MSP values are shown strictly beside latest reported mandi prices and never influence crop ranking.",
+  "crop_to_commodities": {
+    "tur": [
+      "Red gram/Arhar/Tur(whole)",
+      "Arhar (Tur/Red Gram)(Whole)",
+      "Red gram split/Arhar dal/Tur dal",
+      "Pegeon Pea(Arhar Fali)"
+    ],
+    "jowar": [
+      "Jowar(Sorghum)",
+      "Jowar (White)"
+    ],
+    "cotton": [
+      "Cotton",
+      "Cotton Seed"
+    ],
+    "rice": [
+      "Paddy(Common)",
+      "Paddy(Fine/Superfine/Grade A)",
+      "Paddy(Basmati)",
+      "Paddy(Dhan)(Common)",
+      "Rice",
+      "Broken Rice"
+    ],
+    "maize": [
+      "Maize"
+    ],
+    "ragi": [
+      "Ragi(Finger Millet)",
+      "Ragi (Finger Millet)"
+    ],
+    "groundnut": [
+      "Groundnut"
+    ],
+    "sugarcane": [
+      "Sugarcane"
+    ]
+  },
+  "crops": {
+    "rice": {
+      "crop_id": "rice",
+      "commodity_label": "Paddy / Rice",
+      "season": "Kharif",
+      "year": "2026-27",
+      "unit": "INR/quintal",
+      "msp": 2441,
+      "variants": [
+        { "variety": "Common", "msp": 2441 },
+        { "variety": "Grade 'A'", "msp": 2461 }
+      ],
+      "price_type": "MSP",
+      "source_url": "https://pib.gov.in",
+      "verification": "TODO-VERIFY"
+    },
+    "jowar": {
+      "crop_id": "jowar",
+      "commodity_label": "Jowar (Sorghum)",
+      "season": "Kharif",
+      "year": "2026-27",
+      "unit": "INR/quintal",
+      "msp": 4023,
+      "variants": [
+        { "variety": "Hybrid", "msp": 4023 },
+        { "variety": "Maldandi", "msp": 4073 }
+      ],
+      "price_type": "MSP",
+      "source_url": "https://pib.gov.in",
+      "verification": "TODO-VERIFY"
+    },
+    "ragi": {
+      "crop_id": "ragi",
+      "commodity_label": "Ragi (Finger Millet)",
+      "season": "Kharif",
+      "year": "2026-27",
+      "unit": "INR/quintal",
+      "msp": 5205,
+      "variants": [{ "variety": "Standard", "msp": 5205 }],
+      "price_type": "MSP",
+      "source_url": "https://pib.gov.in",
+      "verification": "TODO-VERIFY"
+    },
+    "maize": {
+      "crop_id": "maize",
+      "commodity_label": "Maize",
+      "season": "Kharif",
+      "year": "2026-27",
+      "unit": "INR/quintal",
+      "msp": 2410,
+      "variants": [{ "variety": "FAQ", "msp": 2410 }],
+      "price_type": "MSP",
+      "source_url": "https://pib.gov.in",
+      "verification": "TODO-VERIFY"
+    },
+    "tur": {
+      "crop_id": "tur",
+      "commodity_label": "Tur (Arhar / Pigeon Pea)",
+      "season": "Kharif",
+      "year": "2026-27",
+      "unit": "INR/quintal",
+      "msp": 8450,
+      "variants": [{ "variety": "Whole", "msp": 8450 }],
+      "price_type": "MSP",
+      "source_url": "https://pib.gov.in",
+      "verification": "TODO-VERIFY"
+    },
+    "cotton": {
+      "crop_id": "cotton",
+      "commodity_label": "Cotton (Kapas)",
+      "season": "Kharif",
+      "year": "2026-27",
+      "unit": "INR/quintal",
+      "msp": 8267,
+      "variants": [
+        { "variety": "Medium Staple", "msp": 8267 },
+        { "variety": "Long Staple", "msp": 8667 }
+      ],
+      "price_type": "MSP",
+      "source_url": "https://pib.gov.in",
+      "verification": "TODO-VERIFY"
+    },
+    "groundnut": {
+      "crop_id": "groundnut",
+      "commodity_label": "Groundnut",
+      "season": "Kharif",
+      "year": "2026-27",
+      "unit": "INR/quintal",
+      "msp": 7517,
+      "variants": [{ "variety": "With shell", "msp": 7517 }],
+      "price_type": "MSP",
+      "source_url": "https://pib.gov.in",
+      "verification": "TODO-VERIFY"
+    },
+    "sugarcane": {
+      "crop_id": "sugarcane",
+      "commodity_label": "Sugarcane (FRP @ 10.25% recovery)",
+      "season": "Sugar Season",
+      "year": "2026-27",
+      "unit": "INR/quintal",
+      "msp": 365,
+      "variants": [
+        { "variety": "10.25% basic recovery FRP", "msp": 365 },
+        { "variety": "Floor below 9.5% recovery", "msp": 338 }
+      ],
+      "price_type": "FRP",
+      "source_url": "https://dfpd.gov.in",
+      "verification": "TODO-VERIFY"
+    }
+  }
+}
