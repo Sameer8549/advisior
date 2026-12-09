@@ -10,7 +10,7 @@ Status values follow `AGENTS.md`: `PASS`, `FAIL`, `PARTIAL`, `BLOCKED` (or `PEND
 | 2.5 | External Provider Clients & Resilience Layer | PASS | Built `backend/app/providers/` (`base.py`, `groq.py`, `sarvam.py`, `gnani.py`, `openmeteo.py`, `agmarknet.py`, `registry.py`) with async `httpx`, jittered idempotent retries, `Retry-After` on 429, circuit breaker, budgets, key redaction, 60s cached probes, Groq startup model validation, TLS 1.2 + User-Agent compatibility for Agmarknet, and unit/live contract tests (all 5 live providers passing). |
 | 3 | Weather & Sowing Windows (Open-Meteo) | PENDING | Live forecast + soil moisture integration, sowing-day calculator, explicit unavailable state. |
 | 4 | Mandi Prices & MSP (data.gov.in Agmarknet) | PENDING | Live mandi rates + verified MSP tables, no price prediction. |
-| 5 | Voice-First 22 Languages (Sarvam / Gnani / Groq) | PENDING | STT/TTS/Translate failover chain, zero audio/transcript persistence. |
+| 5 | Voice-First 5 Languages (`en`, `kn`, `hi`, `te`, `ta`) | PASS | Strict 5-language scope (`AGENTS.md`, `languages.json`, `GET /v1/languages`, `Literal` schemas), extracted `frontend/src/i18n/{en,kn,hi,te,ta}.json` (Sarvam Translate `_meta.machine_translated=true`, `kn`/`hi` verbatim preserved, dismissible per-session AI notice banner), 5 Anek fonts only, localized `crops.json`/`day_advice.json`/`reasons.json`, REST `/v1/voice/transcribe`, `/v1/voice/speak` (disk-cached + streaming), `/v1/understand` (Sarvam Translate + `GROQ_MODEL_FAST` + `synonyms/*.json` cross-check + chip confirmation gating), `scripts/check_language_scope.py` wired into `scripts/collect_results.py`, `docs/VOICE_REPORT.md`, and `docs/TEST_RESULTS.md` (`57` unit passed, `6` live passed, `tsc` 0 errors, `vite build` & `ruff` & audits `PASS`). |
 | 6 | Soil Health Card Reader (Sarvam Vision) | PENDING | Transient image OCR extraction, review/edit flow, zero image/PII logging. |
 | 7 | Grounded Ask-the-Advisor & Schemes | PENDING | Guarded `GROQ_MODEL_GUARD` + `GROQ_MODEL_REASONING`, cited answers, Kisan Call Centre fallback, schemes & helpline. |
 | 8 | Planner, Reminders & Offline PWA | PENDING | Crop calendar, Web Push (VAPID), service worker offline shell & cache-age banners. |
@@ -27,3 +27,12 @@ Status values follow `AGENTS.md`: `PASS`, `FAIL`, `PARTIAL`, `BLOCKED` (or `PEND
 - [x] `backend/app/providers/` async `httpx` clients (`groq`, `sarvam`, `gnani`, `openmeteo`, `agmarknet`) + 60s cached `/ready` probes + Groq startup model verification
 - [x] Unit tests (`backend/tests/golden.json` 20 cases + `test_rules.py`, `test_ml.py`, `test_api.py`, `test_providers_unit.py`) passing
 - [x] Live contract tests (`test_live_providers.py`): all 5 providers passed (Open-Meteo, Groq, Sarvam, Gnani, Agmarknet) -> `PASS`
+
+## Phase 5 Checklist (Strict 5 Languages & Voice Pipeline)
+- [x] `AGENTS.md` updated with strict 5-language rule (`en`, `kn`, `hi`, `te`, `ta`); disallowed fonts (`Anek Bangla`, `Anek Gujarati`, `Anek Malayalam`) and UI languages (`Malayalam`, `Marathi`) removed
+- [x] `backend/app/data/languages.json`, `GET /v1/languages`, and `LangCode = Literal["en", "kn", "hi", "te", "ta"]` with `422` validation across all routes
+- [x] All UI copy extracted from `frontend/src/App.tsx` to `frontend/src/i18n/{en,kn,hi,te,ta}.json`; `kn`/`hi` preserved verbatim; `te`/`ta` & missing keys generated via `scripts/translate_i18n.py`; localized `crops.json`, `day_advice.json`, `reasons.json`; dismissible per-session AI notice banner
+- [x] REST `/v1/voice/transcribe` (Sarvam -> Gnani -> Groq Whisper flagged low confidence -> `{fallback:"tiles"}`; 15s/2MB cap; client `webm/opus` & `mp4/aac` -> 16 kHz mono WAV fallback; Catalyst AppSail 30s HTTP/Data Streams rationale documented)
+- [x] REST `/v1/voice/speak` (Sarvam -> Gnani -> `{fallback:"browser"}`, disk-cached by `hash(text+lang+voice+provider)`, HTTP streaming)
+- [x] REST `/v1/understand` (Sarvam Translate -> `GROQ_MODEL_FAST` strict `json_schema` -> `synonyms/{en,kn,hi,te,ta}.json` cross-check -> interactive confirmation chips, never auto-submitting)
+- [x] `scripts/check_language_scope.py` wired into `scripts/collect_results.py`, unit tests (`test_i18n.py`, `test_voice.py` -> `57` unit tests `PASS`), live 5-language TTS->STT->understand evaluation (`test_live_voice.py` -> `6` live tests `PASS`, `docs/VOICE_REPORT.md`)
