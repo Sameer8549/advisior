@@ -6,6 +6,7 @@ import asyncio
 import logging
 import random
 import re
+import ssl
 import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -189,6 +190,8 @@ class BaseProviderClient:
         probe_ttl_s: float = 60.0,
         budget_limit: int | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        verify: bool | ssl.SSLContext = True,
+        default_headers: dict[str, str] | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key.strip()
@@ -204,6 +207,8 @@ class BaseProviderClient:
             pool=10.0,
         )
         self._transport = transport
+        self._verify = verify
+        self._default_headers = dict(default_headers or {})
         self._client: httpx.AsyncClient | None = None
         self._semaphore = asyncio.Semaphore(max(1, max_concurrency))
         self.max_retries = max(0, max_retries)
@@ -223,12 +228,16 @@ class BaseProviderClient:
 
     def _get_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
-            self._client = httpx.AsyncClient(
-                base_url=self.base_url,
-                timeout=self._timeout,
-                transport=self._transport,
-                follow_redirects=True,
-            )
+            kwargs: dict[str, Any] = {
+                "base_url": self.base_url,
+                "timeout": self._timeout,
+                "transport": self._transport,
+                "headers": self._default_headers,
+                "follow_redirects": True,
+            }
+            if self._transport is None:
+                kwargs["verify"] = self._verify
+            self._client = httpx.AsyncClient(**kwargs)
         return self._client
 
     async def aclose(self) -> None:
@@ -269,6 +278,10 @@ class BaseProviderClient:
         """Override in subclasses to supply auth headers without storing secrets in caller locals."""
         return {}
 
+    def _auth_params(self) -> dict[str, Any]:
+        """Override in subclasses to supply auth query params without storing secrets in caller locals."""
+        return {}
+
     async def _send_http(
         self,
         client: httpx.AsyncClient,
@@ -284,11 +297,12 @@ class BaseProviderClient:
         require_auth: bool,
     ) -> httpx.Response:
         merged_headers = {**self._auth_headers(), **(headers or {})} if require_auth else (headers or {})
+        merged_params = {**self._auth_params(), **(params or {})} if require_auth else (params or {})
         return await client.request(
             method=method,
             url=path,
             headers=merged_headers,
-            params=params,
+            params=merged_params or None,
             json=json_body,
             data=data,
             files=files,

@@ -2,27 +2,39 @@
 
 from __future__ import annotations
 
+import ssl
 import time
-from typing import Any
+from typing import Annotated, Any
+from urllib.parse import urlsplit
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 from app.config import Settings
 from app.providers.base import BaseProviderClient, ProbeResult, ProviderError, ProviderResult
 
 
+def _agmarknet_ssl_context() -> ssl.SSLContext:
+    """Cap TLS at 1.2 for NIC data.gov.in endpoints that drop Python OpenSSL TLS 1.3 ClientHello."""
+    ctx = ssl.create_default_context()
+    ctx.maximum_version = ssl.TLSVersion.TLSv1_2
+    return ctx
+
+
+CoercedStr = Annotated[str, BeforeValidator(lambda v: "" if v is None else str(v))]
+
+
 class AgmarknetRecord(BaseModel):
-    state: str = ""
-    district: str = ""
-    market: str = ""
-    commodity: str = ""
-    variety: str = ""
-    grade: str = ""
-    arrival_date: str = ""
-    min_price: str = ""
-    max_price: str = ""
-    modal_price: str = ""
+    state: CoercedStr = ""
+    district: CoercedStr = ""
+    market: CoercedStr = ""
+    commodity: CoercedStr = ""
+    variety: CoercedStr = ""
+    grade: CoercedStr = ""
+    arrival_date: CoercedStr = ""
+    min_price: CoercedStr = ""
+    max_price: CoercedStr = ""
+    modal_price: CoercedStr = ""
 
 
 class AgmarknetPricesData(BaseModel):
@@ -43,8 +55,15 @@ class AgmarknetClient(BaseProviderClient):
         transport: httpx.AsyncBaseTransport | None = None,
         budget_limit: int | None = None,
     ) -> None:
+        parsed = urlsplit(settings.AGMARKNET_BASE_URL)
+        origin = (
+            f"{parsed.scheme}://{parsed.netloc}"
+            if parsed.scheme and parsed.netloc
+            else settings.AGMARKNET_BASE_URL
+        )
+        self._resource_path = parsed.path or ""
         super().__init__(
-            base_url=settings.AGMARKNET_BASE_URL,
+            base_url=origin,
             api_key=settings.DATA_GOV_IN_API_KEY,
             secrets=settings.secret_values(),
             timeout_s=settings.PROVIDER_TIMEOUT_SECONDS,
@@ -52,7 +71,15 @@ class AgmarknetClient(BaseProviderClient):
             probe_ttl_s=settings.PROVIDER_PROBE_TTL_SECONDS,
             budget_limit=budget_limit,
             transport=transport,
+            verify=_agmarknet_ssl_context(),
+            default_headers={
+                "User-Agent": "Advisior/0.1 (crop-advisor)",
+                "Accept": "application/json",
+            },
         )
+
+    def _auth_params(self) -> dict[str, Any]:
+        return {"api-key": self.api_key}
 
     async def fetch_prices(
         self,
@@ -65,7 +92,6 @@ class AgmarknetClient(BaseProviderClient):
     ) -> ProviderResult[AgmarknetPricesData]:
         """Query Agmarknet mandi prices (idempotent GET with api-key redaction)."""
         params: dict[str, Any] = {
-            "api-key": self.api_key,
             "format": "json",
             "limit": limit,
             "offset": offset,
@@ -79,7 +105,7 @@ class AgmarknetClient(BaseProviderClient):
 
         payload, latency_ms = await self.request_json(
             "GET",
-            "",
+            self._resource_path,
             idempotent=True,
             params=params,
         )
