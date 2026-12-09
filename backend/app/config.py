@@ -54,6 +54,13 @@ class Settings(BaseSettings):
     GROQ_MODEL_GUARD: str = "openai/gpt-oss-safeguard-20b"
 
     @property
+    def resolved_db_path(self) -> Path:
+        p = Path(self.DB_PATH)
+        if p.is_absolute():
+            return p
+        return (REPO_ROOT / p).resolve()
+
+    @property
     def cors_origins(self) -> list[str]:
         origins = [item.strip() for item in self.FRONTEND_ORIGIN.split(",") if item.strip()]
         return origins or ["http://localhost:4173"]

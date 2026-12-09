@@ -37,10 +37,11 @@ FEATURE_NAMES = ["N", "P", "K", "ph"]
 
 
 # %%
-def main() -> int:
-    if not CSV_PATH.is_file():
+def main(csv_path: Path | None = None) -> int:
+    dataset_path = csv_path or CSV_PATH
+    if not dataset_path.is_file():
         print(
-            f"ERROR: Missing dataset at {CSV_PATH}. "
+            f"ERROR: Missing dataset at {dataset_path}. "
             "Place Kaggle Crop_recommendation.csv at ml/data/Crop_recommendation.csv and re-run.",
             file=sys.stderr,
         )
@@ -53,7 +54,7 @@ def main() -> int:
     crops_data = json.loads(CROPS_JSON_PATH.read_text(encoding="utf-8"))
     app_crop_ids = sorted(str(c["id"]).lower() for c in crops_data.get("crops", []))
 
-    df = pd.read_csv(CSV_PATH)
+    df = pd.read_csv(dataset_path)
     df["mapped_label"] = (
         df["label"].astype(str).str.strip().str.lower().replace(LABEL_MAP)
     )
@@ -63,7 +64,11 @@ def main() -> int:
     uncovered_crops = sorted(c for c in app_crop_ids if c not in covered_crops)
 
     coverage = {
-        "dataset": str(CSV_PATH.relative_to(REPO_ROOT).as_posix()),
+        "dataset": (
+            str(dataset_path.relative_to(REPO_ROOT).as_posix())
+            if dataset_path.is_relative_to(REPO_ROOT)
+            else str(dataset_path)
+        ),
         "label_map": LABEL_MAP,
         "app_crops": app_crop_ids,
         "covered_crops": covered_crops,

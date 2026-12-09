@@ -43,7 +43,7 @@ def _build_ready(request: Request) -> tuple[int, dict]:
         "covered_crops": model_status.covered_crops or [],
     }
 
-    db_ok, db_detail = check_db_ready(settings.DB_PATH)
+    db_ok, db_detail = check_db_ready(str(settings.resolved_db_path))
     db_info = {"status": "ok" if db_ok else "error", "detail": db_detail}
 
     providers = settings.configured_providers()

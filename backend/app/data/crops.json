@@ -14,32 +14,55 @@
       "verification": "TODO-VERIFY",
       "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
       "soil": {
-        "best": ["black", "red"],
-        "ok": ["alluvial", "clay"],
+        "best": [
+          "black",
+          "red"
+        ],
+        "ok": [
+          "alluvial",
+          "clay"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "season": {
-        "best": ["kharif"],
+        "best": [
+          "kharif"
+        ],
         "ok": [],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "rain": {
-        "best": ["medium"],
-        "ok": ["low", "high"],
+        "best": [
+          "medium"
+        ],
+        "ok": [
+          "low",
+          "high"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "water": {
-        "best": ["rainfed", "drip", "borewell"],
-        "ok": ["tank", "canal"],
+        "best": [
+          "rainfed",
+          "drip",
+          "borewell"
+        ],
+        "ok": [
+          "tank",
+          "canal"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "sowing_months": {
         "kharif": {
-          "range": [5, 6],
+          "range": [
+            5,
+            6
+          ],
           "label": "June - July",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
@@ -61,7 +84,11 @@
         "hi": "खेत में पानी न जमा होने दें। भारी बारिश के बाद जल निकासी करें।",
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
-      }
+      },
+      "water_need_verification": "TODO-VERIFY",
+      "water_need_source": "TODO-VERIFY: conservative placeholder",
+      "risk_verification": "TODO-VERIFY",
+      "risk_source": "TODO-VERIFY: conservative placeholder"
     },
     {
       "id": "jowar",
@@ -75,38 +102,63 @@
       "verification": "TODO-VERIFY",
       "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
       "soil": {
-        "best": ["black", "red"],
-        "ok": ["alluvial", "clay"],
+        "best": [
+          "black",
+          "red"
+        ],
+        "ok": [
+          "alluvial",
+          "clay"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "season": {
-        "best": ["kharif", "rabi"],
+        "best": [
+          "kharif",
+          "rabi"
+        ],
         "ok": [],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "rain": {
-        "best": ["low", "medium"],
+        "best": [
+          "low",
+          "medium"
+        ],
         "ok": [],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "water": {
-        "best": ["rainfed", "borewell", "tank"],
-        "ok": ["canal", "drip"],
+        "best": [
+          "rainfed",
+          "borewell",
+          "tank"
+        ],
+        "ok": [
+          "canal",
+          "drip"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "sowing_months": {
         "kharif": {
-          "range": [5, 6],
+          "range": [
+            5,
+            6
+          ],
           "label": "June - July",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
         },
         "rabi": {
-          "range": [8, 10],
+          "range": [
+            8,
+            10
+          ],
           "label": "September - November",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
@@ -128,7 +180,11 @@
         "hi": "शुरुआती तीन सप्ताहों में तना मक्खी के नुकसान की निगरानी करें।",
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
-      }
+      },
+      "water_need_verification": "TODO-VERIFY",
+      "water_need_source": "TODO-VERIFY: conservative placeholder",
+      "risk_verification": "TODO-VERIFY",
+      "risk_source": "TODO-VERIFY: conservative placeholder"
     },
     {
       "id": "cotton",
@@ -142,32 +198,54 @@
       "verification": "TODO-VERIFY",
       "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
       "soil": {
-        "best": ["black"],
-        "ok": ["red", "alluvial"],
+        "best": [
+          "black"
+        ],
+        "ok": [
+          "red",
+          "alluvial"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "season": {
-        "best": ["kharif"],
+        "best": [
+          "kharif"
+        ],
         "ok": [],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "rain": {
-        "best": ["medium"],
-        "ok": ["low", "high"],
+        "best": [
+          "medium"
+        ],
+        "ok": [
+          "low",
+          "high"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "water": {
-        "best": ["borewell", "drip", "canal"],
-        "ok": ["rainfed", "tank"],
+        "best": [
+          "borewell",
+          "drip",
+          "canal"
+        ],
+        "ok": [
+          "rainfed",
+          "tank"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "sowing_months": {
         "kharif": {
-          "range": [4, 6],
+          "range": [
+            4,
+            6
+          ],
           "label": "May - July",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
@@ -189,7 +267,11 @@
         "hi": "मानसून जल्दी खत्म होने पर असिंचित कपास में जोखिम अधिक होता है; गुलाबी सुंडी की निगरानी करें।",
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
-      }
+      },
+      "water_need_verification": "TODO-VERIFY",
+      "water_need_source": "TODO-VERIFY: conservative placeholder",
+      "risk_verification": "TODO-VERIFY",
+      "risk_source": "TODO-VERIFY: conservative placeholder"
     },
     {
       "id": "rice",
@@ -203,38 +285,64 @@
       "verification": "TODO-VERIFY",
       "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
       "soil": {
-        "best": ["alluvial", "clay"],
-        "ok": ["black", "laterite"],
+        "best": [
+          "alluvial",
+          "clay"
+        ],
+        "ok": [
+          "black",
+          "laterite"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "season": {
-        "best": ["kharif"],
-        "ok": ["rabi"],
+        "best": [
+          "kharif"
+        ],
+        "ok": [
+          "rabi"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "rain": {
-        "best": ["high"],
-        "ok": ["medium"],
+        "best": [
+          "high"
+        ],
+        "ok": [
+          "medium"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "water": {
-        "best": ["canal", "borewell"],
-        "ok": ["tank", "rainfed"],
+        "best": [
+          "canal",
+          "borewell"
+        ],
+        "ok": [
+          "tank",
+          "rainfed"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "sowing_months": {
         "kharif": {
-          "range": [5, 7],
+          "range": [
+            5,
+            7
+          ],
           "label": "June - August",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
         },
         "rabi": {
-          "range": [10, 11],
+          "range": [
+            10,
+            11
+          ],
           "label": "November - December",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
@@ -256,7 +364,11 @@
         "hi": "फूल आने और दाने भरने के समय पानी की उपलब्धता सुनिश्चित करें।",
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
-      }
+      },
+      "water_need_verification": "TODO-VERIFY",
+      "water_need_source": "TODO-VERIFY: conservative placeholder",
+      "risk_verification": "TODO-VERIFY",
+      "risk_source": "TODO-VERIFY: conservative placeholder"
     },
     {
       "id": "maize",
@@ -270,44 +382,77 @@
       "verification": "TODO-VERIFY",
       "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
       "soil": {
-        "best": ["alluvial", "red"],
-        "ok": ["black", "laterite", "sandy"],
+        "best": [
+          "alluvial",
+          "red"
+        ],
+        "ok": [
+          "black",
+          "laterite",
+          "sandy"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "season": {
-        "best": ["kharif", "rabi"],
-        "ok": ["zaid"],
+        "best": [
+          "kharif",
+          "rabi"
+        ],
+        "ok": [
+          "zaid"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "rain": {
-        "best": ["medium"],
-        "ok": ["low", "high"],
+        "best": [
+          "medium"
+        ],
+        "ok": [
+          "low",
+          "high"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "water": {
-        "best": ["borewell", "drip", "canal"],
-        "ok": ["rainfed", "tank"],
+        "best": [
+          "borewell",
+          "drip",
+          "canal"
+        ],
+        "ok": [
+          "rainfed",
+          "tank"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "sowing_months": {
         "kharif": {
-          "range": [5, 6],
+          "range": [
+            5,
+            6
+          ],
           "label": "June - July",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
         },
         "rabi": {
-          "range": [9, 11],
+          "range": [
+            9,
+            11
+          ],
           "label": "October - December",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
         },
         "zaid": {
-          "range": [1, 3],
+          "range": [
+            1,
+            3
+          ],
           "label": "February - April",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
@@ -329,7 +474,11 @@
         "hi": "पौध अवस्था में जलभराव से बचें; फॉल आर्मीवर्म की निगरानी करें।",
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
-      }
+      },
+      "water_need_verification": "TODO-VERIFY",
+      "water_need_source": "TODO-VERIFY: conservative placeholder",
+      "risk_verification": "TODO-VERIFY",
+      "risk_source": "TODO-VERIFY: conservative placeholder"
     },
     {
       "id": "ragi",
@@ -343,38 +492,64 @@
       "verification": "TODO-VERIFY",
       "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
       "soil": {
-        "best": ["red", "laterite"],
-        "ok": ["black", "sandy"],
+        "best": [
+          "red",
+          "laterite"
+        ],
+        "ok": [
+          "black",
+          "sandy"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "season": {
-        "best": ["kharif"],
-        "ok": ["rabi"],
+        "best": [
+          "kharif"
+        ],
+        "ok": [
+          "rabi"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "rain": {
-        "best": ["low", "medium"],
+        "best": [
+          "low",
+          "medium"
+        ],
         "ok": [],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "water": {
-        "best": ["rainfed", "borewell", "tank"],
-        "ok": ["drip", "canal"],
+        "best": [
+          "rainfed",
+          "borewell",
+          "tank"
+        ],
+        "ok": [
+          "drip",
+          "canal"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "sowing_months": {
         "kharif": {
-          "range": [5, 7],
+          "range": [
+            5,
+            7
+          ],
           "label": "June - August",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
         },
         "rabi": {
-          "range": [9, 10],
+          "range": [
+            9,
+            10
+          ],
           "label": "October - November",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
@@ -396,7 +571,11 @@
         "hi": "पहले 30 दिनों तक खरपतवार नियंत्रण रखें और नमी में झुलसा रोग की जांच करें।",
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
-      }
+      },
+      "water_need_verification": "TODO-VERIFY",
+      "water_need_source": "TODO-VERIFY: conservative placeholder",
+      "risk_verification": "TODO-VERIFY",
+      "risk_source": "TODO-VERIFY: conservative placeholder"
     },
     {
       "id": "groundnut",
@@ -410,44 +589,74 @@
       "verification": "TODO-VERIFY",
       "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
       "soil": {
-        "best": ["sandy", "red"],
-        "ok": ["black", "alluvial"],
+        "best": [
+          "sandy",
+          "red"
+        ],
+        "ok": [
+          "black",
+          "alluvial"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "season": {
-        "best": ["kharif", "rabi"],
-        "ok": ["zaid"],
+        "best": [
+          "kharif",
+          "rabi"
+        ],
+        "ok": [
+          "zaid"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "rain": {
-        "best": ["medium", "low"],
+        "best": [
+          "medium",
+          "low"
+        ],
         "ok": [],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "water": {
-        "best": ["drip", "borewell", "rainfed"],
-        "ok": ["tank", "canal"],
+        "best": [
+          "drip",
+          "borewell",
+          "rainfed"
+        ],
+        "ok": [
+          "tank",
+          "canal"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "sowing_months": {
         "kharif": {
-          "range": [5, 6],
+          "range": [
+            5,
+            6
+          ],
           "label": "June - July",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
         },
         "rabi": {
-          "range": [9, 11],
+          "range": [
+            9,
+            11
+          ],
           "label": "October - December",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
         },
         "zaid": {
-          "range": [1, 2],
+          "range": [
+            1,
+            2
+          ],
           "label": "February - March",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
@@ -469,7 +678,11 @@
         "hi": "फलियां बनते समय मिट्टी भुरभुरी रखें; कटाई के पास अधिक नमी से बचें।",
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
-      }
+      },
+      "water_need_verification": "TODO-VERIFY",
+      "water_need_source": "TODO-VERIFY: conservative placeholder",
+      "risk_verification": "TODO-VERIFY",
+      "risk_source": "TODO-VERIFY: conservative placeholder"
     },
     {
       "id": "sugarcane",
@@ -483,38 +696,63 @@
       "verification": "TODO-VERIFY",
       "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
       "soil": {
-        "best": ["alluvial", "black"],
-        "ok": ["clay", "red"],
+        "best": [
+          "alluvial",
+          "black"
+        ],
+        "ok": [
+          "clay",
+          "red"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "season": {
-        "best": ["kharif", "rabi"],
+        "best": [
+          "kharif",
+          "rabi"
+        ],
         "ok": [],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "rain": {
-        "best": ["high"],
-        "ok": ["medium"],
+        "best": [
+          "high"
+        ],
+        "ok": [
+          "medium"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "water": {
-        "best": ["canal", "drip", "borewell"],
-        "ok": ["tank"],
+        "best": [
+          "canal",
+          "drip",
+          "borewell"
+        ],
+        "ok": [
+          "tank"
+        ],
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
       },
       "sowing_months": {
         "kharif": {
-          "range": [5, 6],
+          "range": [
+            5,
+            6
+          ],
           "label": "June - July",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
         },
         "rabi": {
-          "range": [9, 11],
+          "range": [
+            9,
+            11
+          ],
           "label": "October - December",
           "verification": "TODO-VERIFY",
           "source": "TODO-VERIFY: conservative placeholder"
@@ -536,7 +774,11 @@
         "hi": "साल भर सिंचाई की आवश्यकता होती है; केवल वर्षा आधारित बुवाई न करें।",
         "verification": "TODO-VERIFY",
         "source": "TODO-VERIFY: conservative placeholder"
-      }
+      },
+      "water_need_verification": "TODO-VERIFY",
+      "water_need_source": "TODO-VERIFY: conservative placeholder",
+      "risk_verification": "TODO-VERIFY",
+      "risk_source": "TODO-VERIFY: conservative placeholder"
     }
   ]
 }

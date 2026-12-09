@@ -37,7 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app_instance.state.settings = cfg
         app_instance.state.rule_assets = load_rule_assets()
         app_instance.state.model_status = load_ml_model()
-        check_db_ready(cfg.DB_PATH)
+        check_db_ready(str(cfg.resolved_db_path))
         yield
 
     app = FastAPI(
