@@ -6,10 +6,34 @@ import json
 import logging
 from pathlib import Path
 
+import httpx
 from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+
+
+def _offline_provider_transport() -> httpx.MockTransport:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/models"):
+            return httpx.Response(
+                200,
+                json={
+                    "data": [
+                        {"id": "openai/gpt-oss-120b"},
+                        {"id": "openai/gpt-oss-20b"},
+                        {"id": "whisper-large-v3-turbo"},
+                        {"id": "openai/gpt-oss-safeguard-20b"},
+                    ]
+                },
+            )
+        if "open-meteo.com" in str(request.url):
+            return httpx.Response(
+                200, json={"latitude": 12.97, "longitude": 77.59, "current": {"temperature_2m": 25.0}}
+            )
+        return httpx.Response(200, json={"status": "ok", "records": []})
+
+    return httpx.MockTransport(handler)
 
 
 def _make_client(tmp_path: Path, **overrides) -> TestClient:
@@ -20,9 +44,13 @@ def _make_client(tmp_path: Path, **overrides) -> TestClient:
         "RATE_LIMIT_MAX_REQUESTS": 50,
         "RATE_LIMIT_WINDOW_SECONDS": 60,
         "MAX_REQUEST_BODY_BYTES": 65536,
+        "SARVAM_API_KEY": "",
+        "GNANI_API_KEY": "",
+        "GROQ_API_KEY": "",
+        "DATA_GOV_IN_API_KEY": "",
     }
     defaults.update(overrides)
-    app = create_app(Settings(**defaults))
+    app = create_app(Settings(_env_file=None, **defaults), provider_transport=_offline_provider_transport())
     return TestClient(app)
 
 
