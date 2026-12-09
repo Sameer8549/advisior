@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
+from app.providers.registry import ProviderRegistry
 from app.services.db import check_db_ready
 from app.services.ml_model import load_ml_model
 from app.services.rules import load_rule_assets
@@ -17,7 +18,7 @@ def _build_health() -> dict:
     return {"status": "ok"}
 
 
-def _build_ready(request: Request) -> tuple[int, dict]:
+async def _build_ready(request: Request) -> tuple[int, dict]:
     settings = getattr(request.app.state, "settings", None) or get_settings()
 
     try:
@@ -46,6 +47,25 @@ def _build_ready(request: Request) -> tuple[int, dict]:
     db_ok, db_detail = check_db_ready(str(settings.resolved_db_path))
     db_info = {"status": "ok" if db_ok else "error", "detail": db_detail}
 
+    registry: ProviderRegistry | None = getattr(request.app.state, "providers", None)
+    provider_probes: dict[str, dict] = {}
+    groq_models_info: dict = {
+        "models_checked": False,
+        "missing_models": [],
+        "available_count": 0,
+    }
+    startup_warnings: list[str] = []
+
+    if registry is not None:
+        probes = await registry.probe_all()
+        provider_probes = {name: probe.model_dump(mode="json") for name, probe in probes.items()}
+        groq_models_info = {
+            "models_checked": registry.groq.models_checked,
+            "missing_models": registry.groq.missing_models,
+            "available_count": len(registry.groq.available_models),
+        }
+        startup_warnings = list(registry.startup_warnings)
+
     providers = settings.configured_providers()
     overall_ok = rules_ok and db_ok
     body = {
@@ -55,6 +75,9 @@ def _build_ready(request: Request) -> tuple[int, dict]:
             "model": model_info,
             "db": db_info,
             "providers": providers,
+            "provider_probes": provider_probes,
+            "groq_models": groq_models_info,
+            "startup_warnings": startup_warnings,
         },
     }
     return (200 if overall_ok else 503), body
@@ -69,5 +92,5 @@ async def health() -> dict:
 @router.get("/ready")
 @router.get("/v1/ready")
 async def ready(request: Request) -> JSONResponse:
-    code, body = _build_ready(request)
+    code, body = await _build_ready(request)
     return JSONResponse(status_code=code, content=body)

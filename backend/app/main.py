@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
 from app.middleware import SecurityAndLoggingMiddleware, SlidingWindowRateLimiter
+from app.providers.registry import ProviderRegistry
 from app.routers import crops, health
 from app.services.db import check_db_ready
 from app.services.ml_model import load_ml_model
@@ -27,8 +29,12 @@ def _configure_logging() -> None:
     root.setLevel(logging.INFO)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Application factory enabling clean configuration overrides in tests."""
+def create_app(
+    settings: Settings | None = None,
+    *,
+    provider_transport: httpx.AsyncBaseTransport | None = None,
+) -> FastAPI:
+    """Application factory enabling clean configuration and transport overrides in tests."""
     _configure_logging()
     cfg = settings or get_settings()
 
@@ -38,7 +44,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app_instance.state.rule_assets = load_rule_assets()
         app_instance.state.model_status = load_ml_model()
         check_db_ready(str(cfg.resolved_db_path))
-        yield
+        registry = ProviderRegistry(cfg, transport=provider_transport)
+        await registry.startup_validate()
+        app_instance.state.providers = registry
+        try:
+            yield
+        finally:
+            await registry.aclose()
 
     app = FastAPI(
         title="Advisior (Crop Advisor) API",
@@ -52,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = cfg
     app.state.rule_assets = load_rule_assets()
     app.state.model_status = load_ml_model()
+    app.state.providers = ProviderRegistry(cfg, transport=provider_transport)
 
     limiter = SlidingWindowRateLimiter(
         max_requests=cfg.RATE_LIMIT_MAX_REQUESTS,
