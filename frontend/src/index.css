@@ -4317,6 +4317,98 @@
   background: var(--lime);
 }
 
+.info-sheet-scroll {
+  max-height: 76dvh;
+  overflow-y: auto;
+}
+
+.days-sheet-list,
+.mandi-list {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.day-rule-card,
+.mandi-card {
+  padding: 14px 16px;
+  background: white;
+  border: var(--border);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--hard-shadow);
+}
+
+.day-rule-card header,
+.mandi-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.day-actions-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.day-action-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.status-badge {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.status-badge.status-good {
+  background: var(--lime);
+}
+
+.status-badge.status-wait {
+  background: var(--marigold);
+}
+
+.status-badge.status-avoid {
+  background: var(--chilli);
+  color: white;
+}
+
+.alert-pill {
+  margin-top: 6px;
+  padding: 6px 10px;
+  background: var(--chilli);
+  color: white;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.msp-banner {
+  padding: 12px 14px;
+  background: var(--lime);
+  border: var(--border);
+  border-radius: var(--radius-tile);
+  margin: 10px 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.provenance-meta {
+  margin-top: 8px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

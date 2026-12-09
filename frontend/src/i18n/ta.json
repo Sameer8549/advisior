@@ -333,6 +333,41 @@
       "tone": "paddy"
     }
   ],
+  "weatherLiveSource": "ஓபன்-மீட்டியோ",
+  "weatherExpected7d": "{mm} மிமீ (7d)",
+  "weatherUnavailable": "வானிலை முன்னறிவிப்பு கிடைக்கவில்லை.",
+  "weatherLoading": "வானிலை முன்னறிவிப்பு ஏற்றப்படுகிறது...",
+  "outlookTitle": "7 ஆண்டு கால பருவமழை முன்னறிவிப்பு",
+  "outlookSummary": "{season}: {mm} மிமீ சராசரி ({level})",
+  "daysAdvisorTitle": "7 நாள் பண்ணை அட்டவணை",
+  "daysAdvisorHint": "விதைத்தல், நீர்ப்பாசனம், தெளித்தல் & அறுவடை",
+  "dayActions": {
+    "sowing": "விதைத்தல்",
+    "irrigation": "நீர்ப்பாசனம்",
+    "spraying": "தெளிப்பது",
+    "harvest": "அறுவடை"
+  },
+  "dayStatuses": {
+    "good": "நல்லது",
+    "wait": "காத்திருங்கள்",
+    "avoid": "தவிர்க்கவும்"
+  },
+  "thresholdsNote": "வரம்புகள்: {verification} · {source}",
+  "mandiTitle": "சந்தை விலை மற்றும் குறைந்தபட்ச ஆதரவு விலை",
+  "mandiHint": "சமீபத்திய சந்தை விகிதங்கள் (தகவல் மட்டும்)",
+  "mandiRankingNote": "தகவல் மட்டுமே - மண்டி விலைகள் பயிர் தரவரிசையை ஒருபோதும் பாதிக்காது.",
+  "mandiLoading": "மண்டி விலைகள் ஏற்றப்படுகின்றன...",
+  "mandiEmpty": "இந்தத் தேர்வுக்கு சமீபத்தில் எந்த மண்டி வருகையும் பதிவாகவில்லை.",
+  "mandiUnavailable": "சந்தை விலை சேவை இப்போது கிடைக்கவில்லை.",
+  "mandiMarket": "சந்தை",
+  "mandiArrival": "வருகை தேதி",
+  "mandiModal": "மாதிரி ₹{price}/q",
+  "mandiRange": "குறைந்தபட்சம் ₹{min} · அதிகபட்சம் ₹{max} / q",
+  "mspReference": "அதிகாரி {type} ({year}): ₹{price}/q",
+  "todoVerifyBadge": "செய்ய வேண்டியவை - சரிபார்க்கவும்",
+  "provenanceLine": "மூலம்: {source} · {time} பெறப்பட்டது",
+  "cacheAgeNote": "தற்காலிகமாக சேமிக்கப்பட்டது ({age} வினாடிகள் முன்பு)",
+  "liveNote": "வாழுங்கள்",
   "options": {
     "soil": [
       {

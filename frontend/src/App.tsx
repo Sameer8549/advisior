@@ -102,6 +102,104 @@ const ENUM_TO_UI: Record<string, Record<string, string>> = {
   water: Object.fromEntries(Object.entries(WATER_UI_TO_ENUM).map(([k, v]) => [v, k])),
 };
 
+const KARNATAKA_DISTRICTS: Array<{ name: string; lat: number; lon: number }> = [
+  { name: "Bengaluru", lat: 12.9716, lon: 77.5946 },
+  { name: "Mysuru", lat: 12.2958, lon: 76.6394 },
+  { name: "Belagavi", lat: 15.8497, lon: 74.4977 },
+  { name: "Kalaburagi", lat: 17.3297, lon: 76.8343 },
+  { name: "Mangaluru", lat: 12.9141, lon: 74.856 },
+  { name: "Shivamogga", lat: 13.9299, lon: 75.5681 },
+  { name: "Hassan", lat: 13.0033, lon: 76.1004 },
+  { name: "Raichur", lat: 16.212, lon: 77.3439 },
+];
+
+type FieldLocation = {
+  state: string;
+  district: string;
+  lat: number;
+  lon: number;
+};
+
+type WeatherPayload = {
+  status: "ok" | "unavailable";
+  daily: Array<{
+    date: string;
+    precipitation_sum_mm: number | null;
+    temp_max_c: number | null;
+    wind_speed_max_kmh: number | null;
+  }>;
+  fetched_at: string;
+  cached: boolean;
+  cache_age_seconds: number;
+  source: string;
+  detail?: string;
+};
+
+type OutlookPayload = {
+  status: "ok" | "unavailable";
+  season: string;
+  rain_level: "low" | "medium" | "high" | null;
+  mean_precipitation_mm: number | null;
+  years_sampled: number;
+  fetched_at: string;
+  cached: boolean;
+  cache_age_seconds: number;
+  source: string;
+};
+
+type AdvisorDaysPayload = {
+  status: "ok" | "unavailable";
+  days: Array<{
+    date: string;
+    precipitation_sum_mm: number | null;
+    temp_max_c: number | null;
+    wind_speed_max_kmh: number | null;
+    activities: Array<{
+      action: "sowing" | "irrigation" | "spraying" | "harvest";
+      status: "good" | "wait" | "avoid";
+      reason_key: string;
+      reason: string;
+    }>;
+    alerts: Array<{ code: string; message: string }>;
+  }>;
+  thresholds_verification: string;
+  thresholds_source: string;
+  fetched_at: string;
+  cached: boolean;
+  cache_age_seconds: number;
+  source: string;
+};
+
+type MandiPayload = {
+  status: "ok" | "empty" | "unavailable";
+  records: Array<{
+    district: string;
+    market: string;
+    commodity: string;
+    variety: string;
+    arrival_date: string;
+    min_price: number | null;
+    max_price: number | null;
+    modal_price: number | null;
+    distance_km: number | null;
+    price_label: string;
+  }>;
+  msp: {
+    crop_id: string;
+    commodity_label: string;
+    year: string;
+    msp: number;
+    price_type: "MSP" | "FRP";
+    source_url: string;
+    verification: string;
+  } | null;
+  trend_note: string;
+  fetched_at: string;
+  cached: boolean;
+  cache_age_seconds: number;
+  source: string;
+};
+
 let activeAudioEl: HTMLAudioElement | null = null;
 
 function speakBrowserFallback(text: string, locale: Locale, onEnd?: () => void) {
@@ -498,11 +596,15 @@ function LanguagePicker({
 
 function LocationScreen({
   locale,
+  location,
+  setLocation,
   listening,
   setListening,
   onContinue,
 }: {
   locale: Locale;
+  location: FieldLocation;
+  setLocation: (loc: FieldLocation) => void;
   listening: boolean;
   setListening: (value: boolean) => void;
   onContinue: () => void;
@@ -510,31 +612,39 @@ function LocationScreen({
   const t = I18N_COPY[locale];
   const [sheetOpen, setSheetOpen] = useState(false);
   const [finding, setFinding] = useState(false);
-  const [place, setPlace] = useState({ state: "Karnataka", district: "Raichur", village: "Manvi" });
 
   const useLocation = () => {
     setFinding(true);
     if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
-        () => window.setTimeout(onContinue, 550),
-        () => window.setTimeout(onContinue, 550),
+        (pos) => {
+          setLocation({
+            state: "Karnataka",
+            district: location.district,
+            lat: Number(pos.coords.latitude.toFixed(4)),
+            lon: Number(pos.coords.longitude.toFixed(4)),
+          });
+          setFinding(false);
+          onContinue();
+        },
+        () => {
+          setFinding(false);
+          onContinue();
+        },
         { timeout: 3000 },
       );
     } else {
-      window.setTimeout(onContinue, 550);
+      window.setTimeout(() => {
+        setFinding(false);
+        onContinue();
+      }, 300);
     }
   };
 
-  const options = {
-    state: ["Karnataka", "Maharashtra", "Madhya Pradesh"],
-    district: ["Raichur", "Kalaburagi", "Ballari"],
-    village: ["Manvi", "Sirwar", "Kavital"],
-  };
-
-  const cycle = (key: keyof typeof place) => {
-    const values = options[key];
-    const current = values.indexOf(place[key]);
-    setPlace({ ...place, [key]: values[(current + 1) % values.length] });
+  const cycleDistrict = () => {
+    const idx = KARNATAKA_DISTRICTS.findIndex((d) => d.name === location.district);
+    const next = KARNATAKA_DISTRICTS[(idx + 1) % KARNATAKA_DISTRICTS.length];
+    setLocation({ state: "Karnataka", district: next.name, lat: next.lat, lon: next.lon });
   };
 
   const useVoice = () => {
@@ -589,13 +699,16 @@ function LocationScreen({
               </button>
             </div>
             <div className="picker-list">
-              {(["state", "district", "village"] as const).map((key) => (
-                <button key={key} onClick={() => cycle(key)} type="button">
-                  <span>{t[key]}</span>
-                  <strong>{place[key]}</strong>
-                  <Icon name="chevron" size={20} />
-                </button>
-              ))}
+              <button onClick={cycleDistrict} type="button">
+                <span>{t.state}</span>
+                <strong>{location.state}</strong>
+                <Icon name="chevron" size={20} />
+              </button>
+              <button onClick={cycleDistrict} type="button">
+                <span>{t.district}</span>
+                <strong>{location.district}</strong>
+                <Icon name="chevron" size={20} />
+              </button>
             </div>
             <PrimaryButton onClick={onContinue}>{t.saveLocation}</PrimaryButton>
           </div>
@@ -1403,11 +1516,13 @@ function WhySheet({
   crop,
   open,
   onToggle,
+  onOpenMandi,
 }: {
   locale: Locale;
   crop: CropResult;
   open: boolean;
   onToggle: () => void;
+  onOpenMandi: () => void;
 }) {
   const t = I18N_COPY[locale];
   const months = t.months;
@@ -1475,10 +1590,20 @@ function WhySheet({
             </div>
             <Icon name="chevron" />
           </a>
+          <button onClick={onOpenMandi} type="button">
+            <span>
+              <Icon name="sprout" />
+            </span>
+            <div>
+              <strong>{t.mandiTitle}</strong>
+              <small>{t.mandiHint}</small>
+            </div>
+            <Icon name="chevron" />
+          </button>
           <button
             onClick={() =>
               window.open(
-                "https://www.google.com/maps/search/?api=1&query=Krishi+Vigyan+Kendra+Raichur",
+                "https://www.google.com/maps/search/?api=1&query=Krishi+Vigyan+Kendra",
                 "_blank",
                 "noopener,noreferrer",
               )
@@ -1691,7 +1816,15 @@ function NoStrongMatch({
   );
 }
 
-function Results({ locale, answers }: { locale: Locale; answers: Answers }) {
+function Results({
+  locale,
+  answers,
+  location,
+}: {
+  locale: Locale;
+  answers: Answers;
+  location: FieldLocation;
+}) {
   const t = I18N_COPY[locale];
   const [data, setData] = useState<RecommendPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1701,6 +1834,7 @@ function Results({ locale, answers }: { locale: Locale; answers: Answers }) {
   const [whyOpen, setWhyOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [mandiCrop, setMandiCrop] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
@@ -1859,7 +1993,21 @@ function Results({ locale, answers }: { locale: Locale; answers: Answers }) {
         </div>
       </div>
 
-      <WhySheet crop={crop} locale={locale} onToggle={() => setWhyOpen(!whyOpen)} open={whyOpen} />
+      <WhySheet
+        crop={crop}
+        locale={locale}
+        onOpenMandi={() => setMandiCrop(crop.name.toLowerCase())}
+        onToggle={() => setWhyOpen(!whyOpen)}
+        open={whyOpen}
+      />
+      {mandiCrop && (
+        <MandiSheet
+          initialCommodity={mandiCrop}
+          locale={locale}
+          location={location}
+          onClose={() => setMandiCrop(null)}
+        />
+      )}
       {compareOpen && (
         <CompareSheet crops={crops} locale={locale} onClose={() => setCompareOpen(false)} />
       )}
@@ -2475,8 +2623,227 @@ function SystemStates({
   );
 }
 
+function AdvisorDaysSheet({
+  locale,
+  daysData,
+  onClose,
+}: {
+  locale: Locale;
+  daysData: AdvisorDaysPayload | null;
+  onClose: () => void;
+}) {
+  const t = I18N_COPY[locale];
+  return (
+    <div className="sheet-backdrop" role="presentation">
+      <div aria-modal="true" className="bottom-sheet info-sheet-scroll" role="dialog">
+        <span className="drag-handle" />
+        <div className="sheet-heading">
+          <div>
+            <span className="sheet-icon">
+              <Icon name="calendar" size={26} />
+            </span>
+            <h2>{t.daysAdvisorTitle}</h2>
+          </div>
+          <button aria-label={t.close} onClick={onClose} type="button">
+            <Icon name="close" />
+          </button>
+        </div>
+        {!daysData || daysData.status !== "ok" ? (
+          <p className="provenance-meta">{t.weatherUnavailable}</p>
+        ) : (
+          <>
+            <div className="days-sheet-list">
+              {daysData.days.map((day) => (
+                <article className="day-rule-card" key={day.date}>
+                  <header>
+                    <strong>{day.date}</strong>
+                    <small>
+                      {day.precipitation_sum_mm ?? 0} mm · {day.temp_max_c ?? "--"} C ·{" "}
+                      {day.wind_speed_max_kmh ?? "--"} km/h
+                    </small>
+                  </header>
+                  <div className="day-actions-grid">
+                    {day.activities.map((act) => (
+                      <div className="day-action-row" key={act.action}>
+                        <span>
+                          <strong>{t.dayActions[act.action]}:</strong> {act.reason}
+                        </span>
+                        <span className={`status-badge status-${act.status}`}>
+                          {t.dayStatuses[act.status]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {day.alerts.map((al) => (
+                    <div className="alert-pill" key={`${day.date}-${al.code}`}>
+                      {al.message}
+                    </div>
+                  ))}
+                </article>
+              ))}
+            </div>
+            <p className="provenance-meta">
+              {t.provenanceLine
+                .replace("{source}", daysData.source)
+                .replace("{time}", daysData.fetched_at)}{" "}
+              ·{" "}
+              {daysData.cached
+                ? t.cacheAgeNote.replace("{age}", String(daysData.cache_age_seconds))
+                : t.liveNote}
+            </p>
+            <p className="provenance-meta">
+              {t.thresholdsNote
+                .replace("{verification}", daysData.thresholds_verification)
+                .replace("{source}", daysData.thresholds_source)}
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MandiSheet({
+  locale,
+  location,
+  initialCommodity = "tur",
+  onClose,
+}: {
+  locale: Locale;
+  location: FieldLocation;
+  initialCommodity?: string;
+  onClose: () => void;
+}) {
+  const t = I18N_COPY[locale];
+  const crops = ["tur", "rice", "jowar", "ragi", "maize", "cotton", "groundnut", "sugarcane"];
+  const [commodity, setCommodity] = useState(initialCommodity);
+  const [data, setData] = useState<MandiPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    const params = new URLSearchParams({
+      state: location.state,
+      district: location.district,
+      commodity,
+      lat: String(location.lat),
+      lon: String(location.lon),
+      locale,
+    });
+    fetch(`${API_BASE}/v1/mandi/prices?${params.toString()}`)
+      .then((r) => (r.ok ? (r.json() as Promise<MandiPayload>) : Promise.reject(new Error("HTTP"))))
+      .then((payload) => {
+        if (!cancelled) {
+          setData(payload);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setData(null);
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [location.state, location.district, location.lat, location.lon, commodity, locale]);
+
+  return (
+    <div className="sheet-backdrop" role="presentation">
+      <div aria-modal="true" className="bottom-sheet info-sheet-scroll" role="dialog">
+        <span className="drag-handle" />
+        <div className="sheet-heading">
+          <div>
+            <span className="sheet-icon">
+              <Icon name="sprout" size={26} />
+            </span>
+            <h2>{t.mandiTitle}</h2>
+          </div>
+          <button aria-label={t.close} onClick={onClose} type="button">
+            <Icon name="close" />
+          </button>
+        </div>
+        <p className="provenance-meta">{t.mandiRankingNote}</p>
+        <div className="voice-confirm-chips">
+          {crops.map((c) => (
+            <button
+              aria-pressed={commodity === c}
+              className="voice-chip"
+              key={c}
+              onClick={() => setCommodity(c)}
+              type="button"
+            >
+              {c.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        {data?.msp && (
+          <div className="msp-banner">
+            <div>
+              {t.mspReference
+                .replace("{type}", data.msp.price_type)
+                .replace("{year}", data.msp.year)
+                .replace("{price}", String(data.msp.msp))}
+            </div>
+            <small>
+              {data.msp.verification} · {data.msp.source_url}
+            </small>
+          </div>
+        )}
+        {loading && <p>{t.mandiLoading}</p>}
+        {!loading && (!data || data.status === "unavailable") && (
+          <p className="provenance-meta">{t.mandiUnavailable}</p>
+        )}
+        {!loading && data?.status === "empty" && <p className="provenance-meta">{t.mandiEmpty}</p>}
+        {!loading && data?.status === "ok" && (
+          <div className="mandi-list">
+            {data.records.slice(0, 10).map((rec, idx) => (
+              <article className="mandi-card" key={`${rec.market}-${rec.variety}-${idx}`}>
+                <header>
+                  <strong>
+                    {rec.market} ({rec.district})
+                  </strong>
+                  <span className="status-badge status-good">{rec.price_label}</span>
+                </header>
+                <div>
+                  <strong>
+                    {t.mandiModal.replace("{price}", String(rec.modal_price ?? "--"))}
+                  </strong>{" "}
+                  ·{" "}
+                  <span>
+                    {t.mandiRange
+                      .replace("{min}", String(rec.min_price ?? "--"))
+                      .replace("{max}", String(rec.max_price ?? "--"))}
+                  </span>
+                </div>
+                <small className="provenance-meta">
+                  {t.mandiArrival}: {rec.arrival_date} · {rec.commodity} ({rec.variety || "-"})
+                  {rec.distance_km !== null ? ` · ${rec.distance_km} km` : ""}
+                </small>
+              </article>
+            ))}
+          </div>
+        )}
+        {data && (
+          <p className="provenance-meta">
+            {data.trend_note} ·{" "}
+            {t.provenanceLine.replace("{source}", data.source).replace("{time}", data.fetched_at)}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Home({
   locale,
+  location,
+  season,
+  weatherData,
+  outlookData,
+  weatherLoading,
   languageLabel,
   listening,
   setListening,
@@ -2485,8 +2852,15 @@ function Home({
   onScan,
   onFields,
   onSettings,
+  onOpenDays,
+  onOpenMandi,
 }: {
   locale: Locale;
+  location: FieldLocation;
+  season: string;
+  weatherData: WeatherPayload | null;
+  outlookData: OutlookPayload | null;
+  weatherLoading: boolean;
   languageLabel: string;
   listening: boolean;
   setListening: (value: boolean) => void;
@@ -2495,6 +2869,8 @@ function Home({
   onScan: () => void;
   onFields: () => void;
   onSettings: () => void;
+  onOpenDays: () => void;
+  onOpenMandi: () => void;
 }) {
   const t = I18N_COPY[locale];
   const useHomeVoice = () => {
@@ -2505,6 +2881,33 @@ function Home({
       onQuestions();
     }, 1200);
   };
+
+  const totalRain7d =
+    weatherData?.status === "ok"
+      ? Math.round(weatherData.daily.reduce((sum, day) => sum + (day.precipitation_sum_mm ?? 0), 0))
+      : null;
+
+  const rainHeading = weatherLoading
+    ? t.weatherLoading
+    : weatherData?.status === "ok"
+      ? outlookData?.status === "ok" && outlookData.mean_precipitation_mm !== null
+        ? t.outlookSummary
+            .replace("{season}", season)
+            .replace("{mm}", String(outlookData.mean_precipitation_mm))
+            .replace("{level}", outlookData.rain_level || "")
+        : t.rainOutlook
+      : t.weatherUnavailable;
+
+  const sourceDetail =
+    weatherData?.status === "ok"
+      ? `${t.provenanceLine
+          .replace("{source}", weatherData.source)
+          .replace("{time}", weatherData.fetched_at.slice(0, 16))} · ${
+          weatherData.cached
+            ? t.cacheAgeNote.replace("{age}", String(weatherData.cache_age_seconds))
+            : t.liveNote
+        }`
+      : t.weatherLiveSource;
 
   return (
     <section className="home-screen screen">
@@ -2524,10 +2927,10 @@ function Home({
         </header>
         <div className="field-greeting">
           <span>{t.homeGreeting}</span>
-          <h1>Raichur</h1>
+          <h1>{location.district}</h1>
           <div className="season-chip">
             <Icon name="sprout" size={19} />
-            {t.season}
+            {season}
           </div>
         </div>
         <div className="header-furrows">
@@ -2535,17 +2938,19 @@ function Home({
           <span />
           <span />
         </div>
-        <div className="rain-strip">
+        <button className="rain-strip" onClick={onOpenDays} type="button">
           <span className="rain-icon">
             <Icon name="rain" size={29} />
           </span>
           <div>
-            <small>{t.rainOutlook}</small>
-            <strong>{t.rainDetail}</strong>
-            <span>{t.weatherSource}</span>
+            <small>{t.daysAdvisorTitle}</small>
+            <strong>{rainHeading}</strong>
+            <span>{sourceDetail}</span>
           </div>
-          <b>{t.rainfall}</b>
-        </div>
+          <b>
+            {totalRain7d !== null ? t.weatherExpected7d.replace("{mm}", String(totalRain7d)) : "--"}
+          </b>
+        </button>
       </div>
 
       <div className="home-actions">
@@ -2553,6 +2958,26 @@ function Home({
           {t.findCrop}
         </PrimaryButton>
         <div className="quiet-actions">
+          <button onClick={onOpenDays} type="button">
+            <span className="quiet-icon scan-color">
+              <Icon name="calendar" size={29} />
+            </span>
+            <span>
+              <strong>{t.daysAdvisorTitle}</strong>
+              <small>{t.daysAdvisorHint}</small>
+            </span>
+            <Icon name="chevron" size={22} />
+          </button>
+          <button onClick={onOpenMandi} type="button">
+            <span className="quiet-icon field-color">
+              <Icon name="sprout" size={29} />
+            </span>
+            <span>
+              <strong>{t.mandiTitle}</strong>
+              <small>{t.mandiHint}</small>
+            </span>
+            <Icon name="chevron" size={22} />
+          </button>
           <button onClick={onScan} type="button">
             <span className="quiet-icon scan-color">
               <Icon name="scan" size={29} />
@@ -2613,7 +3038,57 @@ export default function App() {
   const [dataSaver, setDataSaver] = useState(false);
   const [toast, setToast] = useState<{ message: string; kind: "tick" | "cross" } | null>(null);
   const [busy, setBusy] = useState("");
+  const [location, setLocation] = useState<FieldLocation>({
+    state: "Karnataka",
+    district: "Bengaluru",
+    lat: 12.9716,
+    lon: 77.5946,
+  });
+  const [weatherData, setWeatherData] = useState<WeatherPayload | null>(null);
+  const [outlookData, setOutlookData] = useState<OutlookPayload | null>(null);
+  const [daysData, setDaysData] = useState<AdvisorDaysPayload | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [daysSheetOpen, setDaysSheetOpen] = useState(false);
+  const [mandiSheetOpen, setMandiSheetOpen] = useState(false);
   const t = I18N_COPY[locale];
+
+  useEffect(() => {
+    let cancelled = false;
+    setWeatherLoading(true);
+    const seasonEnum = SEASON_UI_TO_ENUM[answers.season] || "kharif";
+    Promise.allSettled([
+      fetch(`${API_BASE}/v1/weather?lat=${location.lat}&lon=${location.lon}`).then((r) =>
+        r.ok ? (r.json() as Promise<WeatherPayload>) : null,
+      ),
+      fetch(
+        `${API_BASE}/v1/outlook?lat=${location.lat}&lon=${location.lon}&season=${seasonEnum}`,
+      ).then((r) => (r.ok ? (r.json() as Promise<OutlookPayload>) : null)),
+      fetch(
+        `${API_BASE}/v1/advisor/days?lat=${location.lat}&lon=${location.lon}&locale=${locale}`,
+      ).then((r) => (r.ok ? (r.json() as Promise<AdvisorDaysPayload>) : null)),
+    ])
+      .then(([wRes, oRes, dRes]) => {
+        if (cancelled) return;
+        const w = wRes.status === "fulfilled" ? wRes.value : null;
+        const o = oRes.status === "fulfilled" ? oRes.value : null;
+        const d = dRes.status === "fulfilled" ? dRes.value : null;
+        setWeatherData(w);
+        setOutlookData(o);
+        setDaysData(d);
+        if (o?.status === "ok" && o.rain_level && ENUM_TO_UI.rain[o.rain_level]) {
+          setAnswers((prev) => ({
+            ...prev,
+            rain: ENUM_TO_UI.rain[o.rain_level as string] || prev.rain,
+          }));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setWeatherLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [location.lat, location.lon, locale, answers.season]);
 
   const isNoticeDismissed = (lang: Locale) => {
     if (dismissedAiNotice[lang]) return true;
@@ -2700,8 +3175,10 @@ export default function App() {
         <LocationScreen
           listening={listening}
           locale={locale}
+          location={location}
           onContinue={() => setScreen("home")}
           setListening={setListening}
+          setLocation={setLocation}
         />
       )}
       {screen === "home" && (
@@ -2709,16 +3186,33 @@ export default function App() {
           languageLabel={languageLabel}
           listening={listening}
           locale={locale}
-          onLanguage={() => setScreen("language")}
+          location={location}
           onFields={() => setScreen("fields")}
+          onLanguage={() => setScreen("language")}
+          onOpenDays={() => setDaysSheetOpen(true)}
+          onOpenMandi={() => setMandiSheetOpen(true)}
           onQuestions={() => {
             setQuestionStart(0);
             setScreen("questions");
           }}
           onScan={() => setScreen("scan")}
           onSettings={() => setScreen("settings")}
+          outlookData={outlookData}
+          season={answers.season}
           setListening={setListening}
+          weatherData={weatherData}
+          weatherLoading={weatherLoading}
         />
+      )}
+      {daysSheetOpen && (
+        <AdvisorDaysSheet
+          daysData={daysData}
+          locale={locale}
+          onClose={() => setDaysSheetOpen(false)}
+        />
+      )}
+      {mandiSheetOpen && (
+        <MandiSheet locale={locale} location={location} onClose={() => setMandiSheetOpen(false)} />
       )}
       {screen === "questions" && (
         <QuestionFlow
@@ -2746,7 +3240,7 @@ export default function App() {
         />
       )}
       {screen === "analysing" && <Analysing locale={locale} onDone={() => setScreen("results")} />}
-      {screen === "results" && <Results answers={answers} locale={locale} />}
+      {screen === "results" && <Results answers={answers} locale={locale} location={location} />}
       {screen === "scan" && (
         <ScanFlow
           locale={locale}

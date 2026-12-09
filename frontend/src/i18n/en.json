@@ -298,6 +298,41 @@
       "tone": "paddy"
     }
   ],
+  "weatherLiveSource": "Open-Meteo",
+  "weatherExpected7d": "{mm} mm (7d)",
+  "weatherUnavailable": "Weather forecast unavailable",
+  "weatherLoading": "Loading weather forecast…",
+  "outlookTitle": "7-year seasonal rain outlook",
+  "outlookSummary": "{season}: {mm} mm mean ({level})",
+  "daysAdvisorTitle": "7-day farm schedule",
+  "daysAdvisorHint": "Sowing, irrigation, spraying & harvest",
+  "dayActions": {
+    "sowing": "Sowing",
+    "irrigation": "Irrigation",
+    "spraying": "Spraying",
+    "harvest": "Harvest"
+  },
+  "dayStatuses": {
+    "good": "Good",
+    "wait": "Wait",
+    "avoid": "Avoid"
+  },
+  "thresholdsNote": "Thresholds: {verification} · {source}",
+  "mandiTitle": "Mandi prices & MSP",
+  "mandiHint": "Latest market rates (info only)",
+  "mandiRankingNote": "Information only — mandi prices never affect crop ranking.",
+  "mandiLoading": "Loading mandi prices…",
+  "mandiEmpty": "No recent mandi arrivals reported for this selection.",
+  "mandiUnavailable": "Mandi price service is unavailable right now.",
+  "mandiMarket": "Market",
+  "mandiArrival": "Arrival date",
+  "mandiModal": "Modal ₹{price}/q",
+  "mandiRange": "Min ₹{min} · Max ₹{max} / q",
+  "mspReference": "Official {type} ({year}): ₹{price}/q",
+  "todoVerifyBadge": "TODO-VERIFY",
+  "provenanceLine": "Source: {source} · Fetched {time}",
+  "cacheAgeNote": "Cached ({age}s ago)",
+  "liveNote": "Live",
   "options": {
     "soil": [
       { "value": "Black / Regur", "label": "Black / Regur", "detail": "Regur / black cotton" },

@@ -333,6 +333,41 @@
       "tone": "paddy"
     }
   ],
+  "weatherLiveSource": "ओपन-मीटियो",
+  "weatherExpected7d": "{mm} मिमी (7डी)",
+  "weatherUnavailable": "मौसम का पूर्वानुमान अनुपलब्ध है",
+  "weatherLoading": "मौसम का पूर्वानुमान लोड हो रहा है...",
+  "outlookTitle": "7 साल का मौसमी बारिश का पूर्वानुमान",
+  "outlookSummary": "{season}: {mm} मिमी माध्य ({level})",
+  "daysAdvisorTitle": "7-दिवसीय कृषि कार्यक्रम",
+  "daysAdvisorHint": "बुआई, सिंचाई, छिड़काव और कटाई",
+  "dayActions": {
+    "sowing": "बुवाई",
+    "irrigation": "सिंचाई",
+    "spraying": "स्प्रे करना",
+    "harvest": "कटाई"
+  },
+  "dayStatuses": {
+    "good": "अच्छा",
+    "wait": "रुको",
+    "avoid": "बचाव करें"
+  },
+  "thresholdsNote": "सीमाएँ: {verification} · {source}",
+  "mandiTitle": "मंडी मूल्य और एमएसपी",
+  "mandiHint": "नवीनतम बाजार दरें (केवल जानकारी)",
+  "mandiRankingNote": "केवल जानकारी - मंडी की कीमतें कभी भी फसल की रैंकिंग को प्रभावित नहीं करती हैं।",
+  "mandiLoading": "मंडी की कीमतें लोड हो रही हैं...",
+  "mandiEmpty": "इस चयन के लिए हाल ही में मंडी से किसी आवक की सूचना नहीं मिली है।",
+  "mandiUnavailable": "मंडी मूल्य सेवा अभी अनुपलब्ध है।",
+  "mandiMarket": "बाज़ार",
+  "mandiArrival": "आगमन तिथि",
+  "mandiModal": "मॉडल ₹{price}/q",
+  "mandiRange": "न्यूनतम ₹{min} · अधिकतम ₹{max} / q",
+  "mspReference": "अधिकारी {type} ({year}): ₹{price}/q",
+  "todoVerifyBadge": "करने योग्य - सत्यापित करें",
+  "provenanceLine": "स्रोत: {source} · {time} प्राप्त किया गया",
+  "cacheAgeNote": "कैश किया गया ({age} सेकंड पहले)",
+  "liveNote": "लाइव",
   "options": {
     "soil": [
       {

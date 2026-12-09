@@ -333,6 +333,41 @@
       "tone": "paddy"
     }
   ],
+  "weatherLiveSource": "ఓపెన్-మెటియో",
+  "weatherExpected7d": "{mm} మి.మీ (7d)",
+  "weatherUnavailable": "వాతావరణ సూచన అందుబాటులో లేదు",
+  "weatherLoading": "వాతావరణ సూచన లోడ్ అవుతోంది...",
+  "outlookTitle": "7 సంవత్సరాల కాలానుగుణ వర్ష సూచన",
+  "outlookSummary": "{season}: {mm} మి.మీ. సగటు ({level})",
+  "daysAdvisorTitle": "7 రోజుల వ్యవసాయ షెడ్యూల్",
+  "daysAdvisorHint": "విత్తడం, నీటిపారుదల, పిచికారీ & కోత",
+  "dayActions": {
+    "sowing": "విత్తడం",
+    "irrigation": "నీటిపారుదల",
+    "spraying": "పిచికారీ చేయడం",
+    "harvest": "కోత"
+  },
+  "dayStatuses": {
+    "good": "మంచిది",
+    "wait": "ఆగు",
+    "avoid": "తప్పించుకోండి"
+  },
+  "thresholdsNote": "హద్దులు: {verification} · {source}",
+  "mandiTitle": "మార్కెట్ ధరలు & MSP",
+  "mandiHint": "తాజా మార్కెట్ రేట్లు (సమాచారం మాత్రమే)",
+  "mandiRankingNote": "సమాచారం మాత్రమే — పంట ర్యాంకింగ్‌ను మార్కెట్ ధరలు ఎప్పుడూ ప్రభావితం చేయవు.",
+  "mandiLoading": "మండీ ధరలు లోడ్ అవుతున్నాయి...",
+  "mandiEmpty": "ఈ ఎంపిక కోసం ఇటీవల ఏ మండీ రాకలు నివేదించబడలేదు.",
+  "mandiUnavailable": "మండీ ధర సేవ ప్రస్తుతం అందుబాటులో లేదు.",
+  "mandiMarket": "మార్కెట్",
+  "mandiArrival": "రాక తేదీ",
+  "mandiModal": "మోడల్ ₹{price}/q",
+  "mandiRange": "కనీసం ₹{min} · గరిష్టం ₹{max} / q",
+  "mspReference": "అధికారి {type} ({year}): ₹{price}/q",
+  "todoVerifyBadge": "చేయవలసినవి - ధృవీకరించు",
+  "provenanceLine": "మూలం: {source} · {time} తీసుకున్నారు",
+  "cacheAgeNote": "కాష్ చేయబడింది ({age} సెకన్ల క్రితం)",
+  "liveNote": "బ్రతుకు",
   "options": {
     "soil": [
       {

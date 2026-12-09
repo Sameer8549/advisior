@@ -333,6 +333,41 @@
       "tone": "paddy"
     }
   ],
+  "weatherLiveSource": "ಓಪನ್-ಮೆಟಿಯೊ",
+  "weatherExpected7d": "{mm} ಮಿಮೀ (7d)",
+  "weatherUnavailable": "ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ ಲಭ್ಯವಿಲ್ಲ",
+  "weatherLoading": "ಹವಾಮಾನ ಮುನ್ಸೂಚನೆಯನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
+  "outlookTitle": "7 ವರ್ಷಗಳ ಕಾಲೋಚಿತ ಮಳೆಯ ಮುನ್ಸೂಚನೆ",
+  "outlookSummary": "{season}: {mm} ಮಿಮೀ ಸರಾಸರಿ ({level})",
+  "daysAdvisorTitle": "7 ದಿನಗಳ ಕೃಷಿ ವೇಳಾಪಟ್ಟಿ",
+  "daysAdvisorHint": "ಬಿತ್ತನೆ, ನೀರಾವರಿ, ಸಿಂಪಡಣೆ ಮತ್ತು ಕೊಯ್ಲು",
+  "dayActions": {
+    "sowing": "ಬಿತ್ತನೆ",
+    "irrigation": "ನೀರಾವರಿ",
+    "spraying": "ಸಿಂಪಡಿಸುವುದು",
+    "harvest": "ಕೊಯ್ಲು"
+  },
+  "dayStatuses": {
+    "good": "ಒಳ್ಳೆಯದು",
+    "wait": "ನಿರೀಕ್ಷಿಸಿ",
+    "avoid": "ತಪ್ಪಿಸಿ"
+  },
+  "thresholdsNote": "ಮಿತಿಗಳು: {verification} · {source}",
+  "mandiTitle": "ಮಂಡಿ ಬೆಲೆಗಳು ಮತ್ತು MSP",
+  "mandiHint": "ಇತ್ತೀಚಿನ ಮಾರುಕಟ್ಟೆ ದರಗಳು (ಮಾಹಿತಿ ಮಾತ್ರ)",
+  "mandiRankingNote": "ಮಾಹಿತಿ ಮಾತ್ರ — ಮಂಡಿಯ ಬೆಲೆಗಳು ಬೆಳೆ ಶ್ರೇಯಾಂಕದ ಮೇಲೆ ಎಂದಿಗೂ ಪರಿಣಾಮ ಬೀರುವುದಿಲ್ಲ.",
+  "mandiLoading": "ಮಂಡಿ ಬೆಲೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
+  "mandiEmpty": "ಈ ಆಯ್ಕೆಗೆ ಇತ್ತೀಚಿನ ಮಂಡಿ ಆಗಮನಗಳು ವರದಿಯಾಗಿಲ್ಲ.",
+  "mandiUnavailable": "ಮಂಡಿ ಬೆಲೆ ಸೇವೆ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ.",
+  "mandiMarket": "ಮಾರುಕಟ್ಟೆ",
+  "mandiArrival": "ಆಗಮನ ದಿನಾಂಕ",
+  "mandiModal": "ಮಾದರಿ ₹{price}/q",
+  "mandiRange": "ಕನಿಷ್ಠ ₹{min} · ಗರಿಷ್ಠ ₹{max} / q",
+  "mspReference": "ಅಧಿಕಾರಿ {type} ({year}): ₹{price}/q",
+  "todoVerifyBadge": "ಮಾಡಬೇಕಾದ್ದು-ಪರಿಶೀಲಿಸಿ",
+  "provenanceLine": "ಮೂಲ: {source} · {time} ಅನ್ನು ಪಡೆಯಲಾಗಿದೆ",
+  "cacheAgeNote": "ಕ್ಯಾಶ್ ಮಾಡಲಾಗಿದೆ ({age}s ಹಿಂದೆ)",
+  "liveNote": "ಬದುಕು",
   "options": {
     "soil": [
       {
