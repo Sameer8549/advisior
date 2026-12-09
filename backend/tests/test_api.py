@@ -50,6 +50,42 @@ def test_health_and_ready_endpoints(tmp_path: Path) -> None:
         assert all(isinstance(v, bool) for v in data["checks"]["providers"].values())
 
 
+def test_ready_reports_sklearn_version_mismatch(tmp_path: Path, monkeypatch) -> None:
+    from app.services.ml_model import ModelStatus
+
+    mismatch_status = ModelStatus(
+        loaded=False,
+        reason="sklearn version mismatch: expected 0.0.0-old, installed 1.9.1",
+        installed_sklearn="1.9.1",
+        expected_sklearn="0.0.0-old",
+    )
+    monkeypatch.setattr("app.main.load_ml_model", lambda: mismatch_status)
+    monkeypatch.setattr("app.routers.health.load_ml_model", lambda: mismatch_status)
+
+    with _make_client(tmp_path) as client:
+        r = client.get("/ready")
+        assert r.status_code == 200
+        model_check = r.json()["checks"]["model"]
+        assert model_check["loaded"] is False
+        assert model_check["status"] == "degraded"
+        assert model_check["expected_sklearn"] == "0.0.0-old"
+        assert "mismatch" in model_check["reason"]
+
+        rec = client.post(
+            "/v1/recommend",
+            json={
+                "soil": "black",
+                "season": "kharif",
+                "rain": "medium",
+                "water": "rainfed",
+                "soil_card": {"n": 40, "p": 40, "k": 40, "ph": 6.8},
+            },
+        )
+        assert rec.status_code == 200
+        assert rec.json()["ml_used"] is False
+        assert len(rec.json()["recommendations"]) == 3
+
+
 def test_openapi_and_crops_under_v1(tmp_path: Path) -> None:
     with _make_client(tmp_path) as client:
         openapi = client.get("/openapi.json")

@@ -104,3 +104,17 @@ def test_trained_artifacts_match_installed_sklearn() -> None:
     status = load_ml_model()
     assert status.loaded is True, status.reason
     assert status.expected_sklearn == sklearn.__version__
+
+
+def test_train_missing_csv_stops_with_message(tmp_path: Path, capsys) -> None:
+    import sys
+
+    ml_dir = REPO_ROOT / "ml"
+    if str(ml_dir) not in sys.path:
+        sys.path.insert(0, str(ml_dir))
+    import train
+
+    rc = train.main(csv_path=tmp_path / "missing_Crop_recommendation.csv")
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert "Missing dataset" in captured.err

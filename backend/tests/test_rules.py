@@ -94,6 +94,10 @@ def test_crops_json_marked_todo_verify_with_sources() -> None:
     for crop in assets.crops:
         assert crop["verification"] == "TODO-VERIFY"
         assert "TODO-VERIFY" in crop["source"]
+        assert crop["water_need_verification"] == "TODO-VERIFY"
+        assert crop["water_need_source"]
+        assert crop["risk_verification"] == "TODO-VERIFY"
+        assert crop["risk_source"]
         for key in ("soil", "season", "rain", "water", "duration_days", "cautions"):
             assert crop[key]["verification"] == "TODO-VERIFY"
             assert crop[key]["source"]
