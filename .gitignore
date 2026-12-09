@@ -27,11 +27,13 @@ backend/.env
 backend/.env.*
 !backend/.env.example
 
-# Databases & local caches
+# Databases, local caches & external datasets
 *.db
 *.sqlite
 *.sqlite3
 backend/app/data/*.db*
+ml/data/*.csv
+backend/app/data/crops_user.csv
 
 # Archives
 *.zip

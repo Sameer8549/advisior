@@ -36,13 +36,24 @@ Write-Host ("corepack: {0}" -f $corepackPath)
 Write-Host ("pnpm:     {0} ({1})" -f (& $pnpmPath -v), $pnpmPath)
 Write-Host ("python:   {0} ({1})" -f (& $pythonPath --version 2>&1), $pythonPath)
 
-# 3. Create backend/.venv if missing (never delete existing .venv)
+# 3. Create backend/.venv with Python 3.11 if missing (never delete existing .venv)
 $VenvDir = Join-Path $RepoRoot "backend\.venv"
 $VenvPython = Join-Path $VenvDir "Scripts\python.exe"
 if (-not (Test-Path $VenvPython)) {
-    Write-Host "Creating backend/.venv..."
-    & $pythonPath -m venv $VenvDir
-    if ($LASTEXITCODE -ne 0) { throw "Failed to create backend/.venv" }
+    Write-Host "Creating backend/.venv (Python 3.11)..."
+    $uvCmd = Get-Command uv -ErrorAction SilentlyContinue
+    if ($uvCmd) {
+        & $uvCmd.Source venv $VenvDir --python 3.11 --seed
+        if ($LASTEXITCODE -ne 0) { throw "Failed to create Python 3.11 backend/.venv via uv" }
+    } else {
+        $py311 = Get-Command python3.11 -ErrorAction SilentlyContinue
+        if ($py311) {
+            & $py311.Source -m venv $VenvDir
+        } else {
+            & $pythonPath -m venv $VenvDir
+        }
+        if ($LASTEXITCODE -ne 0) { throw "Failed to create backend/.venv" }
+    }
 } else {
     Write-Host "Using existing backend/.venv (preserved)."
 }

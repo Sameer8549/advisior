@@ -17,12 +17,13 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BACKEND_DIR = REPO_ROOT / "backend"
 FRONTEND_DIR = REPO_ROOT / "frontend"
+ML_DIR = REPO_ROOT / "ml"
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 DOCS_DIR = REPO_ROOT / "docs"
 RESULTS_PATH = DOCS_DIR / "TEST_RESULTS.md"
@@ -76,6 +77,7 @@ def run_cmd(
         encoding="utf-8",
         errors="replace",
         timeout=timeout_s,
+        check=False,
     )
     elapsed = time.monotonic() - start
     combined = (proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")
@@ -126,7 +128,11 @@ def check_ruff(subcommand: list[str], label: str) -> CheckResult:
         return CheckResult(
             label, "BLOCKED", 0.0, "ruff executable not found in backend/.venv or PATH"
         )
-    py_files = list(BACKEND_DIR.rglob("*.py")) + list(SCRIPTS_DIR.rglob("*.py"))
+    py_files = (
+        list(BACKEND_DIR.rglob("*.py"))
+        + list(ML_DIR.rglob("*.py"))
+        + list(SCRIPTS_DIR.rglob("*.py"))
+    )
     py_files = [p for p in py_files if ".venv" not in p.parts]
     if not py_files:
         return CheckResult(label, "BLOCKED", 0.0, "No Python files to lint")
@@ -406,7 +412,7 @@ def check_lighthouse(npx_bin: str | None, preview_url: str | None) -> CheckResul
 
 def write_report(results: list[CheckResult], ready: bool) -> None:
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
-    now_iso = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    now_iso = datetime.now(UTC).astimezone().isoformat(timespec="seconds")
     overall = "READY" if ready else "NOT READY"
     lines = [
         "# Verification Results",
