@@ -1,0 +1,328 @@
+{
+  "_meta": {
+    "lang": "en",
+    "reviewed": true,
+    "machine_translated": false
+  },
+  "appTitle": "Crop Advisor",
+  "appTagline": "Right crop. Right season.",
+  "aiNotice": "Translated by AI, please double check with an expert",
+  "dismiss": "Dismiss",
+  "chooseLanguage": "Choose your language",
+  "chooseLanguageHint": "You can change this anytime.",
+  "locationTitle": "Where is your field?",
+  "locationHint": "We use this only to check the rainfall outlook.",
+  "useLocation": "Use my location",
+  "enterManually": "Enter location manually",
+  "state": "State",
+  "district": "District",
+  "village": "Village",
+  "saveLocation": "Use this location",
+  "finding": "Finding your location…",
+  "homeGreeting": "Your field today",
+  "season": "Kharif season",
+  "rainOutlook": "Rainfall outlook",
+  "rainDetail": "Good rain likely this week",
+  "rainfall": "68 mm expected",
+  "findCrop": "Find my crop",
+  "scanCard": "Scan Soil Health Card",
+  "scanHint": "Use your camera",
+  "myFields": "My fields",
+  "fieldsHint": "View saved fields",
+  "voicePrompt": "Say “find my crop”",
+  "listening": "Listening…",
+  "textSize": "Text size",
+  "manualTitle": "Enter your field location",
+  "close": "Close",
+  "changeLanguage": "Change language",
+  "weatherSource": "Sample outlook · Open-Meteo",
+  "back": "Back",
+  "continue": "Continue",
+  "review": "Review answers",
+  "speak": "Listen to question",
+  "voice": "Answer by voice",
+  "denied": "Microphone access is blocked. Choose an answer below.",
+  "forecast": "From your forecast. Change if you disagree.",
+  "questions": [
+    "What kind of soil is in your field?",
+    "Which season are you planting for?",
+    "How much rain will your field get?",
+    "What water can your field use?"
+  ],
+  "transcriptSamples": [
+    "Black soil",
+    "Kharif",
+    "Medium rain",
+    "Rainfed only"
+  ],
+  "questionCounter": "Question {step} of 4",
+  "fieldLabels": {
+    "soil": "Your soil",
+    "season": "Your season",
+    "rain": "Your rain",
+    "water": "Your water"
+  },
+  "chooseBelow": "Choose below",
+  "offlineQuestionNote": "Offline · showing your last saved forecast",
+  "notSureSoil": "Not sure? Try the colour and squeeze test",
+  "voiceConfirmTitle": "Confirm what we understood",
+  "voiceConfirmHint": "Tap any chip to adjust before applying. Nothing is submitted automatically.",
+  "voiceConfirmApply": "Confirm choices",
+  "voiceLowConfidence": "Voice match has low confidence — please confirm or tap a tile.",
+  "voiceFallbackTiles": "Voice recognition is unavailable right now — please tap a tile below.",
+  "voiceRecordingTooLong": "Recording stopped at 15 seconds maximum.",
+  "soilTestTitle": "Three quick soil checks",
+  "soilTestSteps": [
+    {
+      "title": "Look at dry soil colour",
+      "detail": "Check dry soil in daylight: black, red, pale brown or grey."
+    },
+    {
+      "title": "Add water and squeeze",
+      "detail": "Use a handful. Does it hold together or fall apart?"
+    },
+    {
+      "title": "Rub between fingers",
+      "detail": "Smooth and sticky points to clay; gritty points to sand."
+    }
+  ],
+  "scanTitle": "Scan Soil Health Card",
+  "scanInstruction": "Place the whole card inside the four corners. Keep it flat and avoid glare.",
+  "readingCard": "Reading card…",
+  "takePhoto": "Take photo",
+  "enterManuallyValues": "Enter values manually",
+  "checkCardValues": "Check the card values",
+  "foundValuesTitle": "We found these values",
+  "foundValuesHint": "Tap any number to correct it before continuing.",
+  "soilPh": "Soil pH",
+  "acidity": "acidity",
+  "looksRight": "Looks right",
+  "readyToMatch": "Ready to match",
+  "checkYourField": "Check your field",
+  "tapAnswerToChange": "Tap any answer to change it.",
+  "showMyCrops": "Show my crops",
+  "soilLabel": "Soil",
+  "seasonLabel": "Season",
+  "rainfallLabel": "Rainfall",
+  "waterLabel": "Water",
+  "analysingTitle": "Matching crops for your field…",
+  "noStrongMatchTitle": "No strong match yet",
+  "noStrongMatchHint": "These are the two closest crops for the field conditions you gave us.",
+  "whatWouldImprove": "What would improve it",
+  "rankMatch": "#{rank} match",
+  "listen": "Listen",
+  "save": "Save",
+  "saved": "Saved",
+  "notSaved": "Not saved",
+  "share": "Share",
+  "compareAll3": "Compare all 3",
+  "compareTop3": "Compare your top 3",
+  "whyThisCrop": "Why this crop",
+  "sowingWindow": "Sowing window",
+  "shareYourMatch": "Share your crop match",
+  "bestCropMatch": "My best crop match",
+  "sendOnWhatsApp": "Send on WhatsApp",
+  "settings": "Settings",
+  "languageAndAccess": "Language and access",
+  "languageLabel": "Language",
+  "voiceControls": "Voice controls",
+  "voiceControlsDetail": "Show voice answers and listening controls",
+  "textSizeDetail": "Changes the whole app",
+  "highContrast": "High-contrast mode",
+  "highContrastDetail": "Stronger separation between fields and sheets",
+  "data": "Data",
+  "dataSaver": "Data saver",
+  "dataSaverDetail": "Use fewer animations and less network data",
+  "clearData": "Clear my data",
+  "clearDataDetail": "Remove fields and check-ins from this phone",
+  "clearingData": "Clearing saved data…",
+  "cleared": "Cleared",
+  "aboutApp": "About Crop Advisor",
+  "howSuggestionsWork": "How suggestions work",
+  "howSuggestionsDetail": "Rules, model and your data",
+  "connectionPermissions": "Connection and permissions",
+  "connectionPermissionsDetail": "See every system message",
+  "howItWorksTitle": "How it works",
+  "howItWorksKicker": "Clear guidance, not guesswork",
+  "howItWorksHeadline": "From your field to three useful choices",
+  "howItWorksIntro": "Crop Advisor combines well-tested farming rules with a small trained model to rank crops for your conditions.",
+  "myFieldsEmptyTitle": "Your fields can live here",
+  "myFieldsEmptyHint": "Save a plot to reopen its crop match, remember the season and check in after harvest.",
+  "addFirstField": "Add my first field",
+  "savedOnPhone": "Saved on this phone",
+  "neverLeaveDevice": "These records never leave your device.",
+  "lastResult": "Last result",
+  "lastCheckIn": "Last check-in",
+  "seasonCheckIn": "Season check-in",
+  "checkInQuestion": "Did you grow this? How did it go?",
+  "addVoiceNote": "Add a short voice note",
+  "voiceNoteOptional": "Optional · one sentence",
+  "record": "Record",
+  "thankYou": "Thank you",
+  "checkInSaved": "Your season check-in is saved on this phone. It will help you remember what worked.",
+  "backToFields": "Back to my fields",
+  "systemMessagesTitle": "System messages",
+  "systemMessagesHeadline": "Clear help when something changes",
+  "systemMessagesIntro": "Every message says what happened, what is still safe and what to do next.",
+  "installAppTitle": "Install Crop Advisor",
+  "gotIt": "Got it",
+  "soilTestAction": "Choose my closest match",
+  "analysingSubtitle": "Matching soil, season, rainfall and water.",
+  "loadingWorkSafe": "Your work is safe on this phone.",
+  "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  "whySwipeClose": "Swipe down to close",
+  "whyPullOpen": "Pull up for your field reasons",
+  "watchOutFor": "Watch out for",
+  "askExpert": "Ask an expert",
+  "kisanCallCentre": "Kisan Call Centre",
+  "kisanHelplineNote": "1800-180-1551 · Verify before launch",
+  "nearestKvk": "Raichur Krishi Vigyan Kendra",
+  "findNearestCentre": "Find the nearest centre",
+  "compareRows": {
+    "fit": "Fit",
+    "water": "Water",
+    "duration": "Duration",
+    "risk": "Risk"
+  },
+  "best": "Best",
+  "shareMessageTemplate": "{crop} is a {fit} for my field. {soil} · {season} · {rain} · {water}. Checked with Crop Advisor.",
+  "loadingResults": "Finding matching crops…",
+  "resultsUnavailable": "Recommendations are unavailable right now.",
+  "retry": "Try again",
+  "addField": "Add field",
+  "savingField": "Saving your field…",
+  "howDiagram": [
+    { "title": "Your field", "detail": "Soil · season · rain · water" },
+    { "title": "Rules + model", "detail": "Checked combinations" },
+    { "title": "Three crops", "detail": "Ranked with reasons" }
+  ],
+  "howSections": [
+    {
+      "title": "Farming rules come first",
+      "body": "Crop, soil, rainfall, season and water relationships are encoded as clear rules that agronomy teams can inspect and update."
+    },
+    {
+      "title": "A small model helps rank ties",
+      "body": "When several crops fit, a small trained model helps order them. It does not invent advice or answer open-ended questions."
+    },
+    {
+      "title": "Only the data needed for the match",
+      "body": "Your answers, approximate location for rainfall and optional Soil Health Card values are used. Saved fields stay on this phone."
+    },
+    {
+      "title": "Guidance, not a guarantee",
+      "body": "Weather, seed quality, pests and local practice can change an outcome. Check important decisions with your KVK or agriculture officer."
+    }
+  ],
+  "checkInChoices": [
+    { "key": "great", "label": "Great", "detail": "I would grow it again" },
+    { "key": "okay", "label": "Okay", "detail": "Some things worked" },
+    { "key": "bad", "label": "Not good", "detail": "It did not work for me" }
+  ],
+  "checkingRainfallTitle": "Checking rainfall…",
+  "checkingRainfallDetail": "Comparing the latest forecast with your saved location.",
+  "savingOnPhoneTitle": "Saving on this phone…",
+  "savingOnPhoneDetail": "Keep this screen open for a moment.",
+  "working": "Working…",
+  "stickerConfirmations": "Sticker confirmations",
+  "updated": "Updated",
+  "connected": "Connected",
+  "installSteps": [
+    "Open your browser menu.",
+    "Tap “Add to Home screen” or “Install app”.",
+    "Open Crop Advisor from the new icon."
+  ],
+  "systemStateCards": [
+    {
+      "id": "offline",
+      "icon": "wifi",
+      "title": "You’re offline",
+      "copy": "Saved fields and crop results still open.",
+      "action": "Open saved results",
+      "tone": "soil-sandy"
+    },
+    {
+      "id": "slow",
+      "icon": "clock",
+      "title": "The network is slow",
+      "copy": "Your answers are safe. Rainfall may take a little longer.",
+      "action": "Try again",
+      "tone": "marigold"
+    },
+    {
+      "id": "location-off",
+      "icon": "location",
+      "title": "Location is off",
+      "copy": "Choose your state, district and village instead.",
+      "action": "Enter location manually",
+      "tone": "cyan"
+    },
+    {
+      "id": "mic-blocked",
+      "icon": "mic",
+      "title": "Microphone is blocked",
+      "copy": "You can still answer every question by tapping.",
+      "action": "Choose by tapping",
+      "tone": "bougainvillea"
+    },
+    {
+      "id": "camera-blocked",
+      "icon": "camera",
+      "title": "Camera is blocked",
+      "copy": "Enter Soil Health Card numbers yourself.",
+      "action": "Enter values manually",
+      "tone": "indigo"
+    },
+    {
+      "id": "error",
+      "icon": "alert",
+      "title": "Something went wrong",
+      "copy": "Your answers are safe. Try the last step once more.",
+      "action": "Try again",
+      "tone": "chilli"
+    },
+    {
+      "id": "update",
+      "icon": "update",
+      "title": "An update is ready",
+      "copy": "Get the newest crop rules when you have a connection.",
+      "action": "Update now",
+      "tone": "lime"
+    },
+    {
+      "id": "install",
+      "icon": "download",
+      "title": "Keep Crop Advisor on your phone",
+      "copy": "Open it like any other app, even with a weak signal.",
+      "action": "Install app",
+      "tone": "paddy"
+    }
+  ],
+  "options": {
+    "soil": [
+      { "value": "Black / Regur", "label": "Black / Regur", "detail": "Regur / black cotton" },
+      { "value": "Red", "label": "Red", "detail": "Red loam soil" },
+      { "value": "Alluvial", "label": "Alluvial", "detail": "River silt soil" },
+      { "value": "Sandy", "label": "Sandy", "detail": "Light sandy soil" },
+      { "value": "Laterite", "label": "Laterite", "detail": "Iron-rich laterite" },
+      { "value": "Clay", "label": "Clay", "detail": "Heavy clay soil" }
+    ],
+    "season": [
+      { "value": "Kharif", "label": "Kharif", "detail": "June – October" },
+      { "value": "Rabi", "label": "Rabi", "detail": "November – March" },
+      { "value": "Zaid", "label": "Zaid", "detail": "March – June" }
+    ],
+    "rain": [
+      { "value": "Low", "label": "Low", "detail": "Below 400 mm" },
+      { "value": "Medium", "label": "Medium", "detail": "400 – 800 mm" },
+      { "value": "High", "label": "High", "detail": "Above 800 mm" }
+    ],
+    "water": [
+      { "value": "Rainfed only", "label": "Rainfed only", "detail": "No irrigation" },
+      { "value": "Borewell", "label": "Borewell", "detail": "Groundwater" },
+      { "value": "Canal", "label": "Canal", "detail": "Flow irrigation" },
+      { "value": "Tank or pond", "label": "Tank or pond", "detail": "Stored water" },
+      { "value": "Drip or sprinkler", "label": "Drip or sprinkler", "detail": "Efficient irrigation" }
+    ]
+  }
+}

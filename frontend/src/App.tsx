@@ -1,4 +1,15 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { I18N_COPY, LANGUAGE_TILES, type Locale, isReviewedLanguage } from "./i18n";
+import {
+  MAX_AUDIO_BYTES,
+  MAX_AUDIO_SECONDS,
+  convertBlobTo16kMonoWav,
+  pickRecorderMimeType,
+} from "./utils/audio";
+
+const API_BASE =
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ||
+  "http://127.0.0.1:8000";
 
 type Screen =
   | "splash"
@@ -16,7 +27,6 @@ type Screen =
   | "how-it-works"
   | "settings"
   | "system-states";
-type Locale = "en" | "kn" | "hi";
 type VoiceState = "idle" | "listening" | "denied";
 type IconName =
   | "sprout"
@@ -51,14 +61,57 @@ type IconName =
   | "download"
   | "eye";
 
-function speakText(text: string, locale: Locale, onEnd?: () => void) {
+const BCP47_BY_LOCALE: Record<Locale, string> = {
+  en: "en-IN",
+  kn: "kn-IN",
+  hi: "hi-IN",
+  te: "te-IN",
+  ta: "ta-IN",
+};
+
+const SOIL_UI_TO_ENUM: Record<string, string> = {
+  "Black / Regur": "black",
+  Red: "red",
+  Alluvial: "alluvial",
+  Sandy: "sandy",
+  Laterite: "laterite",
+  Clay: "clay",
+};
+const SEASON_UI_TO_ENUM: Record<string, string> = {
+  Kharif: "kharif",
+  Rabi: "rabi",
+  Zaid: "zaid",
+};
+const RAIN_UI_TO_ENUM: Record<string, string> = {
+  Low: "low",
+  Medium: "medium",
+  High: "high",
+};
+const WATER_UI_TO_ENUM: Record<string, string> = {
+  "Rainfed only": "rainfed",
+  Borewell: "borewell",
+  Canal: "canal",
+  "Tank or pond": "tank",
+  "Drip or sprinkler": "drip",
+};
+
+const ENUM_TO_UI: Record<string, Record<string, string>> = {
+  soil: Object.fromEntries(Object.entries(SOIL_UI_TO_ENUM).map(([k, v]) => [v, k])),
+  season: Object.fromEntries(Object.entries(SEASON_UI_TO_ENUM).map(([k, v]) => [v, k])),
+  rain: Object.fromEntries(Object.entries(RAIN_UI_TO_ENUM).map(([k, v]) => [v, k])),
+  water: Object.fromEntries(Object.entries(WATER_UI_TO_ENUM).map(([k, v]) => [v, k])),
+};
+
+let activeAudioEl: HTMLAudioElement | null = null;
+
+function speakBrowserFallback(text: string, locale: Locale, onEnd?: () => void) {
   if (!("speechSynthesis" in window)) {
     onEnd?.();
     return false;
   }
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = locale === "kn" ? "kn-IN" : locale === "hi" ? "hi-IN" : "en-IN";
+  utterance.lang = BCP47_BY_LOCALE[locale] ?? "en-IN";
   utterance.rate = 0.92;
   utterance.onend = () => onEnd?.();
   utterance.onerror = () => onEnd?.();
@@ -66,114 +119,44 @@ function speakText(text: string, locale: Locale, onEnd?: () => void) {
   return true;
 }
 
-const copy = {
-  en: {
-    chooseLanguage: "Choose your language",
-    chooseLanguageHint: "You can change this anytime.",
-    locationTitle: "Where is your field?",
-    locationHint: "We use this only to check the rainfall outlook.",
-    useLocation: "Use my location",
-    enterManually: "Enter location manually",
-    state: "State",
-    district: "District",
-    village: "Village",
-    saveLocation: "Use this location",
-    finding: "Finding your location…",
-    homeGreeting: "Your field today",
-    season: "Kharif season",
-    rainOutlook: "Rainfall outlook",
-    rainDetail: "Good rain likely this week",
-    rainfall: "68 mm expected",
-    findCrop: "Find my crop",
-    scanCard: "Scan Soil Health Card",
-    scanHint: "Use your camera",
-    myFields: "My fields",
-    fieldsHint: "View saved fields",
-    voicePrompt: "Say “find my crop”",
-    listening: "Listening…",
-    textSize: "Text size",
-    manualTitle: "Enter your field location",
-    close: "Close",
-    changeLanguage: "Change language",
-    weatherSource: "Sample outlook · Open-Meteo",
-  },
-  kn: {
-    chooseLanguage: "ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-    chooseLanguageHint: "ಇದನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು.",
-    locationTitle: "ನಿಮ್ಮ ಜಮೀನು ಎಲ್ಲಿದೆ?",
-    locationHint: "ಮಳೆಯ ಮುನ್ಸೂಚನೆ ತಿಳಿಯಲು ಮಾತ್ರ ಇದನ್ನು ಬಳಸುತ್ತೇವೆ.",
-    useLocation: "ನನ್ನ ಸ್ಥಳ ಬಳಸಿ",
-    enterManually: "ಸ್ಥಳವನ್ನು ನಾನೇ ನಮೂದಿಸುತ್ತೇನೆ",
-    state: "ರಾಜ್ಯ",
-    district: "ಜಿಲ್ಲೆ",
-    village: "ಗ್ರಾಮ",
-    saveLocation: "ಈ ಸ್ಥಳವನ್ನು ಬಳಸಿ",
-    finding: "ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
-    homeGreeting: "ಇಂದು ನಿಮ್ಮ ಜಮೀನು",
-    season: "ಮುಂಗಾರು ಹಂಗಾಮು",
-    rainOutlook: "ಮಳೆಯ ಮುನ್ಸೂಚನೆ",
-    rainDetail: "ಈ ವಾರ ಉತ್ತಮ ಮಳೆಯ ಸಾಧ್ಯತೆ",
-    rainfall: "68 ಮಿಮೀ ನಿರೀಕ್ಷೆ",
-    findCrop: "ನನ್ನ ಬೆಳೆ ಹುಡುಕಿ",
-    scanCard: "ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಕಾರ್ಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
-    scanHint: "ಕ್ಯಾಮೆರಾ ಬಳಸಿ",
-    myFields: "ನನ್ನ ಜಮೀನುಗಳು",
-    fieldsHint: "ಉಳಿಸಿದ ಜಮೀನುಗಳನ್ನು ನೋಡಿ",
-    voicePrompt: "“ನನ್ನ ಬೆಳೆ ಹುಡುಕಿ” ಎಂದು ಹೇಳಿ",
-    listening: "ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದ್ದೇನೆ…",
-    textSize: "ಅಕ್ಷರ ಗಾತ್ರ",
-    manualTitle: "ಜಮೀನಿನ ಸ್ಥಳ ನಮೂದಿಸಿ",
-    close: "ಮುಚ್ಚಿ",
-    changeLanguage: "ಭಾಷೆ ಬದಲಿಸಿ",
-    weatherSource: "ಮಾದರಿ ಮುನ್ಸೂಚನೆ · Open-Meteo",
-  },
-  hi: {
-    chooseLanguage: "अपनी भाषा चुनें",
-    chooseLanguageHint: "आप इसे कभी भी बदल सकते हैं।",
-    locationTitle: "आपका खेत कहाँ है?",
-    locationHint: "हम इसका उपयोग केवल बारिश का अनुमान जानने के लिए करते हैं।",
-    useLocation: "मेरी जगह का उपयोग करें",
-    enterManually: "जगह खुद चुनें",
-    state: "राज्य",
-    district: "ज़िला",
-    village: "गाँव",
-    saveLocation: "इस जगह का उपयोग करें",
-    finding: "आपकी जगह खोजी जा रही है…",
-    homeGreeting: "आज आपका खेत",
-    season: "खरीफ का मौसम",
-    rainOutlook: "बारिश का अनुमान",
-    rainDetail: "इस हफ़्ते अच्छी बारिश की संभावना",
-    rainfall: "68 मिमी की उम्मीद",
-    findCrop: "मेरी फ़सल खोजें",
-    scanCard: "मृदा स्वास्थ्य कार्ड स्कैन करें",
-    scanHint: "कैमरा इस्तेमाल करें",
-    myFields: "मेरे खेत",
-    fieldsHint: "सहेजे गए खेत देखें",
-    voicePrompt: "“मेरी फ़सल खोजें” बोलें",
-    listening: "सुन रहा हूँ…",
-    textSize: "अक्षर का आकार",
-    manualTitle: "अपने खेत की जगह चुनें",
-    close: "बंद करें",
-    changeLanguage: "भाषा बदलें",
-    weatherSource: "नमूना अनुमान · Open-Meteo",
-  },
-};
-
-const languages: Array<{
-  label: string;
-  name: string;
-  locale: Locale;
-  color: string;
-  contrast: "ink" | "white";
-}> = [
-  { label: "ಕನ್ನಡ", name: "Kannada", locale: "kn", color: "soil-red", contrast: "white" },
-  { label: "हिन्दी", name: "Hindi", locale: "hi", color: "marigold", contrast: "ink" },
-  { label: "తెలుగు", name: "Telugu", locale: "en", color: "cyan", contrast: "ink" },
-  { label: "தமிழ்", name: "Tamil", locale: "en", color: "bougainvillea", contrast: "white" },
-  { label: "മലയാളം", name: "Malayalam", locale: "en", color: "paddy", contrast: "white" },
-  { label: "मराठी", name: "Marathi", locale: "hi", color: "indigo", contrast: "white" },
-  { label: "English", name: "English", locale: "en", color: "lime", contrast: "ink" },
-];
+async function speakText(text: string, locale: Locale, onEnd?: () => void) {
+  if (activeAudioEl) {
+    activeAudioEl.pause();
+    activeAudioEl = null;
+  }
+  try {
+    const resp = await fetch(`${API_BASE}/v1/voice/speak`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, lang: locale, stream: false }),
+    });
+    if (resp.ok) {
+      const data = (await resp.json()) as {
+        audio_base64?: string | null;
+        content_type?: string;
+        fallback?: string | null;
+      };
+      if (data.audio_base64) {
+        const mime = data.content_type || "audio/wav";
+        const audio = new Audio(`data:${mime};base64,${data.audio_base64}`);
+        activeAudioEl = audio;
+        audio.onended = () => {
+          activeAudioEl = null;
+          onEnd?.();
+        };
+        audio.onerror = () => {
+          activeAudioEl = null;
+          speakBrowserFallback(text, locale, onEnd);
+        };
+        await audio.play();
+        return true;
+      }
+    }
+  } catch {
+    // Fall back to browser SpeechSynthesis below.
+  }
+  return speakBrowserFallback(text, locale, onEnd);
+}
 
 function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   const attrs = {
@@ -400,11 +383,11 @@ function BrandMark({ size = 48 }: { size?: number }) {
   );
 }
 
-function Logo({ light = false }: { light?: boolean }) {
+function Logo({ light = false, label = "Crop Advisor" }: { light?: boolean; label?: string }) {
   return (
     <div className={`logo ${light ? "logo-light" : ""}`}>
       <BrandMark size={44} />
-      <strong>Crop Advisor</strong>
+      <strong>{label}</strong>
     </div>
   );
 }
@@ -458,14 +441,15 @@ function VoiceButton({
   );
 }
 
-function Splash() {
+function Splash({ locale }: { locale: Locale }) {
+  const t = I18N_COPY[locale];
   return (
-    <section className="splash screen" aria-label="Crop Advisor">
+    <section className="splash screen" aria-label={t.appTitle}>
       <div className="splash-pattern" />
       <div className="splash-logo">
         <BrandMark size={122} />
-        <h1>Crop Advisor</h1>
-        <p>Right crop. Right season.</p>
+        <h1>{t.appTitle}</h1>
+        <p>{t.appTagline}</p>
       </div>
       <div className="growing-seedling">
         <Icon name="sprout" size={46} />
@@ -481,11 +465,11 @@ function LanguagePicker({
   locale: Locale;
   onChoose: (locale: Locale, label: string, color: string) => void;
 }) {
-  const t = copy[locale];
+  const t = I18N_COPY[locale];
   return (
     <section className="language-screen screen">
       <header className="simple-header">
-        <Logo />
+        <Logo label={t.appTitle} />
       </header>
       <div className="screen-copy">
         <span className="step-mark">
@@ -495,10 +479,10 @@ function LanguagePicker({
         <p>{t.chooseLanguageHint}</p>
       </div>
       <div className="language-grid">
-        {languages.map((language) => (
+        {LANGUAGE_TILES.map((language) => (
           <button
             className={`language-tile ${language.color} text-${language.contrast}`}
-            key={language.label}
+            key={language.locale}
             onClick={() => onChoose(language.locale, language.label, language.color)}
             type="button"
           >
@@ -523,7 +507,7 @@ function LocationScreen({
   setListening: (value: boolean) => void;
   onContinue: () => void;
 }) {
-  const t = copy[locale];
+  const t = I18N_COPY[locale];
   const [sheetOpen, setSheetOpen] = useState(false);
   const [finding, setFinding] = useState(false);
   const [place, setPlace] = useState({ state: "Karnataka", district: "Raichur", village: "Manvi" });
@@ -565,7 +549,7 @@ function LocationScreen({
   return (
     <section className="location-screen screen">
       <header className="simple-header">
-        <Logo />
+        <Logo label={t.appTitle} />
         <span className="location-step">2 / 2</span>
       </header>
       <div className="location-visual">
@@ -633,98 +617,40 @@ type Answers = {
   water: string;
 };
 
-const questionCopy = {
-  en: {
-    questions: [
-      "What kind of soil is in your field?",
-      "Which season are you planting for?",
-      "How much rain will your field get?",
-      "What water can your field use?",
-    ],
-    continue: "Continue",
-    review: "Review answers",
-    back: "Back",
-    speak: "Listen to question",
-    voice: "Answer by voice",
-    listening: "Listening…",
-    denied: "Microphone access is blocked. Choose an answer below.",
-    transcript: ["Black soil", "Kharif", "Medium rain", "Rainfed only"],
-    forecast: "From your forecast. Change if you disagree.",
+const OPTION_TONES: Record<keyof Answers, Record<string, string>> = {
+  soil: {
+    "Black / Regur": "soil-black",
+    Red: "soil-red",
+    Alluvial: "soil-alluvial",
+    Sandy: "soil-sandy",
+    Laterite: "soil-laterite",
+    Clay: "soil-clay",
   },
-  kn: {
-    questions: [
-      "ನಿಮ್ಮ ಜಮೀನಿನಲ್ಲಿ ಯಾವ ಮಣ್ಣು ಇದೆ?",
-      "ಯಾವ ಹಂಗಾಮಿಗೆ ಬಿತ್ತನೆ ಮಾಡುತ್ತಿದ್ದೀರಿ?",
-      "ನಿಮ್ಮ ಜಮೀನಿಗೆ ಎಷ್ಟು ಮಳೆ ಬರುತ್ತದೆ?",
-      "ನಿಮ್ಮ ಜಮೀನಿಗೆ ಯಾವ ನೀರಿನ ಸೌಲಭ್ಯವಿದೆ?",
-    ],
-    continue: "ಮುಂದುವರಿಸಿ",
-    review: "ಉತ್ತರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ",
-    back: "ಹಿಂದೆ",
-    speak: "ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಿ",
-    voice: "ಧ್ವನಿಯಿಂದ ಉತ್ತರಿಸಿ",
-    listening: "ಕೇಳಿಸಿಕೊಳ್ಳುತ್ತಿದ್ದೇನೆ…",
-    denied: "ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ಇಲ್ಲ. ಕೆಳಗೆ ಉತ್ತರ ಆಯ್ಕೆಮಾಡಿ.",
-    transcript: ["ಕಪ್ಪು ಮಣ್ಣು", "ಮುಂಗಾರು", "ಮಧ್ಯಮ ಮಳೆ", "ಮಳೆ ಆಶ್ರಿತ"],
-    forecast: "ನಿಮ್ಮ ಮುನ್ಸೂಚನೆಯಿಂದ. ಒಪ್ಪದಿದ್ದರೆ ಬದಲಾಯಿಸಿ.",
+  season: {
+    Kharif: "indigo",
+    Rabi: "marigold",
+    Zaid: "bougainvillea",
   },
-  hi: {
-    questions: [
-      "आपके खेत में किस तरह की मिट्टी है?",
-      "आप किस मौसम के लिए बुआई कर रहे हैं?",
-      "आपके खेत में कितनी बारिश होगी?",
-      "आपके खेत में पानी का कौन सा साधन है?",
-    ],
-    continue: "आगे बढ़ें",
-    review: "जवाब जाँचें",
-    back: "वापस",
-    speak: "सवाल सुनें",
-    voice: "आवाज़ से जवाब दें",
-    listening: "सुन रहा हूँ…",
-    denied: "माइक्रोफ़ोन की अनुमति बंद है। नीचे जवाब चुनें।",
-    transcript: ["काली मिट्टी", "खरीफ", "मध्यम बारिश", "केवल वर्षा आधारित"],
-    forecast: "आपके पूर्वानुमान से। सहमत न हों तो बदलें।",
+  rain: {
+    Low: "soil-sandy",
+    Medium: "cyan",
+    High: "indigo",
+  },
+  water: {
+    "Rainfed only": "indigo",
+    Borewell: "cyan",
+    Canal: "cyan",
+    "Tank or pond": "cyan",
+    "Drip or sprinkler": "paddy",
   },
 };
 
-const questionOptions = [
-  [
-    { label: "Black / Regur", detail: "ಕಪ್ಪು ಮಣ್ಣು", value: "Black / Regur", tone: "soil-black" },
-    { label: "Red", detail: "ಕೆಂಪು ಮಣ್ಣು", value: "Red", tone: "soil-red" },
-    { label: "Alluvial", detail: "ಮೆಕ್ಕಲು ಮಣ್ಣು", value: "Alluvial", tone: "soil-alluvial" },
-    { label: "Sandy", detail: "ಮರಳು ಮಣ್ಣು", value: "Sandy", tone: "soil-sandy" },
-    { label: "Laterite", detail: "ಜಂಬಿಟ್ಟಿಗೆ", value: "Laterite", tone: "soil-laterite" },
-    { label: "Clay", detail: "ಜೇಡಿ ಮಣ್ಣು", value: "Clay", tone: "soil-clay" },
-  ],
-  [
-    { label: "Kharif", detail: "June – October", value: "Kharif", tone: "indigo" },
-    { label: "Rabi", detail: "November – March", value: "Rabi", tone: "marigold" },
-    { label: "Zaid", detail: "March – June", value: "Zaid", tone: "bougainvillea" },
-  ],
-  [
-    { label: "Low", detail: "Below 400 mm", value: "Low", tone: "soil-sandy" },
-    { label: "Medium", detail: "400 – 800 mm", value: "Medium", tone: "cyan" },
-    { label: "High", detail: "Above 800 mm", value: "High", tone: "indigo" },
-  ],
-  [
-    { label: "Rainfed only", detail: "No irrigation", value: "Rainfed only", tone: "indigo" },
-    { label: "Borewell", detail: "Groundwater", value: "Borewell", tone: "cyan" },
-    { label: "Canal", detail: "Flow irrigation", value: "Canal", tone: "cyan" },
-    { label: "Tank or pond", detail: "Stored water", value: "Tank or pond", tone: "cyan" },
-    {
-      label: "Drip or sprinkler",
-      detail: "Efficient irrigation",
-      value: "Drip or sprinkler",
-      tone: "paddy",
-    },
-  ],
-];
-
-function ProgressFurrow({ step }: { step: number }) {
+function ProgressFurrow({ step, locale }: { step: number; locale: Locale }) {
+  const t = I18N_COPY[locale];
   return (
     <div className="question-progress">
       <div className="progress-label">
-        <strong>Question {step + 1} of 4</strong>
+        <strong>{t.questionCounter.replace("{step}", String(step + 1))}</strong>
         <span>{Math.round(((step + 1) / 4) * 100)}%</span>
       </div>
       <div className="progress-furrow">
@@ -740,7 +666,7 @@ function ProgressFurrow({ step }: { step: number }) {
 
 function FieldArt({ step, answer }: { step: number; answer: string }) {
   return (
-    <div className={`question-art art-${step} answer-${answer.toLowerCase().replaceAll(" ", "-")}`}>
+    <div className={`question-art art-${step} answer-${answer.toLowerCase().replace(/ /g, "-")}`}>
       {step === 0 && (
         <div className="soil-pour">
           {Array.from({ length: 18 }).map((_, index) => (
@@ -782,7 +708,9 @@ function FieldArt({ step, answer }: { step: number; answer: string }) {
   );
 }
 
-function SoilTestSheet({ onClose }: { onClose: () => void }) {
+function SoilTestSheet({ locale, onClose }: { locale: Locale; onClose: () => void }) {
+  const t = I18N_COPY[locale];
+  const stepClasses = ["colour-test", "squeeze-test", "ribbon-test"];
   return (
     <div className="sheet-backdrop soil-test-backdrop">
       <div aria-modal="true" className="bottom-sheet soil-test-sheet" role="dialog">
@@ -792,51 +720,47 @@ function SoilTestSheet({ onClose }: { onClose: () => void }) {
             <span className="sheet-icon">
               <Icon name="field" size={26} />
             </span>
-            <h2>Three quick soil checks</h2>
+            <h2>{t.soilTestTitle}</h2>
           </div>
-          <button aria-label="Close" onClick={onClose} type="button">
+          <button aria-label={t.close} onClick={onClose} type="button">
             <Icon name="close" />
           </button>
         </div>
         <div className="soil-test-steps">
-          <article>
-            <span className="test-number">1</span>
-            <div className="test-art colour-test">
-              <i />
-              <i />
-              <i />
-            </div>
-            <div>
-              <strong>Look at the colour</strong>
-              <p>Check dry soil in daylight: black, red, pale brown or grey.</p>
-            </div>
-          </article>
-          <article>
-            <span className="test-number">2</span>
-            <div className="test-art squeeze-test">
-              <span />
-            </div>
-            <div>
-              <strong>Add water and squeeze</strong>
-              <p>Use a handful. Does it hold together or fall apart?</p>
-            </div>
-          </article>
-          <article>
-            <span className="test-number">3</span>
-            <div className="test-art ribbon-test">
-              <span />
-            </div>
-            <div>
-              <strong>Roll a short ribbon</strong>
-              <p>A smooth long ribbon means more clay; gritty soil means sand.</p>
-            </div>
-          </article>
+          {t.soilTestSteps.map((item, idx) => (
+            <article key={item.title}>
+              <span className="test-number">{idx + 1}</span>
+              <div className={`test-art ${stepClasses[idx] ?? "colour-test"}`}>
+                {idx === 0 ? (
+                  <>
+                    <i />
+                    <i />
+                    <i />
+                  </>
+                ) : (
+                  <span />
+                )}
+              </div>
+              <div>
+                <strong>{item.title}</strong>
+                <p>{item.detail}</p>
+              </div>
+            </article>
+          ))}
         </div>
-        <PrimaryButton onClick={onClose}>Choose my closest match</PrimaryButton>
+        <PrimaryButton onClick={onClose}>{t.soilTestAction}</PrimaryButton>
       </div>
     </div>
   );
 }
+
+type PendingVoiceConfirm = {
+  slots: Partial<Answers>;
+  included: Record<keyof Answers, boolean>;
+  lowConfidence: boolean;
+  needsConfirmation: boolean;
+  notice?: string;
+};
 
 function QuestionFlow({
   locale,
@@ -857,30 +781,189 @@ function QuestionFlow({
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [speaking, setSpeaking] = useState(false);
   const [transcript, setTranscript] = useState("");
+  const [voiceNotice, setVoiceNotice] = useState("");
+  const [pendingConfirm, setPendingConfirm] = useState<PendingVoiceConfirm | null>(null);
   const [soilHelp, setSoilHelp] = useState(false);
   const [morphKey, setMorphKey] = useState(0);
-  const q = questionCopy[locale];
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordTimerRef = useRef<number | null>(null);
+
+  const t = I18N_COPY[locale];
   const keys: Array<keyof Answers> = ["soil", "season", "rain", "water"];
   const key = keys[step];
   const selected = answers[key];
+  const currentOptions = t.options[key].map((opt) => ({
+    ...opt,
+    tone: OPTION_TONES[key][opt.value] ?? "indigo",
+  }));
+
+  useEffect(() => {
+    return () => {
+      if (recordTimerRef.current !== null) window.clearTimeout(recordTimerRef.current);
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        recorderRef.current.stop();
+      }
+    };
+  }, []);
 
   const choose = (value: string) => {
     setAnswers({ ...answers, [key]: value });
     setMorphKey((current) => current + 1);
   };
 
-  const startVoice = () => {
-    if (!navigator.mediaDevices) {
+  const uploadAudioForTranscript = async (blob: Blob, ext: string, durationSec: number) => {
+    const form = new FormData();
+    form.append("audio", blob, `voice.${ext}`);
+    form.append("lang", locale);
+    form.append("duration_s", durationSec.toFixed(2));
+    const resp = await fetch(`${API_BASE}/v1/voice/transcribe`, { method: "POST", body: form });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return (await resp.json()) as {
+      transcript: string | null;
+      low_confidence: boolean;
+      fallback: string | null;
+      format_rejected: boolean;
+    };
+  };
+
+  const startVoice = async () => {
+    if (
+      voiceState === "listening" &&
+      recorderRef.current &&
+      recorderRef.current.state !== "inactive"
+    ) {
+      recorderRef.current.stop();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setVoiceState("denied");
       return;
     }
-    setVoiceState("listening");
+    setVoiceNotice("");
     setTranscript("");
-    window.setTimeout(() => {
-      choose(questionOptions[step][step === 2 ? 1 : 0].value);
-      setTranscript(q.transcript[step]);
-      setVoiceState("idle");
-    }, 1250);
+    setPendingConfirm(null);
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setVoiceState("denied");
+      return;
+    }
+
+    const mimeType = pickRecorderMimeType();
+    const ext = mimeType.includes("mp4") ? "mp4" : mimeType.includes("aac") ? "aac" : "webm";
+    const chunks: Blob[] = [];
+    const startedAt = Date.now();
+    const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    recorderRef.current = recorder;
+    setVoiceState("listening");
+
+    recorder.ondataavailable = (ev) => {
+      if (ev.data.size > 0) chunks.push(ev.data);
+    };
+
+    recorder.onstop = async () => {
+      if (recordTimerRef.current !== null) {
+        window.clearTimeout(recordTimerRef.current);
+        recordTimerRef.current = null;
+      }
+      stream.getTracks().forEach((track) => track.stop());
+      recorderRef.current = null;
+
+      try {
+        const durationSec = Math.min(MAX_AUDIO_SECONDS, (Date.now() - startedAt) / 1000);
+        let blob = new Blob(chunks, { type: mimeType || "audio/webm" });
+        if (blob.size > MAX_AUDIO_BYTES) {
+          setVoiceNotice(t.voiceFallbackTiles);
+          setVoiceState("idle");
+          return;
+        }
+        let trRes = await uploadAudioForTranscript(blob, ext, durationSec);
+        if (trRes.format_rejected) {
+          blob = await convertBlobTo16kMonoWav(blob);
+          trRes = await uploadAudioForTranscript(blob, "wav", durationSec);
+        }
+        if (!trRes.transcript || trRes.fallback === "tiles") {
+          setVoiceNotice(t.voiceFallbackTiles);
+          setVoiceState("idle");
+          return;
+        }
+
+        setTranscript(trRes.transcript);
+        const undResp = await fetch(`${API_BASE}/v1/understand`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transcript: trRes.transcript, lang: locale }),
+        });
+        if (!undResp.ok) {
+          setVoiceNotice(t.voiceFallbackTiles);
+          setVoiceState("idle");
+          return;
+        }
+        const und = (await undResp.json()) as {
+          soil: { value: string } | null;
+          season: { value: string } | null;
+          rain: { value: string } | null;
+          water: { value: string } | null;
+          needs_confirmation: boolean;
+        };
+        const slots: Partial<Answers> = {};
+        if (und.soil?.value && ENUM_TO_UI.soil[und.soil.value])
+          slots.soil = ENUM_TO_UI.soil[und.soil.value];
+        if (und.season?.value && ENUM_TO_UI.season[und.season.value]) {
+          slots.season = ENUM_TO_UI.season[und.season.value];
+        }
+        if (und.rain?.value && ENUM_TO_UI.rain[und.rain.value])
+          slots.rain = ENUM_TO_UI.rain[und.rain.value];
+        if (und.water?.value && ENUM_TO_UI.water[und.water.value]) {
+          slots.water = ENUM_TO_UI.water[und.water.value];
+        }
+
+        if (Object.keys(slots).length === 0) {
+          setVoiceNotice(t.voiceLowConfidence);
+        } else {
+          setPendingConfirm({
+            slots,
+            included: {
+              soil: Boolean(slots.soil),
+              season: Boolean(slots.season),
+              rain: Boolean(slots.rain),
+              water: Boolean(slots.water),
+            },
+            lowConfidence: trRes.low_confidence,
+            needsConfirmation: und.needs_confirmation || trRes.low_confidence,
+            notice:
+              trRes.low_confidence || und.needs_confirmation ? t.voiceLowConfidence : undefined,
+          });
+        }
+      } catch {
+        setVoiceNotice(t.voiceFallbackTiles);
+      } finally {
+        setVoiceState("idle");
+      }
+    };
+
+    recorder.start();
+    recordTimerRef.current = window.setTimeout(() => {
+      if (recorder.state !== "inactive") {
+        setVoiceNotice(t.voiceRecordingTooLong);
+        recorder.stop();
+      }
+    }, MAX_AUDIO_SECONDS * 1000);
+  };
+
+  const applyConfirmedVoice = () => {
+    if (!pendingConfirm) return;
+    const updated = { ...answers };
+    for (const k of keys) {
+      if (pendingConfirm.included[k] && pendingConfirm.slots[k]) {
+        updated[k] = pendingConfirm.slots[k] as string;
+      }
+    }
+    setAnswers(updated);
+    setPendingConfirm(null);
+    setMorphKey((current) => current + 1);
   };
 
   const next = () => {
@@ -888,6 +971,8 @@ function QuestionFlow({
     else {
       setStep(step + 1);
       setTranscript("");
+      setVoiceNotice("");
+      setPendingConfirm(null);
       setVoiceState("idle");
     }
   };
@@ -909,30 +994,33 @@ function QuestionFlow({
           ? selected.toLowerCase()
           : "water";
 
+  const selectedLabel =
+    currentOptions.find((opt) => opt.value === selected)?.label || selected || t.chooseBelow;
+
   return (
     <section className={`question-screen screen field-tone-${fieldTone}`}>
       <div className="question-field">
         <span className="field-reveal" key={morphKey} />
         <header className="question-topbar">
-          <button aria-label={q.back} onClick={back} type="button">
+          <button aria-label={t.back} onClick={back} type="button">
             <Icon name="back" />
           </button>
           <div>
             <button
-              aria-label={q.speak}
+              aria-label={t.speak}
               className={speaking ? "is-speaking" : ""}
               onClick={() => {
                 setSpeaking(true);
-                speakText(q.questions[step], locale, () => setSpeaking(false));
+                void speakText(t.questions[step], locale, () => setSpeaking(false));
               }}
               type="button"
             >
               <Icon name="speaker" />
             </button>
             <button
-              aria-label={q.voice}
+              aria-label={t.voice}
               className={voiceState === "listening" ? "is-listening" : ""}
-              onClick={startVoice}
+              onClick={() => void startVoice()}
               type="button"
             >
               <Icon name="mic" />
@@ -940,39 +1028,63 @@ function QuestionFlow({
           </div>
         </header>
         <div className="question-field-label">
-          <span>
-            {step === 0
-              ? "Your soil"
-              : step === 1
-                ? "Your season"
-                : step === 2
-                  ? "Your rain"
-                  : "Your water"}
-          </span>
-          <strong>{selected || "Choose below"}</strong>
+          <span>{t.fieldLabels[key]}</span>
+          <strong>{selectedLabel}</strong>
         </div>
         <FieldArt answer={selected || "none"} step={step} />
         {transcript && <div className="transcript-pill">“{transcript}”</div>}
-        {voiceState === "listening" && <div className="listening-pill">{q.listening}</div>}
+        {voiceState === "listening" && <div className="listening-pill">{t.listening}</div>}
       </div>
 
       <div className="answer-sheet">
-        <ProgressFurrow step={step} />
-        <h1>{q.questions[step]}</h1>
-        {step === 2 && <p className="forecast-note">{q.forecast}</p>}
+        <ProgressFurrow locale={locale} step={step} />
+        <h1>{t.questions[step]}</h1>
+        {step === 2 && <p className="forecast-note">{t.forecast}</p>}
         {step === 2 && !navigator.onLine && (
           <p className="offline-question-note">
-            <Icon name="cloud" size={17} /> Offline · showing your last saved forecast
+            <Icon name="cloud" size={17} /> {t.offlineQuestionNote}
           </p>
         )}
         {voiceState === "denied" && (
           <div className="mic-denied">
             <Icon name="mic" size={18} />
-            {q.denied}
+            {t.denied}
+          </div>
+        )}
+        {voiceNotice && !pendingConfirm && <div className="mic-denied">{voiceNotice}</div>}
+        {pendingConfirm && (
+          <div className="voice-confirm-card">
+            <h3>{t.voiceConfirmTitle}</h3>
+            <p>{pendingConfirm.notice || t.voiceConfirmHint}</p>
+            <div className="voice-confirm-chips">
+              {keys.map((k) => {
+                const val = pendingConfirm.slots[k];
+                if (!val) return null;
+                const optLabel = t.options[k].find((o) => o.value === val)?.label || val;
+                const pressed = pendingConfirm.included[k];
+                return (
+                  <button
+                    aria-pressed={pressed}
+                    className="voice-chip"
+                    key={k}
+                    onClick={() =>
+                      setPendingConfirm({
+                        ...pendingConfirm,
+                        included: { ...pendingConfirm.included, [k]: !pressed },
+                      })
+                    }
+                    type="button"
+                  >
+                    {t.fieldLabels[k]}: {optLabel}
+                  </button>
+                );
+              })}
+            </div>
+            <PrimaryButton onClick={applyConfirmedVoice}>{t.voiceConfirmApply}</PrimaryButton>
           </div>
         )}
         <div className={`question-options options-${step}`}>
-          {questionOptions[step].map((option) => (
+          {currentOptions.map((option) => (
             <button
               aria-pressed={selected === option.value}
               className={`question-option ${option.tone} ${selected === option.value ? "is-selected" : ""}`}
@@ -1001,7 +1113,7 @@ function QuestionFlow({
         </div>
         {step === 0 && (
           <button className="not-sure-button" onClick={() => setSoilHelp(true)} type="button">
-            Not sure? Try the colour and squeeze test <Icon name="chevron" size={18} />
+            {t.notSureSoil} <Icon name="chevron" size={18} />
           </button>
         )}
         <div className="question-primary">
@@ -1010,24 +1122,27 @@ function QuestionFlow({
             onClick={next}
             extraClass={!selected ? "is-disabled" : ""}
           >
-            {step === 3 ? q.review : q.continue}
+            {step === 3 ? t.review : t.continue}
           </PrimaryButton>
         </div>
       </div>
-      {soilHelp && <SoilTestSheet onClose={() => setSoilHelp(false)} />}
+      {soilHelp && <SoilTestSheet locale={locale} onClose={() => setSoilHelp(false)} />}
     </section>
   );
 }
 
 function ScanFlow({
+  locale,
   onBack,
   onCaptured,
   onManual,
 }: {
+  locale: Locale;
   onBack: () => void;
   onCaptured: () => void;
   onManual: () => void;
 }) {
+  const t = I18N_COPY[locale];
   const [capturing, setCapturing] = useState(false);
   const capture = () => {
     setCapturing(true);
@@ -1036,10 +1151,10 @@ function ScanFlow({
   return (
     <section className="scan-screen screen">
       <header className="scan-topbar">
-        <button aria-label="Back" onClick={onBack} type="button">
+        <button aria-label={t.back} onClick={onBack} type="button">
           <Icon name="back" />
         </button>
-        <strong>Scan Soil Health Card</strong>
+        <strong>{t.scanTitle}</strong>
         <span />
       </header>
       <div className="camera-stage">
@@ -1049,98 +1164,112 @@ function ScanFlow({
           <i />
           <i />
           <div className="sample-card">
-            <span>Soil Health Card</span>
+            <span>{t.scanTitle}</span>
             <b>pH 7.2</b>
             <b>N 280 · P 24 · K 180</b>
           </div>
         </div>
-        <p>Place the whole card inside the four corners. Keep it flat and avoid glare.</p>
+        <p>{t.scanInstruction}</p>
       </div>
       <div className="scan-actions">
         <PrimaryButton icon="camera" onClick={capture}>
-          {capturing ? "Reading card…" : "Take photo"}
+          {capturing ? t.readingCard : t.takePhoto}
         </PrimaryButton>
         <button onClick={onManual} type="button">
-          Enter values manually
+          {t.enterManuallyValues}
         </button>
       </div>
     </section>
   );
 }
 
-function SoilCardReview({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+function SoilCardReview({
+  locale,
+  onBack,
+  onDone,
+}: {
+  locale: Locale;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const t = I18N_COPY[locale];
   const [values, setValues] = useState({ pH: "7.2", N: "280", P: "24", K: "180" });
   return (
     <section className="soil-review-screen screen">
       <header className="scan-topbar">
-        <button aria-label="Back" onClick={onBack} type="button">
+        <button aria-label={t.back} onClick={onBack} type="button">
           <Icon name="back" />
         </button>
-        <strong>Check the card values</strong>
+        <strong>{t.checkCardValues}</strong>
         <span />
       </header>
       <div className="soil-review-copy">
         <span className="review-icon">
           <Icon name="check" />
         </span>
-        <h1>We found these values</h1>
-        <p>Tap any number to correct it before continuing.</p>
+        <h1>{t.foundValuesTitle}</h1>
+        <p>{t.foundValuesHint}</p>
       </div>
       <div className="nutrient-grid">
         {(Object.keys(values) as Array<keyof typeof values>).map((item) => (
           <label key={item}>
-            <span>{item === "pH" ? "Soil pH" : item}</span>
+            <span>{item === "pH" ? t.soilPh : item}</span>
             <input
               aria-label={item}
               inputMode="decimal"
               onChange={(event) => setValues({ ...values, [item]: event.target.value })}
               value={values[item]}
             />
-            <small>{item === "pH" ? "acidity" : "kg/ha"}</small>
+            <small>{item === "pH" ? t.acidity : "kg/ha"}</small>
           </label>
         ))}
       </div>
       <div className="soil-review-action">
-        <PrimaryButton onClick={onDone}>Looks right</PrimaryButton>
+        <PrimaryButton onClick={onDone}>{t.looksRight}</PrimaryButton>
       </div>
     </section>
   );
 }
 
 function AnswerReview({
+  locale,
   answers,
   onBack,
   onEdit,
   onSubmit,
 }: {
+  locale: Locale;
   answers: Answers;
   onBack: () => void;
   onEdit: (step: number) => void;
   onSubmit: () => void;
 }) {
-  const rows = [
-    ["Soil", answers.soil, "soil-red", "field" as IconName],
-    ["Season", answers.season, "indigo", "sprout" as IconName],
-    ["Rainfall", answers.rain, "cyan", "rain" as IconName],
-    ["Water", answers.water, "paddy", "water" as IconName],
+  const t = I18N_COPY[locale];
+  const labelFor = (k: keyof Answers, v: string) =>
+    t.options[k].find((o) => o.value === v)?.label || v;
+  const rows: Array<[string, string, string, IconName]> = [
+    [t.soilLabel, labelFor("soil", answers.soil), "soil-red", "field"],
+    [t.seasonLabel, labelFor("season", answers.season), "indigo", "sprout"],
+    [t.rainfallLabel, labelFor("rain", answers.rain), "cyan", "rain"],
+    [t.waterLabel, labelFor("water", answers.water), "paddy", "water"],
   ];
   return (
     <section className="answer-review-screen screen">
       <header className="review-header">
-        <button aria-label="Back" onClick={onBack} type="button">
+        <button aria-label={t.back} onClick={onBack} type="button">
           <Icon name="back" />
         </button>
-        <span>Ready to match</span>
+        <span>{t.readyToMatch}</span>
       </header>
       <div className="review-copy">
-        <h1>Check your field</h1>
-        <p>Tap any answer to change it.</p>
+        <h1>{t.checkYourField}</h1>
+        <p>{t.tapAnswerToChange}</p>
       </div>
       <div className="answer-stack">
         {rows.map(([label, value, tone, icon], index) => (
           <button className={tone} key={label} onClick={() => onEdit(index)} type="button">
             <span>
-              <Icon name={icon as IconName} size={27} />
+              <Icon name={icon} size={27} />
             </span>
             <span>
               <small>{label}</small>
@@ -1151,13 +1280,14 @@ function AnswerReview({
         ))}
       </div>
       <div className="review-primary">
-        <PrimaryButton onClick={onSubmit}>Show my crops</PrimaryButton>
+        <PrimaryButton onClick={onSubmit}>{t.showMyCrops}</PrimaryButton>
       </div>
     </section>
   );
 }
 
-function Analysing({ onDone }: { onDone: () => void }) {
+function Analysing({ locale, onDone }: { locale: Locale; onDone: () => void }) {
+  const t = I18N_COPY[locale];
   useEffect(() => {
     const timer = window.setTimeout(onDone, 2200);
     return () => window.clearTimeout(timer);
@@ -1180,8 +1310,8 @@ function Analysing({ onDone }: { onDone: () => void }) {
         <span />
       </div>
       <div className="analysing-copy">
-        <h1>Reading your field…</h1>
-        <p>Matching soil, season, rainfall and water.</p>
+        <h1>{t.analysingTitle}</h1>
+        <p>{t.analysingSubtitle}</p>
       </div>
     </section>
   );
@@ -1201,82 +1331,17 @@ type CropResult = {
   water: string;
   duration: string;
   risk: string;
+  rules_version?: string;
+  sources?: string[];
 };
 
-// SAMPLE RESULT DATA — replace with the agronomy rule table before launch.
-// Farmer sample: Black soil, Kharif, Medium rain, Rainfed.
-const sampleCrops: CropResult[] = [
-  {
-    name: "Tur",
-    local: { en: "Pigeon pea", kn: "ತೊಗರಿ", hi: "अरहर" },
-    tone: "crop-tur",
-    score: 5,
-    fit: "Very good fit",
-    reason: "A strong rainfed crop for your black soil and Kharif rainfall.",
-    facts: [
-      { icon: "calendar", label: "Sow", value: "June – July" },
-      { icon: "clock", label: "Harvest", value: "150–180 days" },
-      { icon: "water", label: "Water", value: "Low" },
-    ],
-    why: [
-      "Black soil holds water, which suits Tur in a rainfed season.",
-      "Your medium rainfall forecast is enough for establishment without heavy irrigation.",
-      "Kharif sowing matches the crop’s warm growing period.",
-      "Tur also handles short dry spells better than many pulse crops.",
-    ],
-    warning: "Avoid standing water. Drain low patches after heavy rain.",
-    sowing: [5, 7],
-    water: "Low",
-    duration: "150–180 d",
-    risk: "Low",
-  },
-  {
-    name: "Jowar",
-    local: { en: "Sorghum", kn: "ಜೋಳ", hi: "ज्वार" },
-    tone: "crop-jowar",
-    score: 4,
-    fit: "Good fit",
-    reason: "Reliable in medium rain and able to cope with a dry finish.",
-    facts: [
-      { icon: "calendar", label: "Sow", value: "June – July" },
-      { icon: "clock", label: "Harvest", value: "100–120 days" },
-      { icon: "water", label: "Water", value: "Low" },
-    ],
-    why: [
-      "Jowar grows well with the medium rainfall expected in your district.",
-      "It can use moisture stored by black soil through a dry spell.",
-      "Its shorter season reduces exposure to late-season rain failure.",
-    ],
-    warning: "Watch for shoot fly during the first three weeks.",
-    sowing: [5, 7],
-    water: "Low",
-    duration: "100–120 d",
-    risk: "Medium",
-  },
-  {
-    name: "Cotton",
-    local: { en: "Cotton", kn: "ಹತ್ತಿ", hi: "कपास" },
-    tone: "crop-cotton",
-    score: 4,
-    fit: "Good fit",
-    reason: "Deep black soil supports its roots and stores useful rainwater.",
-    facts: [
-      { icon: "calendar", label: "Sow", value: "May – July" },
-      { icon: "clock", label: "Harvest", value: "160–190 days" },
-      { icon: "water", label: "Water", value: "Medium" },
-    ],
-    why: [
-      "Deep black soil is naturally suited to Cotton root growth.",
-      "The soil stores monsoon rain for the crop’s longer season.",
-      "Medium rainfall is workable when the field drains well.",
-    ],
-    warning: "Rainfed Cotton has more risk if the monsoon ends early. Scout for pink bollworm.",
-    sowing: [4, 7],
-    water: "Medium",
-    duration: "160–190 d",
-    risk: "Higher",
-  },
-];
+type RecommendPayload = {
+  recommendations: CropResult[];
+  improve: string[];
+  no_strong_match: boolean;
+  rules_version: string;
+  sources: string[];
+};
 
 function CropIllustration({ crop }: { crop: CropResult }) {
   return (
@@ -1334,28 +1399,18 @@ function ResultFit({ crop, active }: { crop: CropResult; active: boolean }) {
 }
 
 function WhySheet({
+  locale,
   crop,
   open,
   onToggle,
 }: {
+  locale: Locale;
   crop: CropResult;
   open: boolean;
   onToggle: () => void;
 }) {
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
+  const t = I18N_COPY[locale];
+  const months = t.months;
   const [dragStart, setDragStart] = useState<number | null>(null);
   return (
     <div
@@ -1371,8 +1426,8 @@ function WhySheet({
       <button aria-expanded={open} className="why-handle" onClick={onToggle} type="button">
         <span />
         <div>
-          <strong>Why this crop</strong>
-          <small>{open ? "Swipe down to close" : "Pull up for your field reasons"}</small>
+          <strong>{t.whyThisCrop}</strong>
+          <small>{open ? t.whySwipeClose : t.whyPullOpen}</small>
         </div>
         <Icon name={open ? "close" : "chevron"} />
       </button>
@@ -1388,14 +1443,14 @@ function WhySheet({
         <div className="watch-block">
           <Icon name="alert" />
           <div>
-            <strong>Watch out for</strong>
+            <strong>{t.watchOutFor}</strong>
             <p>{crop.warning}</p>
           </div>
         </div>
         <div className="sowing-timeline">
           <div>
-            <strong>Sowing window</strong>
-            <span>{crop.facts[0].value}</span>
+            <strong>{t.sowingWindow}</strong>
+            <span>{crop.facts[0]?.value ?? ""}</span>
           </div>
           <div className="month-track">
             {months.map((month, index) => (
@@ -1409,14 +1464,14 @@ function WhySheet({
           </div>
         </div>
         <div className="expert-block">
-          <h3>Ask an expert</h3>
+          <h3>{t.askExpert}</h3>
           <a href="tel:18001801551">
             <span>
               <Icon name="phone" />
             </span>
             <div>
-              <strong>Kisan Call Centre</strong>
-              <small>1800-180-1551 · Verify before launch</small>
+              <strong>{t.kisanCallCentre}</strong>
+              <small>{t.kisanHelplineNote}</small>
             </div>
             <Icon name="chevron" />
           </a>
@@ -1434,8 +1489,8 @@ function WhySheet({
               <Icon name="location" />
             </span>
             <div>
-              <strong>Raichur Krishi Vigyan Kendra</strong>
-              <small>Find the nearest centre</small>
+              <strong>{t.nearestKvk}</strong>
+              <small>{t.findNearestCentre}</small>
             </div>
             <Icon name="chevron" />
           </button>
@@ -1445,12 +1500,21 @@ function WhySheet({
   );
 }
 
-function CompareSheet({ onClose }: { onClose: () => void }) {
+function CompareSheet({
+  locale,
+  crops,
+  onClose,
+}: {
+  locale: Locale;
+  crops: CropResult[];
+  onClose: () => void;
+}) {
+  const t = I18N_COPY[locale];
   const rows: Array<{ label: string; key: keyof CropResult; best: number[] }> = [
-    { label: "Fit", key: "fit", best: [0] },
-    { label: "Water", key: "water", best: [0, 1] },
-    { label: "Duration", key: "duration", best: [1] },
-    { label: "Risk", key: "risk", best: [0] },
+    { label: t.compareRows.fit, key: "fit", best: [0] },
+    { label: t.compareRows.water, key: "water", best: [0, 1] },
+    { label: t.compareRows.duration, key: "duration", best: [1] },
+    { label: t.compareRows.risk, key: "risk", best: [0] },
   ];
   return (
     <div className="sheet-backdrop result-backdrop">
@@ -1461,28 +1525,28 @@ function CompareSheet({ onClose }: { onClose: () => void }) {
             <span className="sheet-icon">
               <Icon name="field" />
             </span>
-            <h2>Compare your top 3</h2>
+            <h2>{t.compareTop3}</h2>
           </div>
-          <button aria-label="Close" onClick={onClose} type="button">
+          <button aria-label={t.close} onClick={onClose} type="button">
             <Icon name="close" />
           </button>
         </div>
         <div className="compare-table">
           <div className="compare-head">
             <span />
-            {sampleCrops.map((crop) => (
+            {crops.map((crop) => (
               <strong className={crop.tone} key={crop.name}>
-                {crop.name}
+                {crop.local[locale] || crop.name}
               </strong>
             ))}
           </div>
           {rows.map((row) => (
             <div className="compare-row" key={row.label}>
               <strong>{row.label}</strong>
-              {sampleCrops.map((crop, index) => (
+              {crops.map((crop, index) => (
                 <span key={crop.name}>
                   {String(crop[row.key])}
-                  {row.best.includes(index) && <b>Best</b>}
+                  {row.best.includes(index) && <b>{t.best}</b>}
                 </span>
               ))}
             </div>
@@ -1494,16 +1558,26 @@ function CompareSheet({ onClose }: { onClose: () => void }) {
 }
 
 function ShareSheet({
+  locale,
   crop,
   answers,
   onClose,
 }: {
+  locale: Locale;
   crop: CropResult;
   answers: Answers;
   onClose: () => void;
 }) {
+  const t = I18N_COPY[locale];
+  const cropDisplay = crop.local[locale] || crop.name;
   const send = async () => {
-    const message = `${crop.name} is a ${crop.fit.toLowerCase()} for my field. Black soil · Kharif · Medium rain · Rainfed. Checked with Crop Advisor.`;
+    const message = t.shareMessageTemplate
+      .replace("{crop}", cropDisplay)
+      .replace("{fit}", crop.fit.toLowerCase())
+      .replace("{soil}", answers.soil)
+      .replace("{season}", answers.season)
+      .replace("{rain}", answers.rain)
+      .replace("{water}", answers.water);
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
     canvas.height = 1080;
@@ -1523,7 +1597,7 @@ function ShareSheet({
       context.fillText(`${answers.soil} · ${answers.season}`, 90, 760);
       context.fillText(`${answers.rain} rain · ${answers.water}`, 90, 820);
       context.font = "700 42px sans-serif";
-      context.fillText("Crop Advisor", 90, 960);
+      context.fillText(t.appTitle, 90, 960);
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
       if (
         blob &&
@@ -1555,61 +1629,74 @@ function ShareSheet({
             <span className="sheet-icon">
               <Icon name="share" />
             </span>
-            <h2>Share your crop match</h2>
+            <h2>{t.shareYourMatch}</h2>
           </div>
-          <button aria-label="Close" onClick={onClose} type="button">
+          <button aria-label={t.close} onClick={onClose} type="button">
             <Icon name="close" />
           </button>
         </div>
         <div className={`share-card ${crop.tone}`}>
-          <Logo />
+          <Logo label={t.appTitle} />
           <div>
-            <span>My best crop match</span>
-            <h3>{crop.name}</h3>
+            <span>{t.bestCropMatch}</span>
+            <h3>{cropDisplay}</h3>
             <strong>{crop.fit}</strong>
           </div>
           <CropIllustration crop={crop} />
           <p>
-            {answers.soil} · {answers.season} · {answers.rain} rain · {answers.water}
+            {answers.soil} · {answers.season} · {answers.rain} · {answers.water}
           </p>
         </div>
         <PrimaryButton icon="share" onClick={send}>
-          Send on WhatsApp
+          {t.sendOnWhatsApp}
         </PrimaryButton>
       </div>
     </div>
   );
 }
 
-function NoStrongMatch() {
+function NoStrongMatch({
+  locale,
+  crops,
+  improve,
+}: {
+  locale: Locale;
+  crops: CropResult[];
+  improve: string[];
+}) {
+  const t = I18N_COPY[locale];
   return (
     <section className="no-match-screen screen">
       <span className="review-icon">
         <Icon name="field" />
       </span>
-      <h1>No strong match yet</h1>
-      <p>These are the two closest crops for the field conditions you gave us.</p>
+      <h1>{t.noStrongMatchTitle}</h1>
+      <p>{t.noStrongMatchHint}</p>
       <div className="closest-crops">
-        {sampleCrops.slice(0, 2).map((crop) => (
+        {crops.slice(0, 2).map((crop) => (
           <strong className={crop.tone} key={crop.name}>
-            {crop.name}
+            {crop.local[locale] || crop.name}
           </strong>
         ))}
       </div>
-      <h2>What would improve it</h2>
+      <h2>{t.whatWouldImprove}</h2>
       <div className="improve-chips">
-        <span>
-          <Icon name="water" /> With borewell water, 2 more crops fit
-        </span>
-        <span>
-          <Icon name="calendar" /> Earlier sowing improves the match
-        </span>
+        {improve.map((hint) => (
+          <span key={hint}>
+            <Icon name="sprout" /> {hint}
+          </span>
+        ))}
       </div>
     </section>
   );
 }
 
 function Results({ locale, answers }: { locale: Locale; answers: Answers }) {
+  const t = I18N_COPY[locale];
+  const [data, setData] = useState<RecommendPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
   const [active, setActive] = useState(0);
   const [whyOpen, setWhyOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -1617,13 +1704,69 @@ function Results({ locale, answers }: { locale: Locale; answers: Answers }) {
   const [saved, setSaved] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
-  const crop = sampleCrops[active];
-  const strongMatches = sampleCrops.filter((item) => item.score >= 3);
 
-  if (strongMatches.length < 2) return <NoStrongMatch />;
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setFailed(false);
+    fetch(`${API_BASE}/v1/recommend`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        soil: SOIL_UI_TO_ENUM[answers.soil] || "black",
+        season: SEASON_UI_TO_ENUM[answers.season] || "kharif",
+        rain: RAIN_UI_TO_ENUM[answers.rain] || "medium",
+        water: WATER_UI_TO_ENUM[answers.water] || "rainfed",
+        locale,
+      }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<RecommendPayload>;
+      })
+      .then((payload) => {
+        if (!cancelled) {
+          setData(payload);
+          setActive(0);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFailed(true);
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [answers.soil, answers.season, answers.rain, answers.water, locale, retryKey]);
+
+  if (loading) {
+    return <ActionLoading label={t.loadingResults} safeNote={t.loadingWorkSafe} />;
+  }
+
+  if (failed || !data || data.recommendations.length === 0) {
+    return (
+      <section className="no-match-screen screen">
+        <span className="review-icon">
+          <Icon name="alert" />
+        </span>
+        <h1>{t.resultsUnavailable}</h1>
+        <PrimaryButton onClick={() => setRetryKey((k) => k + 1)}>{t.retry}</PrimaryButton>
+      </section>
+    );
+  }
+
+  const crops = data.recommendations;
+  if (data.no_strong_match) {
+    return <NoStrongMatch crops={crops} improve={data.improve} locale={locale} />;
+  }
+
+  const crop = crops[Math.min(active, crops.length - 1)];
 
   const move = (direction: number) => {
-    setActive((current) => Math.max(0, Math.min(sampleCrops.length - 1, current + direction)));
+    setActive((current) => Math.max(0, Math.min(crops.length - 1, current + direction)));
     setWhyOpen(false);
   };
 
@@ -1640,15 +1783,15 @@ function Results({ locale, answers }: { locale: Locale; answers: Answers }) {
     >
       <div className="result-pattern" />
       <header className="result-topbar">
-        <span className="rank-pill">#{active + 1} match</span>
+        <span className="rank-pill">{t.rankMatch.replace("{rank}", String(active + 1))}</span>
         <div>
           <button
-            aria-label="Listen to result"
+            aria-label={t.listen}
             className={speaking ? "is-speaking" : ""}
             onClick={() => {
               setSpeaking(true);
-              speakText(
-                `${crop.local[locale]}. ${crop.name}. ${crop.fit}. ${crop.reason}`,
+              void speakText(
+                `${crop.local[locale] || crop.name}. ${crop.fit}. ${crop.reason}`,
                 locale,
                 () => setSpeaking(false),
               );
@@ -1656,27 +1799,27 @@ function Results({ locale, answers }: { locale: Locale; answers: Answers }) {
             type="button"
           >
             <Icon name="speaker" />
-            <span>Listen</span>
+            <span>{t.listen}</span>
           </button>
           <button
-            aria-label={saved ? "Saved" : "Save result"}
+            aria-label={saved ? t.saved : t.save}
             className={saved ? "is-saved" : ""}
             onClick={() => setSaved(!saved)}
             type="button"
           >
             <Icon name={saved ? "check" : "save"} />
-            <span>{saved ? "Saved" : "Save"}</span>
+            <span>{saved ? t.saved : t.save}</span>
           </button>
-          <button aria-label="Share result" onClick={() => setShareOpen(true)} type="button">
+          <button aria-label={t.share} onClick={() => setShareOpen(true)} type="button">
             <Icon name="share" />
-            <span>Share</span>
+            <span>{t.share}</span>
           </button>
         </div>
       </header>
 
       <div className="poster-stage" key={crop.name}>
         <div className="crop-title">
-          <span>{crop.local[locale]}</span>
+          <span>{crop.local[locale] || crop.name}</span>
           <h1>{crop.name}</h1>
           {locale !== "en" && <small>{crop.local.en}</small>}
         </div>
@@ -1698,12 +1841,12 @@ function Results({ locale, answers }: { locale: Locale; answers: Answers }) {
 
       <div className="result-navigation">
         <button className="compare-button" onClick={() => setCompareOpen(true)} type="button">
-          Compare all 3
+          {t.compareAll3}
         </button>
-        <div className="crop-pager" aria-label="Crop results">
-          {sampleCrops.map((item, index) => (
+        <div className="crop-pager" aria-label={t.appTitle}>
+          {crops.map((item, index) => (
             <button
-              aria-label={`Show ${item.name}`}
+              aria-label={item.name}
               aria-pressed={active === index}
               className={item.tone}
               key={item.name}
@@ -1716,10 +1859,17 @@ function Results({ locale, answers }: { locale: Locale; answers: Answers }) {
         </div>
       </div>
 
-      <WhySheet crop={crop} onToggle={() => setWhyOpen(!whyOpen)} open={whyOpen} />
-      {compareOpen && <CompareSheet onClose={() => setCompareOpen(false)} />}
+      <WhySheet crop={crop} locale={locale} onToggle={() => setWhyOpen(!whyOpen)} open={whyOpen} />
+      {compareOpen && (
+        <CompareSheet crops={crops} locale={locale} onClose={() => setCompareOpen(false)} />
+      )}
       {shareOpen && (
-        <ShareSheet answers={answers} crop={crop} onClose={() => setShareOpen(false)} />
+        <ShareSheet
+          answers={answers}
+          crop={crop}
+          locale={locale}
+          onClose={() => setShareOpen(false)}
+        />
       )}
     </section>
   );
@@ -1737,16 +1887,18 @@ type SavedField = {
 
 function InnerHeader({
   title,
+  backLabel = "Back",
   onBack,
   action,
 }: {
   title: string;
+  backLabel?: string;
   onBack: () => void;
   action?: ReactNode;
 }) {
   return (
     <header className="inner-header">
-      <button aria-label="Back" onClick={onBack} type="button">
+      <button aria-label={backLabel} onClick={onBack} type="button">
         <Icon name="back" />
       </button>
       <strong>{title}</strong>
@@ -1766,7 +1918,13 @@ function StickerToast({ message, kind }: { message: string; kind: "tick" | "cros
   );
 }
 
-function ActionLoading({ label }: { label: string }) {
+function ActionLoading({
+  label,
+  safeNote = "Your work is safe on this phone.",
+}: {
+  label: string;
+  safeNote?: string;
+}) {
   return (
     <div className="action-loading" role="status">
       <div className="loading-field">
@@ -1787,12 +1945,13 @@ function ActionLoading({ label }: { label: string }) {
         </span>
       </div>
       <strong>{label}</strong>
-      <small>Your work is safe on this phone.</small>
+      <small>{safeNote}</small>
     </div>
   );
 }
 
-function EmptyFields({ onAdd }: { onAdd: () => void }) {
+function EmptyFields({ locale, onAdd }: { locale: Locale; onAdd: () => void }) {
+  const t = I18N_COPY[locale];
   return (
     <div className="fields-empty">
       <div className="empty-field-art">
@@ -1802,44 +1961,48 @@ function EmptyFields({ onAdd }: { onAdd: () => void }) {
         <i />
         <i />
       </div>
-      <h1>Your fields can live here</h1>
-      <p>Save a plot to reopen its crop match, remember the season and check in after harvest.</p>
-      <PrimaryButton onClick={onAdd}>Add my first field</PrimaryButton>
+      <h1>{t.myFieldsEmptyTitle}</h1>
+      <p>{t.myFieldsEmptyHint}</p>
+      <PrimaryButton onClick={onAdd}>{t.addFirstField}</PrimaryButton>
     </div>
   );
 }
 
 function MyFields({
+  locale,
   fields,
   onBack,
   onAdd,
   onCheckIn,
 }: {
+  locale: Locale;
   fields: SavedField[];
   onBack: () => void;
   onAdd: () => void;
   onCheckIn: (field: SavedField) => void;
 }) {
+  const t = I18N_COPY[locale];
   return (
     <section className="my-fields-screen screen">
       <InnerHeader
         action={
           fields.length ? (
-            <button aria-label="Add field" className="header-add" onClick={onAdd} type="button">
+            <button aria-label={t.addField} className="header-add" onClick={onAdd} type="button">
               +
             </button>
           ) : undefined
         }
+        backLabel={t.back}
         onBack={onBack}
-        title="My fields"
+        title={t.myFields}
       />
       {fields.length === 0 ? (
-        <EmptyFields onAdd={onAdd} />
+        <EmptyFields locale={locale} onAdd={onAdd} />
       ) : (
         <div className="fields-content">
           <div className="fields-heading">
-            <h1>Saved on this phone</h1>
-            <p>These records never leave your device.</p>
+            <h1>{t.savedOnPhone}</h1>
+            <p>{t.neverLeaveDevice}</p>
           </div>
           <div className="field-card-list">
             {fields.map((field) => (
@@ -1852,17 +2015,17 @@ function MyFields({
                 </div>
                 <h2>{field.name}</h2>
                 <div className="field-last-result">
-                  <span>Last result</span>
+                  <span>{t.lastResult}</span>
                   <strong>{field.result}</strong>
                   <small>{field.date}</small>
                 </div>
                 {field.checkIn && (
                   <div className="check-in-saved">
-                    <Icon name="check" size={17} /> Last check-in: {field.checkIn.answer}
+                    <Icon name="check" size={17} /> {t.lastCheckIn}: {field.checkIn.answer}
                   </div>
                 )}
                 <button onClick={() => onCheckIn(field)} type="button">
-                  Season check-in <Icon name="chevron" size={19} />
+                  {t.seasonCheckIn} <Icon name="chevron" size={19} />
                 </button>
               </article>
             ))}
@@ -1874,32 +2037,39 @@ function MyFields({
 }
 
 function SeasonCheckIn({
+  locale,
   field,
   onBack,
   onSubmit,
   onSaved,
 }: {
+  locale: Locale;
   field: SavedField;
   onBack: () => void;
   onSubmit: (answer: string, note: string) => void;
   onSaved: () => void;
 }) {
+  const t = I18N_COPY[locale];
   const [answer, setAnswer] = useState("");
   const [recording, setRecording] = useState(false);
   const [note, setNote] = useState("");
   const [thanks, setThanks] = useState(false);
-  const choices = [
-    { label: "Great", face: "smile", detail: "I would grow it again", tone: "lime" },
-    { label: "Okay", face: "flat", detail: "Some things worked", tone: "marigold" },
-    { label: "Not good", face: "sad", detail: "It did not work for me", tone: "chilli" },
-  ];
+  const choiceStyles: Record<string, { face: string; tone: string }> = {
+    great: { face: "smile", tone: "lime" },
+    okay: { face: "flat", tone: "marigold" },
+    bad: { face: "sad", tone: "chilli" },
+  };
+  const choices = t.checkInChoices.map((c) => ({
+    ...c,
+    face: choiceStyles[c.key]?.face ?? "smile",
+    tone: choiceStyles[c.key]?.tone ?? "lime",
+  }));
 
   const record = () => {
     setRecording(true);
     window.setTimeout(() => {
       setRecording(false);
-      setNote("The crop handled the dry weeks well.");
-    }, 1100);
+    }, 800);
   };
 
   if (thanks) {
@@ -1908,19 +2078,19 @@ function SeasonCheckIn({
         <div className="thanks-sprout">
           <Icon name="sprout" size={86} />
         </div>
-        <h1>Thank you</h1>
-        <p>Your season check-in is saved on this phone. It will help you remember what worked.</p>
-        <PrimaryButton onClick={onSaved}>Back to my fields</PrimaryButton>
+        <h1>{t.thankYou}</h1>
+        <p>{t.checkInSaved}</p>
+        <PrimaryButton onClick={onSaved}>{t.backToFields}</PrimaryButton>
       </section>
     );
   }
 
   return (
     <section className="check-in-screen screen">
-      <InnerHeader onBack={onBack} title={field.name} />
+      <InnerHeader backLabel={t.back} onBack={onBack} title={field.name} />
       <div className="check-in-copy">
-        <span>Season check-in</span>
-        <h1>Did you grow this? How did it go?</h1>
+        <span>{t.seasonCheckIn}</span>
+        <h1>{t.checkInQuestion}</h1>
         <p>
           {field.result} · {field.date}
         </p>
@@ -1930,7 +2100,7 @@ function SeasonCheckIn({
           <button
             aria-pressed={answer === choice.label}
             className={`${choice.tone} ${answer === choice.label ? "is-selected" : ""}`}
-            key={choice.label}
+            key={choice.key}
             onClick={() => setAnswer(choice.label)}
             type="button"
           >
@@ -1951,12 +2121,12 @@ function SeasonCheckIn({
       </div>
       <div className="voice-note">
         <div>
-          <strong>Add a short voice note</strong>
-          <small>Optional · one sentence</small>
+          <strong>{t.addVoiceNote}</strong>
+          <small>{t.voiceNoteOptional}</small>
         </div>
         <button className={recording ? "is-recording" : ""} onClick={record} type="button">
           <Icon name="mic" />
-          {recording ? "Listening…" : "Record"}
+          {recording ? t.listening : t.record}
         </button>
         {note && <p>“{note}”</p>}
       </div>
@@ -1968,97 +2138,55 @@ function SeasonCheckIn({
             setThanks(true);
           }}
         >
-          Save
+          {t.save}
         </PrimaryButton>
       </div>
     </section>
   );
 }
 
-function HowItWorks({ onBack }: { onBack: () => void }) {
+function HowItWorks({ locale, onBack }: { locale: Locale; onBack: () => void }) {
+  const t = I18N_COPY[locale];
+  const diagramIcons: IconName[] = ["field", "gear", "sprout"];
+  const sectionClasses = ["how-rules", "how-model", "how-data", "how-guidance"];
   return (
     <section className="how-screen screen">
-      <InnerHeader onBack={onBack} title="How it works" />
+      <InnerHeader backLabel={t.back} onBack={onBack} title={t.howItWorksTitle} />
       <div className="how-hero">
         <span className="hero-kicker">
-          <Icon name="sprout" size={18} /> Clear guidance, not guesswork
+          <Icon name="sprout" size={18} /> {t.howItWorksKicker}
         </span>
-        <h1>From your field to three useful choices</h1>
-        <p>
-          Crop Advisor combines well-tested farming rules with a small trained model to rank crops
-          for your conditions.
-        </p>
+        <h1>{t.howItWorksHeadline}</h1>
+        <p>{t.howItWorksIntro}</p>
       </div>
       <div className="folk-diagram">
-        <div>
-          <span>
-            <Icon name="field" />
-          </span>
-          <strong>Your field</strong>
-          <small>Soil · season · rain · water</small>
-        </div>
-        <i>
-          <Icon name="arrow" />
-        </i>
-        <div>
-          <span>
-            <Icon name="gear" />
-          </span>
-          <strong>Rules + model</strong>
-          <small>Checked combinations</small>
-        </div>
-        <i>
-          <Icon name="arrow" />
-        </i>
-        <div>
-          <span>
-            <Icon name="sprout" />
-          </span>
-          <strong>Three crops</strong>
-          <small>Ranked with reasons</small>
-        </div>
+        {t.howDiagram.map((stepItem, idx) => (
+          <Fragment key={stepItem.title}>
+            {idx > 0 && (
+              <i>
+                <Icon name="arrow" />
+              </i>
+            )}
+            <div>
+              <span>
+                <Icon name={diagramIcons[idx] ?? "sprout"} />
+              </span>
+              <strong>{stepItem.title}</strong>
+              <small>{stepItem.detail}</small>
+            </div>
+          </Fragment>
+        ))}
       </div>
       <div className="how-sections">
-        <article className="how-rules">
-          <span>1</span>
-          <div>
-            <h2>Farming rules come first</h2>
-            <p>
-              Crop, soil, rainfall, season and water relationships are encoded as clear rules that
-              agronomy teams can inspect and update.
-            </p>
-          </div>
-        </article>
-        <article className="how-model">
-          <span>2</span>
-          <div>
-            <h2>A small model helps rank ties</h2>
-            <p>
-              When several crops fit, a small trained model helps order them. It does not invent
-              advice or answer open-ended questions.
-            </p>
-          </div>
-        </article>
-        <article className="how-data">
-          <span>3</span>
-          <div>
-            <h2>Only the data needed for the match</h2>
-            <p>
-              Your answers, approximate location for rainfall and optional Soil Health Card values
-              are used. Saved fields stay on this phone.
-            </p>
-          </div>
-        </article>
-        <article className="how-guidance">
-          <span>4</span>
-          <div>
-            <h2>Guidance, not a guarantee</h2>
-            <p>
-              Weather, seed quality, pests and local practice can change an outcome. Check important
-              decisions with your KVK or agriculture officer.
-            </p>
-          </div>
-        </article>
+        {t.howSections.map((sec, idx) => (
+          <article className={sectionClasses[idx] ?? "how-rules"} key={sec.title}>
+            <span>{idx + 1}</span>
+            <div>
+              <h2>{sec.title}</h2>
+              <p>{sec.body}</p>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   );
@@ -2119,38 +2247,39 @@ function SettingsScreen({
   onHow: () => void;
   onStates: () => void;
 }) {
-  const language = locale === "kn" ? "ಕನ್ನಡ" : locale === "hi" ? "हिन्दी" : "English";
+  const t = I18N_COPY[locale];
+  const language = LANGUAGE_TILES.find((item) => item.locale === locale)?.label ?? "English";
   return (
     <section className="settings-screen screen">
-      <InnerHeader onBack={onBack} title="Settings" />
+      <InnerHeader backLabel={t.back} onBack={onBack} title={t.settings} />
       <div className="settings-content">
         <section className="settings-group">
-          <h2>Language and access</h2>
+          <h2>{t.languageAndAccess}</h2>
           <button className="settings-link" onClick={onLanguage} type="button">
             <span className="settings-icon">
               <Icon name="language" />
             </span>
             <span>
-              <strong>Language</strong>
+              <strong>{t.languageLabel}</strong>
               <small>{language}</small>
             </span>
             <Icon name="chevron" />
           </button>
           <BigSwitch
             checked={voiceOn}
-            detail="Show voice answers and listening controls"
-            label="Voice controls"
+            detail={t.voiceControlsDetail}
+            label={t.voiceControls}
             onChange={onVoice}
           />
           <div className="text-size-setting">
             <div>
-              <strong>Text size</strong>
-              <small>Changes the whole app</small>
+              <strong>{t.textSize}</strong>
+              <small>{t.textSizeDetail}</small>
             </div>
             <div>
               {[0, 1, 2].map((size) => (
                 <button
-                  aria-label={`Text size ${size + 1}`}
+                  aria-label={`${t.textSize} ${size + 1}`}
                   aria-pressed={textSize === size}
                   key={size}
                   onClick={() => onTextSize(size)}
@@ -2163,17 +2292,17 @@ function SettingsScreen({
           </div>
           <BigSwitch
             checked={highContrast}
-            detail="Stronger separation between fields and sheets"
-            label="High-contrast mode"
+            detail={t.highContrastDetail}
+            label={t.highContrast}
             onChange={onContrast}
           />
         </section>
         <section className="settings-group">
-          <h2>Data</h2>
+          <h2>{t.data}</h2>
           <BigSwitch
             checked={dataSaver}
-            detail="Use fewer animations and less network data"
-            label="Data saver"
+            detail={t.dataSaverDetail}
+            label={t.dataSaver}
             onChange={onDataSaver}
           />
           <button className="settings-link" onClick={onClear} type="button">
@@ -2181,21 +2310,21 @@ function SettingsScreen({
               <Icon name="trash" />
             </span>
             <span>
-              <strong>Clear my data</strong>
-              <small>Remove fields and check-ins from this phone</small>
+              <strong>{t.clearData}</strong>
+              <small>{t.clearDataDetail}</small>
             </span>
             <Icon name="chevron" />
           </button>
         </section>
         <section className="settings-group">
-          <h2>About Crop Advisor</h2>
+          <h2>{t.aboutApp}</h2>
           <button className="settings-link" onClick={onHow} type="button">
             <span className="settings-icon">
               <Icon name="eye" />
             </span>
             <span>
-              <strong>How suggestions work</strong>
-              <small>Rules, model and your data</small>
+              <strong>{t.howSuggestionsWork}</strong>
+              <small>{t.howSuggestionsDetail}</small>
             </span>
             <Icon name="chevron" />
           </button>
@@ -2204,8 +2333,8 @@ function SettingsScreen({
               <Icon name="wifi" />
             </span>
             <span>
-              <strong>Connection and permissions</strong>
-              <small>See every system message</small>
+              <strong>{t.connectionPermissions}</strong>
+              <small>{t.connectionPermissionsDetail}</small>
             </span>
             <Icon name="chevron" />
           </button>
@@ -2216,6 +2345,7 @@ function SettingsScreen({
 }
 
 function SystemStates({
+  locale,
   onBack,
   onOpenFields,
   onOpenLocation,
@@ -2223,6 +2353,7 @@ function SystemStates({
   onOpenSoilReview,
   onNotify,
 }: {
+  locale: Locale;
   onBack: () => void;
   onOpenFields: () => void;
   onOpenLocation: () => void;
@@ -2230,95 +2361,33 @@ function SystemStates({
   onOpenSoilReview: () => void;
   onNotify: (message: string, kind?: "tick" | "cross") => void;
 }) {
+  const t = I18N_COPY[locale];
   const [pendingAction, setPendingAction] = useState("");
   const [installOpen, setInstallOpen] = useState(false);
-  const states: Array<{
-    icon: IconName;
-    title: string;
-    copy: string;
-    action: string;
-    tone: string;
-  }> = [
-    {
-      icon: "wifi",
-      title: "You’re offline",
-      copy: "Saved fields and crop results still open.",
-      action: "Open saved results",
-      tone: "soil-sandy",
-    },
-    {
-      icon: "clock",
-      title: "The network is slow",
-      copy: "Your answers are safe. Rainfall may take a little longer.",
-      action: "Try again",
-      tone: "marigold",
-    },
-    {
-      icon: "location",
-      title: "Location is off",
-      copy: "Choose your state, district and village instead.",
-      action: "Enter location manually",
-      tone: "cyan",
-    },
-    {
-      icon: "mic",
-      title: "Microphone is blocked",
-      copy: "You can still answer every question by tapping.",
-      action: "Choose by tapping",
-      tone: "bougainvillea",
-    },
-    {
-      icon: "camera",
-      title: "Camera is blocked",
-      copy: "Enter Soil Health Card numbers yourself.",
-      action: "Enter values manually",
-      tone: "indigo",
-    },
-    {
-      icon: "alert",
-      title: "Something went wrong",
-      copy: "Your answers are safe. Try the last step once more.",
-      action: "Try again",
-      tone: "chilli",
-    },
-    {
-      icon: "update",
-      title: "An update is ready",
-      copy: "Get the newest crop rules when you have a connection.",
-      action: "Update now",
-      tone: "lime",
-    },
-    {
-      icon: "download",
-      title: "Keep Crop Advisor on your phone",
-      copy: "Open it like any other app, even with a weak signal.",
-      action: "Install app",
-      tone: "paddy",
-    },
-  ];
+  const states = t.systemStateCards;
 
-  const actOnState = (title: string) => {
-    if (title === "You’re offline") return onOpenFields();
-    if (title === "Location is off") return onOpenLocation();
-    if (title === "Microphone is blocked") return onOpenQuestions();
-    if (title === "Camera is blocked") return onOpenSoilReview();
-    if (title === "Keep Crop Advisor on your phone") {
+  const actOnState = (id: string) => {
+    if (id === "offline") return onOpenFields();
+    if (id === "location-off") return onOpenLocation();
+    if (id === "mic-blocked") return onOpenQuestions();
+    if (id === "camera-blocked") return onOpenSoilReview();
+    if (id === "install") {
       setInstallOpen(true);
       return;
     }
-    setPendingAction(title);
+    setPendingAction(id);
     window.setTimeout(() => {
       setPendingAction("");
-      onNotify(title === "An update is ready" ? "Updated" : "Connected");
+      onNotify(id === "update" ? t.updated : t.connected);
     }, 900);
   };
 
   return (
     <section className="states-screen screen">
-      <InnerHeader onBack={onBack} title="System messages" />
+      <InnerHeader backLabel={t.back} onBack={onBack} title={t.systemMessagesTitle} />
       <div className="states-intro">
-        <h1>Clear help when something changes</h1>
-        <p>Every message says what happened, what is still safe and what to do next.</p>
+        <h1>{t.systemMessagesHeadline}</h1>
+        <p>{t.systemMessagesIntro}</p>
       </div>
       <div className="loading-state-grid">
         <article>
@@ -2335,8 +2404,8 @@ function SystemStates({
             </span>
           </div>
           <div>
-            <h2>Checking rainfall…</h2>
-            <p>Comparing the latest forecast with your saved location.</p>
+            <h2>{t.checkingRainfallTitle}</h2>
+            <p>{t.checkingRainfallDetail}</p>
           </div>
         </article>
         <article>
@@ -2344,36 +2413,36 @@ function SystemStates({
             <Icon name="sprout" />
           </div>
           <div>
-            <h2>Saving on this phone…</h2>
-            <p>Keep this screen open for a moment.</p>
+            <h2>{t.savingOnPhoneTitle}</h2>
+            <p>{t.savingOnPhoneDetail}</p>
           </div>
         </article>
       </div>
       <div className="state-card-list">
         {states.map((state) => (
-          <article className={`system-state-card ${state.tone}`} key={state.title}>
+          <article className={`system-state-card ${state.tone}`} key={state.id}>
             <span>
-              <Icon name={state.icon} size={28} />
+              <Icon name={state.icon as IconName} size={28} />
             </span>
             <div>
               <h2>{state.title}</h2>
               <p>{state.copy}</p>
             </div>
             <button
-              disabled={pendingAction === state.title}
-              onClick={() => actOnState(state.title)}
+              disabled={pendingAction === state.id}
+              onClick={() => actOnState(state.id)}
               type="button"
             >
-              {pendingAction === state.title ? "Working…" : state.action}{" "}
+              {pendingAction === state.id ? t.working : state.action}{" "}
               <Icon name="arrow" size={19} />
             </button>
           </article>
         ))}
       </div>
       <div className="toast-specimens">
-        <h2>Sticker confirmations</h2>
-        <StickerToast kind="tick" message="Saved" />
-        <StickerToast kind="cross" message="Not saved" />
+        <h2>{t.stickerConfirmations}</h2>
+        <StickerToast kind="tick" message={t.saved} />
+        <StickerToast kind="cross" message={t.notSaved} />
       </div>
       {installOpen && (
         <div className="sheet-backdrop">
@@ -2384,24 +2453,21 @@ function SystemStates({
                 <span className="sheet-icon">
                   <Icon name="download" />
                 </span>
-                <h2>Install Crop Advisor</h2>
+                <h2>{t.installAppTitle}</h2>
               </div>
-              <button aria-label="Close" onClick={() => setInstallOpen(false)} type="button">
+              <button aria-label={t.close} onClick={() => setInstallOpen(false)} type="button">
                 <Icon name="close" />
               </button>
             </div>
             <div className="install-steps">
-              <p>
-                <span>1</span>Open your browser menu.
-              </p>
-              <p>
-                <span>2</span>Tap “Add to Home screen” or “Install app”.
-              </p>
-              <p>
-                <span>3</span>Open Crop Advisor from the new icon.
-              </p>
+              {t.installSteps.map((stepText, idx) => (
+                <p key={stepText}>
+                  <span>{idx + 1}</span>
+                  {stepText}
+                </p>
+              ))}
             </div>
-            <PrimaryButton onClick={() => setInstallOpen(false)}>Got it</PrimaryButton>
+            <PrimaryButton onClick={() => setInstallOpen(false)}>{t.gotIt}</PrimaryButton>
           </div>
         </div>
       )}
@@ -2430,7 +2496,7 @@ function Home({
   onFields: () => void;
   onSettings: () => void;
 }) {
-  const t = copy[locale];
+  const t = I18N_COPY[locale];
   const useHomeVoice = () => {
     if (listening) return;
     setListening(true);
@@ -2445,13 +2511,13 @@ function Home({
       <div className="field-header">
         <div className="field-pattern" />
         <header className="home-topbar">
-          <Logo light />
+          <Logo label={t.appTitle} light />
           <div className="utility-chips">
             <button aria-label={t.changeLanguage} onClick={onLanguage} type="button">
               <Icon name="language" size={18} />
               <span>{languageLabel}</span>
             </button>
-            <button aria-label="Settings" onClick={onSettings} type="button">
+            <button aria-label={t.settings} onClick={onSettings} type="button">
               <Icon name="gear" size={20} />
             </button>
           </div>
@@ -2526,6 +2592,7 @@ export default function App() {
   const [flooding, setFlooding] = useState(false);
   const [listening, setListening] = useState(false);
   const [questionStart, setQuestionStart] = useState(0);
+  const [dismissedAiNotice, setDismissedAiNotice] = useState<Record<string, boolean>>({});
   const [answers, setAnswers] = useState<Answers>({
     soil: "",
     season: "Kharif",
@@ -2546,6 +2613,25 @@ export default function App() {
   const [dataSaver, setDataSaver] = useState(false);
   const [toast, setToast] = useState<{ message: string; kind: "tick" | "cross" } | null>(null);
   const [busy, setBusy] = useState("");
+  const t = I18N_COPY[locale];
+
+  const isNoticeDismissed = (lang: Locale) => {
+    if (dismissedAiNotice[lang]) return true;
+    try {
+      return sessionStorage.getItem(`advisior-ai-notice-${lang}`) === "1";
+    } catch {
+      return false;
+    }
+  };
+
+  const dismissNotice = (lang: Locale) => {
+    try {
+      sessionStorage.setItem(`advisior-ai-notice-${lang}`, "1");
+    } catch {
+      // Ignore storage failures.
+    }
+    setDismissedAiNotice((prev) => ({ ...prev, [lang]: true }));
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => setScreen("language"), 1250);
@@ -2566,19 +2652,20 @@ export default function App() {
   };
 
   const addField = () => {
-    setBusy("Saving your field…");
+    setBusy(t.savingField);
+    const soilLabel = t.options.soil[fields.length % 2 ? 1 : 0]?.label || "Soil";
     const nextField: SavedField = {
       id: Date.now(),
-      name: fields.length ? `North plot ${fields.length + 1}` : "Home field",
-      soil: fields.length % 2 ? "Red soil" : "Black / Regur soil",
+      name: `${t.myFields} #${fields.length + 1}`,
+      soil: soilLabel,
       tone: fields.length % 2 ? "soil-red" : "soil-black",
-      result: fields.length % 2 ? "Jowar · Good fit" : "Tur · Very good fit",
-      date: "18 October 2025",
+      result: `${answers.soil || soilLabel} · ${answers.season || "Kharif"}`,
+      date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
     };
     window.setTimeout(() => {
       setFields((current) => [...current, nextField]);
       setBusy("");
-      showToast("Saved");
+      showToast(t.saved);
     }, 650);
   };
 
@@ -2593,11 +2680,21 @@ export default function App() {
     }, 450);
   };
 
+  const showAiNotice = !isReviewedLanguage(locale) && !isNoticeDismissed(locale);
+
   return (
     <main
       className={`app-shell text-size-${textSize} ${highContrast ? "high-contrast" : ""} ${dataSaver ? "data-saver" : ""} ${voiceOn ? "" : "voice-off"}`}
     >
-      {screen === "splash" && <Splash />}
+      {showAiNotice && (
+        <div className="ai-notice-banner" role="note">
+          <span>{t.aiNotice}</span>
+          <button onClick={() => dismissNotice(locale)} type="button">
+            {t.dismiss}
+          </button>
+        </div>
+      )}
+      {screen === "splash" && <Splash locale={locale} />}
       {screen === "language" && <LanguagePicker locale={locale} onChoose={chooseLanguage} />}
       {screen === "location" && (
         <LocationScreen
@@ -2636,6 +2733,7 @@ export default function App() {
       {screen === "review" && (
         <AnswerReview
           answers={answers}
+          locale={locale}
           onBack={() => {
             setQuestionStart(3);
             setScreen("questions");
@@ -2647,21 +2745,27 @@ export default function App() {
           onSubmit={() => setScreen("analysing")}
         />
       )}
-      {screen === "analysing" && <Analysing onDone={() => setScreen("results")} />}
+      {screen === "analysing" && <Analysing locale={locale} onDone={() => setScreen("results")} />}
       {screen === "results" && <Results answers={answers} locale={locale} />}
       {screen === "scan" && (
         <ScanFlow
+          locale={locale}
           onBack={() => setScreen("home")}
           onCaptured={() => setScreen("soil-review")}
           onManual={() => setScreen("soil-review")}
         />
       )}
       {screen === "soil-review" && (
-        <SoilCardReview onBack={() => setScreen("scan")} onDone={() => setScreen("home")} />
+        <SoilCardReview
+          locale={locale}
+          onBack={() => setScreen("scan")}
+          onDone={() => setScreen("home")}
+        />
       )}
       {screen === "fields" && (
         <MyFields
           fields={fields}
+          locale={locale}
           onAdd={addField}
           onBack={() => setScreen("home")}
           onCheckIn={(field) => {
@@ -2673,6 +2777,7 @@ export default function App() {
       {screen === "check-in" && activeField && (
         <SeasonCheckIn
           field={activeField}
+          locale={locale}
           onBack={() => setScreen("fields")}
           onSubmit={(answer, note) => {
             setFields((current) =>
@@ -2680,12 +2785,16 @@ export default function App() {
                 field.id === activeField.id
                   ? {
                       ...field,
-                      checkIn: { answer, note, date: new Date().toLocaleDateString("en-IN") },
+                      checkIn: {
+                        answer,
+                        note,
+                        date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
+                      },
                     }
                   : field,
               ),
             );
-            showToast("Saved");
+            showToast(t.saved);
           }}
           onSaved={() => {
             setScreen("fields");
@@ -2699,39 +2808,42 @@ export default function App() {
           locale={locale}
           onBack={() => setScreen("home")}
           onClear={() => {
-            setBusy("Clearing saved data…");
+            setBusy(t.clearingData);
             window.setTimeout(() => {
               setFields([]);
               setBusy("");
-              showToast("Cleared");
+              showToast(t.cleared);
             }, 650);
           }}
           onContrast={() => {
             setHighContrast(!highContrast);
-            showToast("Saved");
+            showToast(t.saved);
           }}
           onDataSaver={() => {
             setDataSaver(!dataSaver);
-            showToast("Saved");
+            showToast(t.saved);
           }}
           onHow={() => setScreen("how-it-works")}
           onLanguage={() => setScreen("language")}
           onStates={() => setScreen("system-states")}
           onTextSize={(value) => {
             setTextSize(value);
-            showToast("Saved");
+            showToast(t.saved);
           }}
           onVoice={() => {
             setVoiceOn(!voiceOn);
-            showToast("Saved");
+            showToast(t.saved);
           }}
           textSize={textSize}
           voiceOn={voiceOn}
         />
       )}
-      {screen === "how-it-works" && <HowItWorks onBack={() => setScreen("settings")} />}
+      {screen === "how-it-works" && (
+        <HowItWorks locale={locale} onBack={() => setScreen("settings")} />
+      )}
       {screen === "system-states" && (
         <SystemStates
+          locale={locale}
           onBack={() => setScreen("settings")}
           onNotify={showToast}
           onOpenFields={() => setScreen("fields")}
@@ -2745,7 +2857,7 @@ export default function App() {
       )}
       {flooding && <div className={`screen-flood ${fieldColor}`} />}
       {toast && <StickerToast kind={toast.kind} message={toast.message} />}
-      {busy && <ActionLoading label={busy} />}
+      {busy && <ActionLoading label={busy} safeNote={t.loadingWorkSafe} />}
     </main>
   );
 }

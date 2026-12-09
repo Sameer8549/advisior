@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@100..125,400..800&family=Anek+Devanagari:wdth,wght@100..125,400..800&family=Anek+Gujarati:wdth,wght@100..125,400..800&family=Anek+Kannada:wdth,wght@100..125,400..800&family=Anek+Latin:wdth,wght@100..125,400..800&family=Anek+Malayalam:wdth,wght@100..125,400..800&family=Anek+Tamil:wdth,wght@100..125,400..800&family=Anek+Telugu:wdth,wght@100..125,400..800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@100..125,400..800&family=Anek+Kannada:wdth,wght@100..125,400..800&family=Anek+Latin:wdth,wght@100..125,400..800&family=Anek+Tamil:wdth,wght@100..125,400..800&family=Anek+Telugu:wdth,wght@100..125,400..800&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -24,8 +24,7 @@
   --border: 3px solid var(--ink);
   --hard-shadow: 4px 4px 0 var(--ink);
   --font-anek:
-    "Anek Latin", "Anek Kannada", "Anek Devanagari", "Anek Telugu", "Anek Tamil", "Anek Malayalam",
-    "Anek Gujarati", "Anek Bangla", sans-serif;
+    "Anek Latin", "Anek Kannada", "Anek Devanagari", "Anek Telugu", "Anek Tamil", sans-serif;
 }
 
 @layer base {
@@ -4247,6 +4246,75 @@
   .quiet-actions {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+.ai-notice-banner {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--marigold);
+  border-bottom: var(--border);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ai-notice-banner button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.voice-confirm-card {
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: white;
+  border: var(--border);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--hard-shadow);
+}
+
+.voice-confirm-card h3 {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 0 0 4px;
+}
+
+.voice-confirm-card p {
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.voice-confirm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.voice-chip {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--mist);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.voice-chip[aria-pressed="true"] {
+  background: var(--lime);
 }
 
 @media (prefers-reduced-motion: reduce) {
