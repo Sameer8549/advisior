@@ -1,0 +1,102 @@
+[
+  {
+    "id": "g01_black_kharif_medium_rainfed",
+    "request": {"soil": "black", "season": "kharif", "rain": "medium", "water": "rainfed", "locale": "en"},
+    "expect": {"min_recs": 3, "top_in": ["Tur", "Jowar", "Cotton"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g02_black_kharif_medium_borewell",
+    "request": {"soil": "black", "season": "kharif", "rain": "medium", "water": "borewell", "locale": "en"},
+    "expect": {"min_recs": 3, "top_in": ["Tur", "Cotton", "Jowar"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g03_alluvial_kharif_high_canal",
+    "request": {"soil": "alluvial", "season": "kharif", "rain": "high", "water": "canal", "locale": "en"},
+    "expect": {"min_recs": 3, "top_in": ["Rice", "Sugarcane", "Maize"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g04_red_kharif_low_rainfed",
+    "request": {"soil": "red", "season": "kharif", "rain": "low", "water": "rainfed", "locale": "kn"},
+    "expect": {"min_recs": 3, "top_in": ["Ragi", "Jowar", "Groundnut", "Tur"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g05_sandy_kharif_low_drip",
+    "request": {"soil": "sandy", "season": "kharif", "rain": "low", "water": "drip", "locale": "hi"},
+    "expect": {"min_recs": 3, "top_in": ["Groundnut", "Ragi", "Maize"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g06_laterite_kharif_medium_tank",
+    "request": {"soil": "laterite", "season": "kharif", "rain": "medium", "water": "tank", "locale": "en"},
+    "expect": {"min_recs": 3, "top_in": ["Ragi", "Maize", "Rice"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g07_clay_kharif_high_canal",
+    "request": {"soil": "clay", "season": "kharif", "rain": "high", "water": "canal", "locale": "en"},
+    "expect": {"min_recs": 3, "top_in": ["Rice", "Sugarcane", "Tur", "Jowar"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g08_black_rabi_medium_borewell",
+    "request": {"soil": "black", "season": "rabi", "rain": "medium", "water": "borewell", "locale": "en"},
+    "expect": {"min_recs": 3, "top_in": ["Jowar", "Maize", "Sugarcane", "Groundnut"], "must_exclude": ["tur", "cotton"], "no_strong_match": false}
+  },
+  {
+    "id": "g09_red_rabi_low_rainfed",
+    "request": {"soil": "red", "season": "rabi", "rain": "low", "water": "rainfed", "locale": "en"},
+    "expect": {"min_recs": 3, "top_in": ["Jowar", "Groundnut", "Ragi"], "must_exclude": ["tur", "cotton"], "no_strong_match": false}
+  },
+  {
+    "id": "g10_alluvial_rabi_high_drip",
+    "request": {"soil": "alluvial", "season": "rabi", "rain": "high", "water": "drip", "locale": "hi"},
+    "expect": {"min_recs": 3, "top_in": ["Sugarcane", "Maize", "Rice"], "must_exclude": ["tur", "cotton"], "no_strong_match": false}
+  },
+  {
+    "id": "g11_sandy_rabi_medium_drip",
+    "request": {"soil": "sandy", "season": "rabi", "rain": "medium", "water": "drip", "locale": "en"},
+    "expect": {"min_recs": 3, "top_in": ["Groundnut", "Maize", "Ragi"], "must_exclude": ["tur", "cotton"], "no_strong_match": false}
+  },
+  {
+    "id": "g12_clay_rabi_high_tank",
+    "request": {"soil": "clay", "season": "rabi", "rain": "high", "water": "tank", "locale": "kn"},
+    "expect": {"min_recs": 3, "top_in": ["Rice", "Sugarcane", "Jowar"], "must_exclude": ["tur", "cotton"], "no_strong_match": false}
+  },
+  {
+    "id": "g13_sandy_zaid_low_drip",
+    "request": {"soil": "sandy", "season": "zaid", "rain": "low", "water": "drip", "locale": "en"},
+    "expect": {"min_recs": 2, "top_in": ["Groundnut", "Maize"], "must_exclude": ["tur", "jowar", "cotton", "rice", "ragi", "sugarcane"], "no_strong_match": true}
+  },
+  {
+    "id": "g14_alluvial_zaid_medium_borewell",
+    "request": {"soil": "alluvial", "season": "zaid", "rain": "medium", "water": "borewell", "locale": "en"},
+    "expect": {"min_recs": 2, "top_in": ["Maize", "Groundnut"], "must_exclude": ["tur", "jowar", "cotton", "rice", "ragi", "sugarcane"], "no_strong_match": false}
+  },
+  {
+    "id": "g15_clay_zaid_high_rainfed_weak",
+    "request": {"soil": "clay", "season": "zaid", "rain": "high", "water": "rainfed", "locale": "en"},
+    "expect": {"min_recs": 2, "top_in": ["Maize", "Groundnut"], "must_exclude": ["tur", "jowar", "cotton", "rice", "ragi", "sugarcane"], "no_strong_match": true}
+  },
+  {
+    "id": "g16_laterite_zaid_high_tank_weak",
+    "request": {"soil": "laterite", "season": "zaid", "rain": "high", "water": "tank", "locale": "en"},
+    "expect": {"min_recs": 2, "top_in": ["Maize", "Groundnut"], "must_exclude": ["tur", "jowar", "cotton", "rice", "ragi", "sugarcane"], "no_strong_match": true}
+  },
+  {
+    "id": "g17_ui_labels_black_kharif",
+    "request": {"soil": "Black", "season": "Kharif", "rain": "Medium", "water": "Rainfed only", "locale": "en"},
+    "expect": {"min_recs": 3, "top_in": ["Tur", "Jowar", "Cotton"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g18_ui_labels_drip_tank",
+    "request": {"soil": "Red", "season": "Kharif", "rain": "Low", "water": "Tank or pond", "locale": "kn"},
+    "expect": {"min_recs": 3, "top_in": ["Ragi", "Jowar", "Tur", "Groundnut"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g19_soil_card_rice_profile",
+    "request": {"soil": "alluvial", "season": "kharif", "rain": "high", "water": "canal", "locale": "en", "soil_card": {"n": 80, "p": 45, "k": 40, "ph": 6.5}},
+    "expect": {"min_recs": 3, "top_in": ["Rice", "Sugarcane", "Maize"], "must_exclude": [], "no_strong_match": false}
+  },
+  {
+    "id": "g20_soil_card_rabi_cannot_override_season",
+    "request": {"soil": "black", "season": "rabi", "rain": "medium", "water": "borewell", "locale": "en", "soil_card": {"n": 120, "p": 45, "k": 20, "ph": 7.0}},
+    "expect": {"min_recs": 3, "top_in": ["Jowar", "Maize", "Groundnut", "Sugarcane"], "must_exclude": ["tur", "cotton"], "no_strong_match": false}
+  }
+]
