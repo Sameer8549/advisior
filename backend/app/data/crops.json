@@ -1,0 +1,542 @@
+{
+  "rules_version": "2026.12.0-todo-verify",
+  "source_note": "TODO-VERIFY: Conservative placeholder agronomy rules generated because backend/app/data/crops_user.csv was not provided. Verify every field against ICAR/state agricultural university recommendations.",
+  "crops": [
+    {
+      "id": "tur",
+      "name": "Tur",
+      "names": {
+        "en": "Pigeon pea",
+        "kn": "ತೊಗರಿ",
+        "hi": "अरहर"
+      },
+      "tone": "crop-tur",
+      "verification": "TODO-VERIFY",
+      "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
+      "soil": {
+        "best": ["black", "red"],
+        "ok": ["alluvial", "clay"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "season": {
+        "best": ["kharif"],
+        "ok": [],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "rain": {
+        "best": ["medium"],
+        "ok": ["low", "high"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water": {
+        "best": ["rainfed", "drip", "borewell"],
+        "ok": ["tank", "canal"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "sowing_months": {
+        "kharif": {
+          "range": [5, 6],
+          "label": "June - July",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        }
+      },
+      "duration_days": {
+        "min": 150,
+        "max": 180,
+        "display": "150-180 d",
+        "harvest": "150-180 days",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water_need": "Low",
+      "risk": "Low",
+      "cautions": {
+        "en": "Avoid standing water. Drain low patches after heavy rain.",
+        "kn": "ನೀರು ನಿಲ್ಲದಂತೆ ನೋಡಿಕೊಳ್ಳಿ. ಭಾರೀ ಮಳೆಯ ನಂತರ ನೀರು ಹರಿದುಹೋಗುವಂತೆ ಮಾಡಿ.",
+        "hi": "खेत में पानी न जमा होने दें। भारी बारिश के बाद जल निकासी करें।",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      }
+    },
+    {
+      "id": "jowar",
+      "name": "Jowar",
+      "names": {
+        "en": "Sorghum",
+        "kn": "ಜೋಳ",
+        "hi": "ज्वार"
+      },
+      "tone": "crop-jowar",
+      "verification": "TODO-VERIFY",
+      "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
+      "soil": {
+        "best": ["black", "red"],
+        "ok": ["alluvial", "clay"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "season": {
+        "best": ["kharif", "rabi"],
+        "ok": [],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "rain": {
+        "best": ["low", "medium"],
+        "ok": [],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water": {
+        "best": ["rainfed", "borewell", "tank"],
+        "ok": ["canal", "drip"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "sowing_months": {
+        "kharif": {
+          "range": [5, 6],
+          "label": "June - July",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        },
+        "rabi": {
+          "range": [8, 10],
+          "label": "September - November",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        }
+      },
+      "duration_days": {
+        "min": 100,
+        "max": 120,
+        "display": "100-120 d",
+        "harvest": "100-120 days",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water_need": "Low",
+      "risk": "Medium",
+      "cautions": {
+        "en": "Monitor early seedlings for shoot fly damage during the first three weeks.",
+        "kn": "ಮೊದಲ ಮೂರು ವಾರಗಳಲ್ಲಿ ಸಸಿಗಳನ್ನು ಕಾಂಡ ನೊಣದ ಹಾನಿಗಾಗಿ ಗಮನಿಸಿ.",
+        "hi": "शुरुआती तीन सप्ताहों में तना मक्खी के नुकसान की निगरानी करें।",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      }
+    },
+    {
+      "id": "cotton",
+      "name": "Cotton",
+      "names": {
+        "en": "Cotton",
+        "kn": "ಹತ್ತಿ",
+        "hi": "कपास"
+      },
+      "tone": "crop-cotton",
+      "verification": "TODO-VERIFY",
+      "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
+      "soil": {
+        "best": ["black"],
+        "ok": ["red", "alluvial"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "season": {
+        "best": ["kharif"],
+        "ok": [],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "rain": {
+        "best": ["medium"],
+        "ok": ["low", "high"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water": {
+        "best": ["borewell", "drip", "canal"],
+        "ok": ["rainfed", "tank"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "sowing_months": {
+        "kharif": {
+          "range": [4, 6],
+          "label": "May - July",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        }
+      },
+      "duration_days": {
+        "min": 160,
+        "max": 190,
+        "display": "160-190 d",
+        "harvest": "160-190 days",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water_need": "Medium",
+      "risk": "Higher",
+      "cautions": {
+        "en": "Rainfed cotton has higher risk if monsoon ends early; scout for pink bollworm.",
+        "kn": "ಮಳೆ ಬೇಗ ನಿಂತರೆ ಮಳೆಯಾಶ್ರಿತ ಹತ್ತಿಗೆ ಅಪಾಯ ಹೆಚ್ಚು; ಗುಲಾಬಿ ಕಾಯಿಕೊರಕವನ್ನು ಗಮನಿಸಿ.",
+        "hi": "मानसून जल्दी खत्म होने पर असिंचित कपास में जोखिम अधिक होता है; गुलाबी सुंडी की निगरानी करें।",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      }
+    },
+    {
+      "id": "rice",
+      "name": "Rice",
+      "names": {
+        "en": "Paddy / Rice",
+        "kn": "ಭತ್ತ",
+        "hi": "धान"
+      },
+      "tone": "crop-rice",
+      "verification": "TODO-VERIFY",
+      "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
+      "soil": {
+        "best": ["alluvial", "clay"],
+        "ok": ["black", "laterite"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "season": {
+        "best": ["kharif"],
+        "ok": ["rabi"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "rain": {
+        "best": ["high"],
+        "ok": ["medium"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water": {
+        "best": ["canal", "borewell"],
+        "ok": ["tank", "rainfed"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "sowing_months": {
+        "kharif": {
+          "range": [5, 7],
+          "label": "June - August",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        },
+        "rabi": {
+          "range": [10, 11],
+          "label": "November - December",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        }
+      },
+      "duration_days": {
+        "min": 120,
+        "max": 150,
+        "display": "120-150 d",
+        "harvest": "120-150 days",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water_need": "High",
+      "risk": "Medium",
+      "cautions": {
+        "en": "Ensure reliable bunding and water supply during flowering and grain filling.",
+        "kn": "ಹೂ ಬಿಡುವ ಮತ್ತು ಕಾಳು ತುಂಬುವ ಹಂತದಲ್ಲಿ ನೀರಿನ ಲಭ್ಯತೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+        "hi": "फूल आने और दाने भरने के समय पानी की उपलब्धता सुनिश्चित करें।",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      }
+    },
+    {
+      "id": "maize",
+      "name": "Maize",
+      "names": {
+        "en": "Maize",
+        "kn": "ಮೆಕ್ಕೆಜೋಳ",
+        "hi": "मक्का"
+      },
+      "tone": "crop-maize",
+      "verification": "TODO-VERIFY",
+      "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
+      "soil": {
+        "best": ["alluvial", "red"],
+        "ok": ["black", "laterite", "sandy"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "season": {
+        "best": ["kharif", "rabi"],
+        "ok": ["zaid"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "rain": {
+        "best": ["medium"],
+        "ok": ["low", "high"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water": {
+        "best": ["borewell", "drip", "canal"],
+        "ok": ["rainfed", "tank"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "sowing_months": {
+        "kharif": {
+          "range": [5, 6],
+          "label": "June - July",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        },
+        "rabi": {
+          "range": [9, 11],
+          "label": "October - December",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        },
+        "zaid": {
+          "range": [1, 3],
+          "label": "February - April",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        }
+      },
+      "duration_days": {
+        "min": 95,
+        "max": 115,
+        "display": "95-115 d",
+        "harvest": "95-115 days",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water_need": "Medium",
+      "risk": "Low",
+      "cautions": {
+        "en": "Avoid waterlogging at seedling stage; watch for fall armyworm in young whorls.",
+        "kn": "ಸಸಿ ಹಂತದಲ್ಲಿ ನೀರು ನಿಲ್ಲದಂತೆ ನೋಡಿಕೊಳ್ಳಿ; ಲದ್ದಿ ಹುಳುವಿನ ಬಗ್ಗೆ ಎಚ್ಚರವಿರಲಿ.",
+        "hi": "पौध अवस्था में जलभराव से बचें; फॉल आर्मीवर्म की निगरानी करें।",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      }
+    },
+    {
+      "id": "ragi",
+      "name": "Ragi",
+      "names": {
+        "en": "Finger millet",
+        "kn": "ರಾಗಿ",
+        "hi": "रागी"
+      },
+      "tone": "crop-ragi",
+      "verification": "TODO-VERIFY",
+      "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
+      "soil": {
+        "best": ["red", "laterite"],
+        "ok": ["black", "sandy"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "season": {
+        "best": ["kharif"],
+        "ok": ["rabi"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "rain": {
+        "best": ["low", "medium"],
+        "ok": [],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water": {
+        "best": ["rainfed", "borewell", "tank"],
+        "ok": ["drip", "canal"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "sowing_months": {
+        "kharif": {
+          "range": [5, 7],
+          "label": "June - August",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        },
+        "rabi": {
+          "range": [9, 10],
+          "label": "October - November",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        }
+      },
+      "duration_days": {
+        "min": 105,
+        "max": 120,
+        "display": "105-120 d",
+        "harvest": "105-120 days",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water_need": "Low",
+      "risk": "Low",
+      "cautions": {
+        "en": "Keep seedbed weed-free during the first 30 days and watch for blast in humid weather.",
+        "kn": "ಮೊದಲ 30 ದಿನ ಕಳೆ ನಿಯಂತ್ರಿಸಿ ಮತ್ತು ತೇವಾಂಶ ಹೆಚ್ಚಿದ್ದಾಗ ಬೆಂಕಿ ರೋಗ ಗಮನಿಸಿ.",
+        "hi": "पहले 30 दिनों तक खरपतवार नियंत्रण रखें और नमी में झुलसा रोग की जांच करें।",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      }
+    },
+    {
+      "id": "groundnut",
+      "name": "Groundnut",
+      "names": {
+        "en": "Groundnut",
+        "kn": "ಕಡಲೆಕಾಯಿ",
+        "hi": "मूंगफली"
+      },
+      "tone": "crop-groundnut",
+      "verification": "TODO-VERIFY",
+      "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
+      "soil": {
+        "best": ["sandy", "red"],
+        "ok": ["black", "alluvial"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "season": {
+        "best": ["kharif", "rabi"],
+        "ok": ["zaid"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "rain": {
+        "best": ["medium", "low"],
+        "ok": [],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water": {
+        "best": ["drip", "borewell", "rainfed"],
+        "ok": ["tank", "canal"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "sowing_months": {
+        "kharif": {
+          "range": [5, 6],
+          "label": "June - July",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        },
+        "rabi": {
+          "range": [9, 11],
+          "label": "October - December",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        },
+        "zaid": {
+          "range": [1, 2],
+          "label": "February - March",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        }
+      },
+      "duration_days": {
+        "min": 110,
+        "max": 130,
+        "display": "110-130 d",
+        "harvest": "110-130 days",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water_need": "Low",
+      "risk": "Medium",
+      "cautions": {
+        "en": "Loose topsoil helps pegging; avoid excess moisture near harvest to prevent aflatoxin.",
+        "kn": "ಕಾಯಿ ಕಟ್ಟುವ ಸಮಯದಲ್ಲಿ ಮಣ್ಣು ಸಡಿಲವಾಗಿರಲಿ; ಕೊಯ್ಲಿನ ವೇಳೆ ಹೆಚ್ಚು ತೇವಾಂಶ ತಪ್ಪಿಸಿ.",
+        "hi": "फलियां बनते समय मिट्टी भुरभुरी रखें; कटाई के पास अधिक नमी से बचें।",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      }
+    },
+    {
+      "id": "sugarcane",
+      "name": "Sugarcane",
+      "names": {
+        "en": "Sugarcane",
+        "kn": "ಕಬ್ಬು",
+        "hi": "गन्ना"
+      },
+      "tone": "crop-sugarcane",
+      "verification": "TODO-VERIFY",
+      "source": "TODO-VERIFY: conservative placeholder pending ICAR/UAS crop guide verification",
+      "soil": {
+        "best": ["alluvial", "black"],
+        "ok": ["clay", "red"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "season": {
+        "best": ["kharif", "rabi"],
+        "ok": [],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "rain": {
+        "best": ["high"],
+        "ok": ["medium"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water": {
+        "best": ["canal", "drip", "borewell"],
+        "ok": ["tank"],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "sowing_months": {
+        "kharif": {
+          "range": [5, 6],
+          "label": "June - July",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        },
+        "rabi": {
+          "range": [9, 11],
+          "label": "October - December",
+          "verification": "TODO-VERIFY",
+          "source": "TODO-VERIFY: conservative placeholder"
+        }
+      },
+      "duration_days": {
+        "min": 300,
+        "max": 365,
+        "display": "300-365 d",
+        "harvest": "300-365 days",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      },
+      "water_need": "High",
+      "risk": "Medium",
+      "cautions": {
+        "en": "Requires year-round assured irrigation; avoid rainfed-only planting.",
+        "kn": "ವರ್ಷಪೂರ್ತಿ ನೀರಾವರಿ ಅಗತ್ಯವಿದೆ; ಮಳೆಯಾಶ್ರಿತ ಬೆಳೆಯಾಗಿ ಬೆಳೆಯಬೇಡಿ.",
+        "hi": "साल भर सिंचाई की आवश्यकता होती है; केवल वर्षा आधारित बुवाई न करें।",
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: conservative placeholder"
+      }
+    }
+  ]
+}

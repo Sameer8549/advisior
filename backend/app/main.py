@@ -1,0 +1,99 @@
+"""FastAPI application entrypoint for Advisior (Crop Advisor)."""
+
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.config import Settings, get_settings
+from app.middleware import SecurityAndLoggingMiddleware, SlidingWindowRateLimiter
+from app.routers import crops, health
+from app.services.db import check_db_ready
+from app.services.ml_model import load_ml_model
+from app.services.rules import load_rule_assets
+
+
+def _configure_logging() -> None:
+    root = logging.getLogger("advisior")
+    if not root.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(message)s"))
+        root.addHandler(handler)
+    root.setLevel(logging.INFO)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Application factory enabling clean configuration overrides in tests."""
+    _configure_logging()
+    cfg = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app_instance: FastAPI):
+        app_instance.state.settings = cfg
+        app_instance.state.rule_assets = load_rule_assets()
+        app_instance.state.model_status = load_ml_model()
+        check_db_ready(cfg.DB_PATH)
+        yield
+
+    app = FastAPI(
+        title="Advisior (Crop Advisor) API",
+        version="0.1.0",
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_url="/openapi.json",
+        lifespan=lifespan,
+    )
+
+    app.state.settings = cfg
+    app.state.rule_assets = load_rule_assets()
+    app.state.model_status = load_ml_model()
+
+    limiter = SlidingWindowRateLimiter(
+        max_requests=cfg.RATE_LIMIT_MAX_REQUESTS,
+        window_seconds=cfg.RATE_LIMIT_WINDOW_SECONDS,
+    )
+    app.add_middleware(
+        SecurityAndLoggingMiddleware,
+        max_body_bytes=cfg.MAX_REQUEST_BODY_BYTES,
+        trusted_proxy_count=cfg.TRUSTED_PROXY_COUNT,
+        limiter=limiter,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cfg.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Request-ID"],
+    )
+
+    @app.exception_handler(RequestValidationError)
+    async def readable_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        errors = []
+        for err in exc.errors():
+            loc = ".".join(str(part) for part in err.get("loc", []) if part != "body")
+            errors.append(
+                {
+                    "field": loc or "request",
+                    "message": err.get("msg", "Invalid value"),
+                }
+            )
+        summary = "; ".join(f"{item['field']}: {item['message']}" for item in errors)
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": f"Invalid input: {summary}",
+                "errors": errors,
+            },
+        )
+
+    app.include_router(health.router)
+    app.include_router(crops.router)
+    return app
+
+
+app = create_app()

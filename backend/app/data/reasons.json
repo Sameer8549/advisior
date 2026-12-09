@@ -1,0 +1,75 @@
+{
+  "fit_labels": {
+    "5": "Very good fit",
+    "4": "Good fit",
+    "3": "Moderate fit",
+    "2": "Weak fit",
+    "1": "Poor fit"
+  },
+  "rain_descriptions": {
+    "low": "<400 mm",
+    "medium": "400-800 mm",
+    "high": ">800 mm"
+  },
+  "labels": {
+    "soil": {
+      "black": "black soil",
+      "red": "red soil",
+      "alluvial": "alluvial soil",
+      "sandy": "sandy soil",
+      "laterite": "laterite soil",
+      "clay": "clay soil"
+    },
+    "season": {
+      "kharif": "Kharif",
+      "rabi": "Rabi",
+      "zaid": "Zaid"
+    },
+    "rain": {
+      "low": "low rainfall",
+      "medium": "medium rainfall",
+      "high": "high rainfall"
+    },
+    "water": {
+      "rainfed": "rainfed",
+      "borewell": "borewell irrigation",
+      "canal": "canal irrigation",
+      "tank": "tank irrigation",
+      "drip": "drip irrigation"
+    }
+  },
+  "summary": "{crop} is a {fit_lower} for your {soil_label} in {season_label} with {rain_label} and {water_label}.",
+  "why_factors": {
+    "soil": {
+      "best": "{soil_cap} is well suited for {crop} root growth and moisture retention.",
+      "ok": "{soil_cap} is workable for {crop} when field drainage and tilth are managed."
+    },
+    "season": {
+      "best": "{season_label} sowing matches {crop}'s primary growing window.",
+      "ok": "{season_label} sowing is viable for {crop} with local variety selection."
+    },
+    "rain": {
+      "best": "Your {rain_label} ({rain_desc}) aligns well with {crop}'s seasonal water pattern.",
+      "ok": "{crop} can tolerate {rain_label} ({rain_desc}) if moisture stress is watched."
+    },
+    "water": {
+      "best": "{water_cap} supports {crop} reliably through key growth stages.",
+      "ok": "{water_cap} is usable for {crop}, though timely irrigation helps during dry spells."
+    },
+    "ml_positive": "Soil card nutrients (N/P/K/pH) align positively with {crop} (+{delta:.1f} rule points).",
+    "ml_negative": "Soil card nutrients (N/P/K/pH) are less typical for {crop} ({delta:.1f} rule points)."
+  },
+  "excluded": {
+    "season_mismatch": "{crop} is suited to {best_seasons} season, not {season_label}.",
+    "soil_mismatch": "{crop} does not match {soil_label} conditions well.",
+    "rain_mismatch": "{crop} is poorly suited to {rain_label} ({rain_desc}).",
+    "water_mismatch": "{crop} requires more reliable irrigation than {water_label}.",
+    "lower_rank": "{crop} ranked outside your top 3 matches for these field conditions."
+  },
+  "improve": {
+    "water_upgrade": "With {water_label}, {extra} more {crop_word} fit ({best_crop}).",
+    "season_switch": "In {season_label} season, {extra} more {crop_word} fit ({best_crop}).",
+    "soil_card_tip": "Add soil card N, P, K, and pH readings to refine covered crops.",
+    "drainage_tip": "Check local sowing windows and drainage before planting."
+  }
+}
