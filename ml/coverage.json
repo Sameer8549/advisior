@@ -1,0 +1,36 @@
+{
+  "dataset": "ml/data/Crop_recommendation.csv",
+  "label_map": {
+    "pigeonpeas": "tur"
+  },
+  "app_crops": [
+    "cotton",
+    "groundnut",
+    "jowar",
+    "maize",
+    "ragi",
+    "rice",
+    "sugarcane",
+    "tur"
+  ],
+  "covered_crops": [
+    "cotton",
+    "maize",
+    "rice",
+    "tur"
+  ],
+  "uncovered_crops": [
+    "groundnut",
+    "jowar",
+    "ragi",
+    "sugarcane"
+  ],
+  "total_dataset_rows": 2200,
+  "filtered_rows": 400,
+  "class_counts": {
+    "cotton": 100,
+    "maize": 100,
+    "rice": 100,
+    "tur": 100
+  }
+}

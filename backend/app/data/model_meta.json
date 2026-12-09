@@ -1,0 +1,200 @@
+{
+  "model_type": "RandomForestClassifier",
+  "n_estimators": 80,
+  "sklearn_version": "1.9.1",
+  "numpy_version": "2.4.6",
+  "pandas_version": "3.1.2",
+  "joblib_version": "1.6.0",
+  "feature_names": [
+    "N",
+    "P",
+    "K",
+    "ph"
+  ],
+  "classes": [
+    "cotton",
+    "maize",
+    "rice",
+    "tur"
+  ],
+  "covered_crops": [
+    "cotton",
+    "maize",
+    "rice",
+    "tur"
+  ],
+  "uncovered_crops": [
+    "groundnut",
+    "jowar",
+    "ragi",
+    "sugarcane"
+  ],
+  "feature_importances": {
+    "N": 0.5048,
+    "P": 0.128,
+    "K": 0.3171,
+    "ph": 0.0501
+  },
+  "metrics": {
+    "random_forest": {
+      "cv_mean_accuracy": 0.9938,
+      "cv_std_accuracy": 0.0077,
+      "test_accuracy": 1.0,
+      "per_class": {
+        "cotton": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "maize": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "rice": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "tur": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          20,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          20,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          20,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          20
+        ]
+      ]
+    },
+    "decision_tree": {
+      "cv_mean_accuracy": 0.9969,
+      "cv_std_accuracy": 0.0063,
+      "test_accuracy": 1.0,
+      "per_class": {
+        "cotton": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "maize": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "rice": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "tur": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          20,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          20,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          20,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          20
+        ]
+      ]
+    },
+    "logistic_regression": {
+      "cv_mean_accuracy": 0.9906,
+      "cv_std_accuracy": 0.0125,
+      "test_accuracy": 0.9875,
+      "per_class": {
+        "cotton": {
+          "precision": 1.0,
+          "recall": 0.95,
+          "f1": 0.9744
+        },
+        "maize": {
+          "precision": 0.9524,
+          "recall": 1.0,
+          "f1": 0.9756
+        },
+        "rice": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "tur": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          19,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          20,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          20,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          20
+        ]
+      ]
+    }
+  },
+  "warning": "WARNING: Crop_recommendation.csv is a clean, synthetic-like benchmark dataset. High offline test accuracy does NOT prove real-world Indian field accuracy; deterministic agronomy rules remain primary and ML is capped at [-10, +10]."
+}
