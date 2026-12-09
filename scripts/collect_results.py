@@ -1,0 +1,462 @@
+"""Collect verification results across backend, frontend, E2E, and Lighthouse.
+
+Writes docs/TEST_RESULTS.md and prints READY only when every required check is PASS.
+Allowed statuses: PASS, FAIL, PARTIAL, BLOCKED.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+BACKEND_DIR = REPO_ROOT / "backend"
+FRONTEND_DIR = REPO_ROOT / "frontend"
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+DOCS_DIR = REPO_ROOT / "docs"
+RESULTS_PATH = DOCS_DIR / "TEST_RESULTS.md"
+
+VALID_STATUSES = {"PASS", "FAIL", "PARTIAL", "BLOCKED"}
+
+
+@dataclass
+class CheckResult:
+    name: str
+    status: str
+    duration_s: float
+    summary: str
+    output: str = ""
+
+    def __post_init__(self) -> None:
+        if self.status not in VALID_STATUSES:
+            raise ValueError(f"Invalid status {self.status!r} for {self.name}")
+
+
+def venv_exe(name: str) -> str | None:
+    """Resolve an executable inside backend/.venv first, then PATH."""
+    candidates = [
+        BACKEND_DIR / ".venv" / "Scripts" / f"{name}.exe",
+        BACKEND_DIR / ".venv" / "Scripts" / name,
+        BACKEND_DIR / ".venv" / "bin" / name,
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return shutil.which(name)
+
+
+def run_cmd(
+    cmd: list[str],
+    cwd: Path = REPO_ROOT,
+    timeout_s: int = 300,
+    env: dict[str, str] | None = None,
+) -> tuple[int, str, float]:
+    """Run a command and return (returncode, combined_output, duration_s)."""
+    start = time.monotonic()
+    merged_env = os.environ.copy()
+    if env:
+        merged_env.update(env)
+    proc = subprocess.run(
+        cmd,
+        cwd=str(cwd),
+        env=merged_env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout_s,
+    )
+    elapsed = time.monotonic() - start
+    combined = (proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")
+    return proc.returncode, combined.strip(), elapsed
+
+
+def find_free_port(preferred: int) -> int:
+    """Return preferred port if free, otherwise an ephemeral free port."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind(("127.0.0.1", preferred))
+            return preferred
+        except OSError:
+            pass
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def wait_for_http(url: str, timeout_s: float = 30.0) -> bool:
+    """Poll an HTTP endpoint until it responds or timeout expires."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url, timeout=2) as resp:
+                if resp.status < 500:
+                    return True
+        except (urllib.error.URLError, TimeoutError, OSError):
+            time.sleep(0.4)
+    return False
+
+
+def stop_process(proc: subprocess.Popen[str] | None) -> None:
+    """Terminate a spawned subprocess cleanly."""
+    if proc is None or proc.poll() is not None:
+        return
+    proc.terminate()
+    try:
+        proc.wait(timeout=8)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=5)
+
+
+def check_ruff(subcommand: list[str], label: str) -> CheckResult:
+    ruff_bin = venv_exe("ruff")
+    if not ruff_bin:
+        return CheckResult(
+            label, "BLOCKED", 0.0, "ruff executable not found in backend/.venv or PATH"
+        )
+    py_files = list(BACKEND_DIR.rglob("*.py")) + list(SCRIPTS_DIR.rglob("*.py"))
+    py_files = [p for p in py_files if ".venv" not in p.parts]
+    if not py_files:
+        return CheckResult(label, "BLOCKED", 0.0, "No Python files to lint")
+    targets = [str(p) for p in py_files]
+    rc, out, dur = run_cmd([ruff_bin, *subcommand, *targets])
+    status = "PASS" if rc == 0 else "FAIL"
+    first_line = out.splitlines()[0] if out else ("Clean" if rc == 0 else f"Exit {rc}")
+    return CheckResult(label, status, dur, first_line, out)
+
+
+def check_pip_audit() -> CheckResult:
+    pip_audit_bin = venv_exe("pip-audit")
+    req_file = BACKEND_DIR / "requirements.txt"
+    if not pip_audit_bin:
+        return CheckResult(
+            "pip-audit", "BLOCKED", 0.0, "pip-audit not found in backend/.venv"
+        )
+    if not req_file.is_file():
+        return CheckResult(
+            "pip-audit", "BLOCKED", 0.0, "backend/requirements.txt missing"
+        )
+    rc, out, dur = run_cmd([pip_audit_bin, "-r", str(req_file)])
+    status = "PASS" if rc == 0 else "FAIL"
+    summary = (
+        "No known vulnerabilities found"
+        if rc == 0
+        else (out.splitlines()[-1] if out else f"Exit {rc}")
+    )
+    return CheckResult("pip-audit", status, dur, summary, out)
+
+
+def parse_pytest_summary(output: str) -> str:
+    for line in reversed(output.splitlines()):
+        if any(
+            tok in line
+            for tok in ("passed", "failed", "skipped", "error", "no tests ran")
+        ):
+            return line.strip().strip("=")
+    return "No summary line"
+
+
+def check_pytest(marker: str, label: str, *, is_live: bool) -> CheckResult:
+    py_bin = venv_exe("python") or sys.executable
+    tests_dir = BACKEND_DIR / "tests"
+    test_files = list(tests_dir.rglob("test_*.py")) if tests_dir.is_dir() else []
+    if not test_files:
+        return CheckResult(
+            label, "BLOCKED", 0.0, "No backend test_*.py files present yet"
+        )
+    rc, out, dur = run_cmd([py_bin, "-m", "pytest", str(tests_dir), "-m", marker, "-q"])
+    summary = parse_pytest_summary(out)
+    if rc == 5:
+        return CheckResult(
+            label, "BLOCKED", dur, f"No tests collected for marker {marker!r}", out
+        )
+    if rc != 0:
+        return CheckResult(label, "FAIL", dur, summary, out)
+    if is_live and re.search(r"\b\d+\s+skipped\b", out):
+        return CheckResult(
+            label, "PARTIAL", dur, f"Skipped live tests detected: {summary}", out
+        )
+    return CheckResult(label, "PASS", dur, summary, out)
+
+
+def read_frontend_pkg() -> dict:
+    pkg_path = FRONTEND_DIR / "package.json"
+    if not pkg_path.is_file():
+        return {}
+    return json.loads(pkg_path.read_text(encoding="utf-8"))
+
+
+def check_pnpm_audit(pnpm_bin: str | None) -> CheckResult:
+    if not pnpm_bin:
+        return CheckResult(
+            "pnpm audit", "BLOCKED", 0.0, "pnpm not found via shutil.which"
+        )
+    if not (FRONTEND_DIR / "pnpm-lock.yaml").is_file():
+        return CheckResult(
+            "pnpm audit", "BLOCKED", 0.0, "frontend/pnpm-lock.yaml missing"
+        )
+    rc, out, dur = run_cmd([pnpm_bin, "audit"], cwd=FRONTEND_DIR)
+    status = "PASS" if rc == 0 else "FAIL"
+    summary = out.splitlines()[-1] if out else f"Exit {rc}"
+    return CheckResult("pnpm audit", status, dur, summary, out)
+
+
+def check_tsc(pnpm_bin: str | None) -> CheckResult:
+    if not pnpm_bin:
+        return CheckResult(
+            "frontend tsc", "BLOCKED", 0.0, "pnpm not found via shutil.which"
+        )
+    if not (FRONTEND_DIR / "tsconfig.json").is_file():
+        return CheckResult(
+            "frontend tsc", "BLOCKED", 0.0, "frontend/tsconfig.json missing"
+        )
+    rc, out, dur = run_cmd([pnpm_bin, "exec", "tsc", "--noEmit"], cwd=FRONTEND_DIR)
+    status = "PASS" if rc == 0 else "FAIL"
+    summary = (
+        "Typecheck passed (0 errors)"
+        if rc == 0
+        else (out.splitlines()[0] if out else f"Exit {rc}")
+    )
+    return CheckResult("frontend tsc", status, dur, summary, out)
+
+
+def check_vitest(pnpm_bin: str | None, pkg: dict) -> CheckResult:
+    if not pnpm_bin:
+        return CheckResult(
+            "frontend vitest", "BLOCKED", 0.0, "pnpm not found via shutil.which"
+        )
+    deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
+    if "vitest" not in deps:
+        return CheckResult(
+            "frontend vitest", "BLOCKED", 0.0, "Vitest not installed/configured yet"
+        )
+    rc, out, dur = run_cmd([pnpm_bin, "exec", "vitest", "run"], cwd=FRONTEND_DIR)
+    status = "PASS" if rc == 0 else "FAIL"
+    summary = out.splitlines()[-1] if out else f"Exit {rc}"
+    return CheckResult("frontend vitest", status, dur, summary, out)
+
+
+def check_frontend_build(pnpm_bin: str | None) -> CheckResult:
+    if not pnpm_bin:
+        return CheckResult(
+            "frontend build", "BLOCKED", 0.0, "pnpm not found via shutil.which"
+        )
+    rc, out, dur = run_cmd([pnpm_bin, "build"], cwd=FRONTEND_DIR)
+    status = "PASS" if rc == 0 else "FAIL"
+    summary = (
+        "vite build succeeded"
+        if rc == 0
+        else (out.splitlines()[-1] if out else f"Exit {rc}")
+    )
+    return CheckResult("frontend build", status, dur, summary, out)
+
+
+def start_servers(
+    pnpm_bin: str | None,
+) -> tuple[subprocess.Popen[str] | None, subprocess.Popen[str] | None, str | None]:
+    """Start backend (if present) and vite preview (if dist exists)."""
+    backend_proc: subprocess.Popen[str] | None = None
+    preview_proc: subprocess.Popen[str] | None = None
+    preview_url: str | None = None
+
+    backend_main = BACKEND_DIR / "app" / "main.py"
+    py_bin = venv_exe("python") or sys.executable
+    if backend_main.is_file():
+        backend_port = find_free_port(8000)
+        backend_proc = subprocess.Popen(
+            [
+                py_bin,
+                "-m",
+                "uvicorn",
+                "app.main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(backend_port),
+            ],
+            cwd=str(BACKEND_DIR),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        wait_for_http(f"http://127.0.0.1:{backend_port}/health", timeout_s=20.0)
+
+    if pnpm_bin and (FRONTEND_DIR / "dist" / "index.html").is_file():
+        preview_port = find_free_port(4173)
+        preview_url = f"http://127.0.0.1:{preview_port}"
+        preview_proc = subprocess.Popen(
+            [
+                pnpm_bin,
+                "preview",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(preview_port),
+                "--strictPort",
+            ],
+            cwd=str(FRONTEND_DIR),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        if not wait_for_http(preview_url, timeout_s=25.0):
+            stop_process(preview_proc)
+            preview_proc = None
+            preview_url = None
+
+    return backend_proc, preview_proc, preview_url
+
+
+def check_playwright(
+    pnpm_bin: str | None, preview_url: str | None
+) -> list[CheckResult]:
+    has_pw_config = any(
+        (FRONTEND_DIR / name).is_file()
+        for name in ("playwright.config.ts", "playwright.config.js")
+    )
+    if not has_pw_config:
+        return [
+            CheckResult(
+                "playwright",
+                "BLOCKED",
+                0.0,
+                "Playwright config/tests not configured yet",
+            )
+        ]
+    if not pnpm_bin or not preview_url:
+        return [
+            CheckResult(
+                "playwright", "BLOCKED", 0.0, "Frontend preview server unavailable"
+            )
+        ]
+
+    results: list[CheckResult] = []
+    for browser in ("chromium", "firefox", "webkit"):
+        rc, out, dur = run_cmd(
+            [pnpm_bin, "exec", "playwright", "test", f"--project={browser}"],
+            cwd=FRONTEND_DIR,
+            env={"PLAYWRIGHT_BASE_URL": preview_url},
+        )
+        status = "PASS" if rc == 0 else "FAIL"
+        summary = out.splitlines()[-1] if out else f"Exit {rc}"
+        results.append(
+            CheckResult(f"playwright ({browser})", status, dur, summary, out)
+        )
+    return results
+
+
+def check_lighthouse(npx_bin: str | None, preview_url: str | None) -> CheckResult:
+    if not preview_url:
+        return CheckResult(
+            "lighthouse", "BLOCKED", 0.0, "Frontend preview server unavailable"
+        )
+    if not npx_bin:
+        return CheckResult(
+            "lighthouse", "BLOCKED", 0.0, "npx not found via shutil.which"
+        )
+    lh_bin = shutil.which("lighthouse")
+    if (
+        not lh_bin
+        and not (FRONTEND_DIR / "node_modules" / ".bin" / "lighthouse.cmd").is_file()
+    ):
+        return CheckResult(
+            "lighthouse", "BLOCKED", 0.0, "lighthouse CLI not installed yet"
+        )
+    out_json = REPO_ROOT / ".lighthouse.report.json"
+    try:
+        cmd = [
+            lh_bin or npx_bin,
+            *([] if lh_bin else ["--no-install", "lighthouse"]),
+            preview_url,
+            "--output=json",
+            f"--output-path={out_json}",
+            "--chrome-flags=--headless --no-sandbox",
+            "--quiet",
+        ]
+        rc, out, dur = run_cmd(cmd, cwd=REPO_ROOT, timeout_s=180)
+        if rc != 0 or not out_json.is_file():
+            return CheckResult(
+                "lighthouse",
+                "FAIL",
+                dur,
+                out.splitlines()[-1] if out else f"Exit {rc}",
+                out,
+            )
+        data = json.loads(out_json.read_text(encoding="utf-8"))
+        cats = data.get("categories", {})
+        scores = {k: round((v.get("score") or 0) * 100) for k, v in cats.items()}
+        summary = ", ".join(f"{k}={v}" for k, v in scores.items()) or "Report generated"
+        return CheckResult("lighthouse", "PASS", dur, summary)
+    finally:
+        if out_json.is_file():
+            out_json.unlink()
+
+
+def write_report(results: list[CheckResult], ready: bool) -> None:
+    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    now_iso = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    overall = "READY" if ready else "NOT READY"
+    lines = [
+        "# Verification Results",
+        "",
+        f"- **Generated at**: `{now_iso}`",
+        f"- **Overall**: **{overall}**",
+        f"- **Python**: `{sys.version.split()[0]}`",
+        "",
+        "| Check | Status | Duration (s) | Details |",
+        "| --- | --- | ---: | --- |",
+    ]
+    for r in results:
+        safe_summary = r.summary.replace("|", "\\|").replace("\n", " ").strip()
+        lines.append(f"| {r.name} | {r.status} | {r.duration_s:.2f} | {safe_summary} |")
+    lines.append("")
+    RESULTS_PATH.write_text("\n".join(lines), encoding="utf-8")
+
+
+def main() -> int:
+    pnpm_bin = shutil.which("pnpm")
+    npx_bin = shutil.which("npx")
+    pkg = read_frontend_pkg()
+
+    results: list[CheckResult] = [
+        check_ruff(["check"], "ruff check"),
+        check_ruff(["format", "--check"], "ruff format"),
+        check_pip_audit(),
+        check_pytest("not live", "backend pytest (unit)", is_live=False),
+        check_pytest("live", "backend pytest (live)", is_live=True),
+        check_pnpm_audit(pnpm_bin),
+        check_tsc(pnpm_bin),
+        check_vitest(pnpm_bin, pkg),
+        check_frontend_build(pnpm_bin),
+    ]
+
+    backend_proc: subprocess.Popen[str] | None = None
+    preview_proc: subprocess.Popen[str] | None = None
+    try:
+        backend_proc, preview_proc, preview_url = start_servers(pnpm_bin)
+        results.extend(check_playwright(pnpm_bin, preview_url))
+        results.append(check_lighthouse(npx_bin, preview_url))
+    finally:
+        stop_process(preview_proc)
+        stop_process(backend_proc)
+
+    ready = all(r.status == "PASS" for r in results)
+    write_report(results, ready)
+    print("READY" if ready else "NOT READY")
+    return 0 if ready else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
