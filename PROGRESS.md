@@ -5,8 +5,8 @@ Status values follow `AGENTS.md`: `PASS`, `FAIL`, `PARTIAL`, `BLOCKED` (or `PEND
 | Phase | Name | Status | Notes |
 | --- | --- | --- | --- |
 | 0 | Bootstrap & Repo Setup | PASS | Repo initialized at `C:\dev\advisior` on `main`; `AGENTS.md`, workflows, `.gitignore`, `backend/.env.example`, frontend extracted and `pnpm build` verified, Windows scripts and docs created. |
-| 1 | Backend Core, Config, Provenance & Health | PENDING | FastAPI skeleton, env validation, SQLite cache with provenance timestamps, rate-limiting & proxy headers. |
-| 2 | Deterministic Crop Advisor & ML Pipeline | PENDING | `Crop_recommendation.csv` + `crops_user.csv` rules engine, why/why-not/what-if explanations, `TODO-VERIFY` agronomy audit. |
+| 1 | Backend Core, Config, Provenance & Health | PASS | Python 3.11 FastAPI app under `/v1`, Pydantic v2 enums/schemas, CORS (`FRONTEND_ORIGIN`), `TRUSTED_PROXY_COUNT` rate limiter, body size cap, readable 422s, JSON logs without PII, `/health` & `/ready`. |
+| 2 | Deterministic Crop Advisor & ML Pipeline | PASS | `crops.json` (8 crops, `TODO-VERIFY` + `source`), `reasons.json`, deterministic rule scoring + season exclusion + `improve[]`, `ml/train.py` + `coverage.json` + `model.joblib` (sklearn version check), 20 golden cases + unit/API tests. |
 | 3 | Weather & Sowing Windows (Open-Meteo) | PENDING | Live forecast + soil moisture integration, sowing-day calculator, explicit unavailable state. |
 | 4 | Mandi Prices & MSP (data.gov.in Agmarknet) | PENDING | Live mandi rates + verified MSP tables, no price prediction. |
 | 5 | Voice-First 22 Languages (Sarvam / Gnani / Groq) | PENDING | STT/TTS/Translate failover chain, zero audio/transcript persistence. |
@@ -15,11 +15,12 @@ Status values follow `AGENTS.md`: `PASS`, `FAIL`, `PARTIAL`, `BLOCKED` (or `PEND
 | 8 | Planner, Reminders & Offline PWA | PENDING | Crop calendar, Web Push (VAPID), service worker offline shell & cache-age banners. |
 | 9 | Full End-to-End Verification & Polish | PENDING | `scripts/collect_results.py` returning `READY` (all checks `PASS`), multi-browser Playwright + Lighthouse + browser walkthrough. |
 
-## Phase 0 Checklist
-- [x] `AGENTS.md` with permanent rules
-- [x] `.agents/workflows/verify-all.md` and `.agents/workflows/live-check.md`
-- [x] Directory scaffold (`frontend/`, `backend/`, `ml/`, `scripts/`, `docs/`), `.gitignore`, `README.md`, `backend/.env.example`
-- [x] Frontend zip extracted to `/frontend` with `.figma/` and `pnpm-lock.yaml` preserved
-- [x] `pnpm install --frozen-lockfile` and `pnpm build` passed
-- [x] `scripts/setup_windows.ps1`, `scripts/verify_windows.ps1`, `scripts/collect_results.py`
-- [x] `PROGRESS.md`, `docs/FEATURES.md`, `docs/PROVIDERS.md`
+## Phase 1 & 2 Checklist
+- [x] Python 3.11 `backend/.venv` with pinned FastAPI, Pydantic v2, scikit-learn, numpy, pandas, joblib, pytest, ruff
+- [x] Enums (`soil`, `season`, `rain`, `water`) and `backend/app/data/crops.json` + `reasons.json`
+- [x] Deterministic rule score `100*(0.35*soil + 0.30*season + 0.20*rain + 0.15*water)`, season hard exclusion, fit 1-5, `excluded[]`, `improve[]`, `no_strong_match`
+- [x] `POST /v1/recommend` returning exact `CropResult` shape, `GET /v1/crops`, `GET /health`, `GET /ready`
+- [x] `ml/train.py` (`# %%` cells), `ml/coverage.json`, `model.joblib` (`compress=3`), `model_meta.json` (`sklearn_version` check)
+- [x] `soil_card {n, p, k, ph}` bounded `[-10, +10]` ML adjustment for covered crops only
+- [x] Security middleware (CORS, `X-Forwarded-For` + `TRUSTED_PROXY_COUNT` rate limit, body size limit, readable 422s, JSON logs)
+- [x] `backend/tests/golden.json` (20 cases) + `test_rules.py`, `test_ml.py`, `test_api.py` passing
