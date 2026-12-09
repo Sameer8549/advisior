@@ -204,3 +204,166 @@ class VoiceUnderstandResponse(BaseModel):
     provider: str
     fallback_used: bool = False
     latency_ms: float = 0.0
+
+
+class HourlyWeatherPoint(BaseModel):
+    time: str
+    precipitation_mm: float | None = None
+    temperature_c: float | None = None
+    wind_speed_kmh: float | None = None
+    soil_moisture_0_1cm: float | None = None
+    soil_moisture_1_3cm: float | None = None
+    et0_mm: float | None = None
+
+
+class DailyWeatherSummary(BaseModel):
+    date: str
+    temp_max_c: float | None = None
+    temp_min_c: float | None = None
+    precipitation_sum_mm: float | None = None
+    precipitation_prob_pct: float | None = None
+    wind_speed_max_kmh: float | None = None
+    et0_sum_mm: float | None = None
+    soil_moisture_mean: float | None = None
+
+
+class WeatherResponse(BaseModel):
+    status: Literal["ok", "unavailable"]
+    latitude: float
+    longitude: float
+    timezone: str = "auto"
+    daily: list[DailyWeatherSummary] = Field(default_factory=list)
+    hourly: list[HourlyWeatherPoint] = Field(default_factory=list)
+    fetched_at: str
+    cached: bool = False
+    cache_age_seconds: float = 0.0
+    source: str = "Open-Meteo"
+    attribution: str = "Weather data by Open-Meteo.com (https://open-meteo.com)"
+    detail: str = ""
+
+
+class OutlookResponse(BaseModel):
+    status: Literal["ok", "unavailable"]
+    latitude: float
+    longitude: float
+    season: Season
+    rain_level: RainLevel | None = None
+    mean_precipitation_mm: float | None = None
+    years_sampled: int = 0
+    year_range: str = ""
+    thresholds_mm: dict[str, float] = Field(default_factory=dict)
+    fetched_at: str
+    cached: bool = False
+    cache_age_seconds: float = 0.0
+    source: str = "Open-Meteo Historical Archive (ERA5)"
+    attribution: str = "Historical climate archive by Open-Meteo.com (https://open-meteo.com)"
+    detail: str = ""
+
+
+DayAdviceStatus = Literal["good", "wait", "avoid"]
+FarmActivity = Literal["sowing", "irrigation", "spraying", "harvest"]
+
+
+class ActivityAdvice(BaseModel):
+    action: FarmActivity
+    status: DayAdviceStatus
+    reason_key: str
+    reason: str
+
+
+class DayAlert(BaseModel):
+    code: Literal["heavy_rain", "heat", "strong_wind"]
+    severity: Literal["warning", "watch"]
+    reason_key: str
+    message: str
+
+
+class AdvisorDay(BaseModel):
+    date: str
+    precipitation_sum_mm: float | None = None
+    temp_max_c: float | None = None
+    wind_speed_max_kmh: float | None = None
+    soil_moisture_mean: float | None = None
+    et0_sum_mm: float | None = None
+    activities: list[ActivityAdvice] = Field(default_factory=list)
+    alerts: list[DayAlert] = Field(default_factory=list)
+
+
+class AdvisorDaysResponse(BaseModel):
+    status: Literal["ok", "unavailable"]
+    latitude: float
+    longitude: float
+    crop: str | None = None
+    locale: LangCode = "en"
+    days: list[AdvisorDay] = Field(default_factory=list)
+    thresholds_verification: str = "TODO-VERIFY"
+    thresholds_source: str = ""
+    fetched_at: str
+    cached: bool = False
+    cache_age_seconds: float = 0.0
+    source: str = "Open-Meteo Forecast + Advisior Deterministic Day Rules"
+    detail: str = ""
+
+
+class MspVariant(BaseModel):
+    variety: str
+    msp: float
+
+
+class MspInfo(BaseModel):
+    crop_id: str
+    commodity_label: str
+    season: str
+    year: str
+    unit: str = "INR/quintal"
+    msp: float
+    variants: list[MspVariant] = Field(default_factory=list)
+    price_type: Literal["MSP", "FRP"] = "MSP"
+    source_url: str
+    verification: str = "TODO-VERIFY"
+
+
+class MandiPriceRecord(BaseModel):
+    state: str
+    district: str
+    market: str
+    commodity: str
+    variety: str = ""
+    grade: str = ""
+    arrival_date: str
+    min_price: float | None = None
+    max_price: float | None = None
+    modal_price: float | None = None
+    unit: str = "INR/quintal"
+    distance_km: float | None = None
+    price_label: str = "Latest price"
+
+
+class MandiPricesResponse(BaseModel):
+    status: Literal["ok", "empty", "unavailable"]
+    state: str
+    district: str = ""
+    query_commodity: str = ""
+    mapped_commodities: list[str] = Field(default_factory=list)
+    records: list[MandiPriceRecord] = Field(default_factory=list)
+    msp: MspInfo | None = None
+    historical_supported: bool = False
+    trend_note: str = ""
+    fetched_at: str
+    cached: bool = False
+    cache_age_seconds: float = 0.0
+    source: str = "data.gov.in Agmarknet (resource 9ef84268-d588-465a-a308-a864a43d0070)"
+    detail: str = ""
+
+
+class MandiMarketsResponse(BaseModel):
+    status: Literal["ok", "empty", "unavailable"]
+    state: str
+    district: str = ""
+    markets: list[str] = Field(default_factory=list)
+    count: int = 0
+    fetched_at: str
+    cached: bool = False
+    cache_age_seconds: float = 0.0
+    source: str = "data.gov.in Agmarknet (resource 9ef84268-d588-465a-a308-a864a43d0070)"
+    detail: str = ""

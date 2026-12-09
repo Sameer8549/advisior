@@ -20,8 +20,15 @@ class OpenMeteoForecastData(BaseModel):
     hourly: dict[str, list[Any]] = Field(default_factory=dict)
 
 
+class OpenMeteoArchiveData(BaseModel):
+    latitude: float
+    longitude: float
+    timezone: str
+    daily: dict[str, list[Any]] = Field(default_factory=dict)
+
+
 class OpenMeteoClient(BaseProviderClient):
-    """Async client for Open-Meteo Forecast API."""
+    """Async client for Open-Meteo Forecast and Historical Archive APIs."""
 
     provider_name = "open_meteo"
 
@@ -32,6 +39,7 @@ class OpenMeteoClient(BaseProviderClient):
         transport: httpx.AsyncBaseTransport | None = None,
         budget_limit: int | None = None,
     ) -> None:
+        self._archive_base_url = settings.OPENMETEO_ARCHIVE_BASE_URL.rstrip("/")
         super().__init__(
             base_url=settings.OPENMETEO_BASE_URL,
             api_key="",
@@ -54,7 +62,7 @@ class OpenMeteoClient(BaseProviderClient):
         *,
         forecast_days: int = 7,
     ) -> ProviderResult[OpenMeteoForecastData]:
-        """Fetch daily weather and hourly soil moisture (idempotent GET)."""
+        """Fetch 7-day forecast with hourly precipitation, temp, wind, soil moisture, ET0."""
         payload, latency_ms = await self.request_json(
             "GET",
             "/forecast",
@@ -64,9 +72,15 @@ class OpenMeteoClient(BaseProviderClient):
                 "latitude": latitude,
                 "longitude": longitude,
                 "daily": (
-                    "temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max"
+                    "temperature_2m_max,temperature_2m_min,precipitation_sum,"
+                    "precipitation_probability_max,wind_speed_10m_max,"
+                    "et0_fao_evapotranspiration_sum"
                 ),
-                "hourly": "soil_moisture_0_to_1cm,soil_moisture_1_to_3cm",
+                "hourly": (
+                    "precipitation,temperature_2m,wind_speed_10m,"
+                    "soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,"
+                    "et0_fao_evapotranspiration"
+                ),
                 "timezone": "auto",
                 "forecast_days": forecast_days,
             },
@@ -85,6 +99,46 @@ class OpenMeteoClient(BaseProviderClient):
                 timezone=str(payload.get("timezone", "auto")),
                 daily=payload.get("daily") or {},
                 hourly=payload.get("hourly") or {},
+            ),
+            latency_ms=latency_ms,
+        )
+
+    async def archive_daily(
+        self,
+        latitude: float,
+        longitude: float,
+        *,
+        start_date: str,
+        end_date: str,
+    ) -> ProviderResult[OpenMeteoArchiveData]:
+        """Fetch historical archive daily precipitation and ET0 sums (idempotent GET)."""
+        payload, latency_ms = await self.request_json(
+            "GET",
+            f"{self._archive_base_url}/archive",
+            idempotent=True,
+            require_auth=False,
+            params={
+                "latitude": latitude,
+                "longitude": longitude,
+                "start_date": start_date,
+                "end_date": end_date,
+                "daily": "precipitation_sum,et0_fao_evapotranspiration_sum",
+                "timezone": "auto",
+            },
+        )
+        if "daily" not in payload or "latitude" not in payload:
+            raise ProviderError(
+                provider=self.provider_name,
+                code="invalid_response",
+                message="Open-Meteo archive response missing 'daily' or 'latitude'.",
+            )
+        return ProviderResult(
+            provider=self.provider_name,
+            data=OpenMeteoArchiveData(
+                latitude=float(payload["latitude"]),
+                longitude=float(payload["longitude"]),
+                timezone=str(payload.get("timezone", "auto")),
+                daily=payload.get("daily") or {},
             ),
             latency_ms=latency_ms,
         )

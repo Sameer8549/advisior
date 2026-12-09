@@ -69,7 +69,29 @@ class Settings(BaseSettings):
     GROQ_MODEL_GUARD: str = "openai/gpt-oss-safeguard-20b"
 
     OPENMETEO_BASE_URL: str = "https://api.open-meteo.com/v1"
+    OPENMETEO_ARCHIVE_BASE_URL: str = "https://archive-api.open-meteo.com/v1"
     AGMARKNET_BASE_URL: str = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
+
+    # Weather, outlook & mandi cache TTLs
+    WEATHER_CACHE_TTL_SECONDS: int = Field(default=900, ge=60)
+    OUTLOOK_CACHE_TTL_SECONDS: int = Field(default=86400, ge=60)
+    MANDI_CACHE_TTL_SECONDS: int = Field(default=900, ge=60)
+    OUTLOOK_ARCHIVE_YEARS: int = Field(default=7, ge=1, le=20)
+    OUTLOOK_RAIN_LOW_MAX_MM: float = 400.0
+    OUTLOOK_RAIN_HIGH_MIN_MM: float = 800.0
+
+    # Deterministic day-advisor thresholds (TODO-VERIFY against ICAR/IMD agro-met advisories)
+    DAY_HEAVY_RAIN_24H_MM: float = 35.0
+    DAY_SOW_RAIN_MAX_24H_MM: float = 25.0
+    DAY_SPRAY_RAIN_WAIT_MM: float = 2.0
+    DAY_HARVEST_RAIN_AVOID_MM: float = 10.0
+    DAY_HARVEST_RAIN_WAIT_MM: float = 2.0
+    DAY_SPRAY_WIND_WAIT_KMH: float = 15.0
+    DAY_STRONG_WIND_ALERT_KMH: float = 30.0
+    DAY_HEAT_ALERT_C: float = 38.0
+    DAY_DRY_SOIL_MOISTURE: float = 0.12
+    DAY_WET_SOIL_MOISTURE: float = 0.40
+    DAY_IRRIGATION_ET0_MM: float = 4.5
 
     # Provider runtime & live-test budgets
     PROVIDER_TIMEOUT_SECONDS: float = Field(default=15.0, ge=1.0, le=120.0)
@@ -77,8 +99,8 @@ class Settings(BaseSettings):
     LIVE_TEST_BUDGET_SARVAM: int = Field(default=20, ge=0)
     LIVE_TEST_BUDGET_GNANI: int = Field(default=5, ge=0)
     LIVE_TEST_BUDGET_GROQ: int = Field(default=15, ge=0)
-    LIVE_TEST_BUDGET_DATA_GOV_IN: int = Field(default=5, ge=0)
-    LIVE_TEST_BUDGET_OPEN_METEO: int = Field(default=5, ge=0)
+    LIVE_TEST_BUDGET_DATA_GOV_IN: int = Field(default=15, ge=0)
+    LIVE_TEST_BUDGET_OPEN_METEO: int = Field(default=25, ge=0)
 
     @property
     def resolved_db_path(self) -> Path:
