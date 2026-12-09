@@ -59,7 +59,11 @@ async def test_live_five_language_tts_to_stt_and_understand() -> None:
     try:
         for lang, phrase, expected in SAMPLES:
             bcp47 = LANG_TO_BCP47[lang]
-            tts_res = await registry.sarvam.tts(phrase, language_code=bcp47)
+            tts_res = await registry.sarvam.tts(
+                phrase,
+                language_code=bcp47,
+                timeout_s=max(30.0, settings.PROVIDER_TIMEOUT_SECONDS),
+            )
             await asyncio.sleep(0.2)
             stt_res = await registry.sarvam.stt(
                 tts_res.data.audio_bytes,

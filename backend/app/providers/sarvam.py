@@ -148,6 +148,7 @@ class SarvamClient(BaseProviderClient):
         language_code: str = "hi-IN",
         speaker: str | None = None,
         model: str | None = None,
+        timeout_s: float | None = None,
     ) -> ProviderResult[SarvamTtsData]:
         """Synthesize speech via POST /text-to-speech (Bulbul)."""
         body = {
@@ -162,6 +163,7 @@ class SarvamClient(BaseProviderClient):
             idempotent=False,
             headers=self._headers(),
             json_body=body,
+            timeout_s=timeout_s,
         )
         audios = payload.get("audios")
         if not isinstance(audios, list) or not audios or not isinstance(audios[0], str):
