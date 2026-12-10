@@ -1,0 +1,95 @@
+{
+  "verification": "TODO-VERIFY",
+  "last_verified": "2026-12-10",
+  "source_note": "TODO-VERIFY: Short excerpts from official Government of India portals pending human review.",
+  "kisan_call_centre": {
+    "name": "Kisan Call Centre (KCC)",
+    "toll_free_number": "1800-180-1551",
+    "short_code": "1551",
+    "hours": "6:00 AM to 10:00 PM (all 7 days)",
+    "languages_count": 22,
+    "source_url": "https://mkisan.gov.in",
+    "additional_source_url": "https://icar.org.in",
+    "last_verified": "2026-12-10",
+    "verification": "TODO-VERIFY"
+  },
+  "schemes": [
+    {
+      "id": "pm_kisan",
+      "name": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+      "what_it_is": "Central Sector income-support scheme providing Rs 6,000 per year to eligible landholding farmer families in three equal Rs 2,000 installments every 4 months directly via DBT into Aadhaar-seeded bank accounts.",
+      "eligibility": "All cultivable landholding farmer families matching state land records, subject to exclusions (institutional landholders, constitutional post holders, serving/retired govt officers, income tax payers, registered doctors/engineers/lawyers/CAs, and pensioners with >= Rs 10,000/month except MTS).",
+      "how_to_apply": "Register or check Beneficiary Status on the PM-KISAN Farmers Corner portal (pmkisan.gov.in), via Common Service Centres (CSCs), or through state revenue/agriculture nodal officers. Mandatory eKYC is required via OTP, mobile app face-auth, or CSC biometric.",
+      "documents": [
+        "Aadhaar Card (mandatory for eKYC)",
+        "Aadhaar-seeded Bank Account Passbook",
+        "Land ownership records (Khasra / Khatauni / RTC)",
+        "Active mobile number"
+      ],
+      "official_url": "https://pmkisan.gov.in",
+      "last_verified": "2026-12-10",
+      "verification": "TODO-VERIFY"
+    },
+    {
+      "id": "pmfby",
+      "name": "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+      "what_it_is": "Government-sponsored crop insurance scheme covering yield losses from non-preventable natural risks (drought, dry spells, floods, inundation, pests/diseases, landslides, localized hailstorm, post-harvest losses). Farmer premium is capped at 2% for Kharif, 1.5% for Rabi, and 5% for annual commercial/horticultural crops.",
+      "eligibility": "All farmers including sharecroppers and tenant farmers growing notified crops in a notified area. Loanee farmers with seasonal agricultural loans for notified crops and voluntary non-loanee farmers are eligible.",
+      "how_to_apply": "Apply online through the National Crop Insurance Portal (pmfby.gov.in Farmer Corner), via Common Service Centres (CSCs), or through participating commercial/cooperative/RRB bank branches before the seasonal state cut-off date.",
+      "documents": [
+        "Identity proof (Aadhaar Card mandatory for verification)",
+        "Land record (ROR / Khata / RTC) or valid tenant/sharecropper lease agreement",
+        "Bank passbook / IFSC details seeded with Aadhaar",
+        "Sowing certificate or self-declaration"
+      ],
+      "official_url": "https://pmfby.gov.in",
+      "last_verified": "2026-12-10",
+      "verification": "TODO-VERIFY"
+    },
+    {
+      "id": "kcc",
+      "name": "Kisan Credit Card (KCC) & Modified Interest Subvention Scheme",
+      "what_it_is": "Short-term formal agricultural credit scheme meeting crop cultivation, post-harvest, and allied expenses. Under MISS, crop loans up to Rs 3 lakh carry 7% p.a. interest with a 3% Prompt Repayment Incentive reducing effective interest to 4% p.a. for timely payers.",
+      "eligibility": "Individual/joint landowning cultivators, tenant farmers, oral lessees, sharecroppers, and Self-Help Groups (SHGs) or Joint Liability Groups (JLGs) of farmers.",
+      "how_to_apply": "Submit a KCC application at any Public Sector Bank, Regional Rural Bank (RRB), Cooperative Bank, or designated digital banking/PM-KISAN KCC portal with KYC and land/crop details.",
+      "documents": [
+        "Identity & address proof (Aadhaar, PAN, Voter ID)",
+        "Passport-size photographs",
+        "Land holding documents (RTC / Pahani) or cultivation/tenancy certificate",
+        "Filled bank KCC application form"
+      ],
+      "official_url": "https://rbi.org.in",
+      "last_verified": "2026-12-10",
+      "verification": "TODO-VERIFY"
+    },
+    {
+      "id": "shc",
+      "name": "Soil Health Card (SHC) Scheme",
+      "what_it_is": "National soil testing programme evaluating farm soil nutrient status (N, P, K, pH, EC, OC, and micronutrients) every cycle so farmers can maintain soil fertility and receive crop-wise soil amendment insights from agricultural authorities.",
+      "eligibility": "All farmers across India are eligible to receive Soil Health Cards for their agricultural land holdings.",
+      "how_to_apply": "State agriculture department staff collect soil samples in seasonal grids or farmers can submit samples at Soil Testing Laboratories / Krishi Vigyan Kendras (KVKs) and download cards on the SHC portal (soilhealth.dac.gov.in).",
+      "documents": [
+        "Farmer name & Aadhaar / mobile number for portal download",
+        "Survey / Khasra / land parcel number and GPS coordinates"
+      ],
+      "official_url": "https://soilhealth.dac.gov.in",
+      "last_verified": "2026-12-10",
+      "verification": "TODO-VERIFY"
+    },
+    {
+      "id": "enam",
+      "name": "National Agriculture Market (e-NAM)",
+      "what_it_is": "Pan-India electronic trading portal networking participating APMC mandis across states for transparent online auctions, quality assaying, real-time price discovery, and direct bank settlements.",
+      "eligibility": "Farmers, Farmer Producer Organizations (FPOs), commission agents, traders, and bulk buyers trading agricultural commodities in e-NAM integrated mandis.",
+      "how_to_apply": "Register online on enam.gov.in or at any e-NAM enabled APMC mandi helpdesk by submitting KYC and bank account details for direct electronic settlement.",
+      "documents": [
+        "Aadhaar Card / PAN / Voter ID",
+        "Passbook or canceled cheque for DBT bank settlement",
+        "Mobile number & APMC mandi registration (for traders/FPOs)"
+      ],
+      "official_url": "https://enam.gov.in",
+      "last_verified": "2026-12-10",
+      "verification": "TODO-VERIFY"
+    }
+  ]
+}

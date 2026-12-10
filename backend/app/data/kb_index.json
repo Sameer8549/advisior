@@ -1,0 +1,174 @@
+{
+  "chunk_count": 24,
+  "retriever": "bm25",
+  "chunks": [
+    {
+      "id": "helpline:kcc",
+      "title": "Kisan Call Centre Helpline",
+      "text": "Kisan Call Centre (KCC): Toll-free number 1800-180-1551 (short code 1551), available 6:00 AM to 10:00 PM (all 7 days) across 22 languages. Escalates complex queries to SAU and ICAR experts and local agriculture offices.",
+      "source": "schemes.json (TODO-VERIFY)",
+      "url": "https://mkisan.gov.in"
+    },
+    {
+      "id": "scheme:pm_kisan",
+      "title": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)",
+      "text": "Pradhan Mantri Kisan Samman Nidhi (PM-KISAN) (pm-kisan): Central Sector income-support scheme providing Rs 6,000 per year to eligible landholding farmer families in three equal Rs 2,000 installments every 4 months directly via DBT into Aadhaar-seeded bank accounts. Eligibility: All cultivable landholding farmer families matching state land records, subject to exclusions (institutional landholders, constitutional post holders, serving/retired govt officers, income tax payers, registered doctors/engineers/lawyers/CAs, and pensioners with >= Rs 10,000/month except MTS). How to apply: Register or check Beneficiary Status on the PM-KISAN Farmers Corner portal (pmkisan.gov.in), via Common Service Centres (CSCs), or through state revenue/agriculture nodal officers. Mandatory eKYC is required via OTP, mobile app face-auth, or CSC biometric. Documents needed: Aadhaar Card (mandatory for eKYC), Aadhaar-seeded Bank Account Passbook, Land ownership records (Khasra / Khatauni / RTC), Active mobile number. Last verified: 2026-12-10 (TODO-VERIFY).",
+      "source": "schemes.json (TODO-VERIFY)",
+      "url": "https://pmkisan.gov.in"
+    },
+    {
+      "id": "scheme:pmfby",
+      "title": "Pradhan Mantri Fasal Bima Yojana (PMFBY)",
+      "text": "Pradhan Mantri Fasal Bima Yojana (PMFBY) (pmfby): Government-sponsored crop insurance scheme covering yield losses from non-preventable natural risks (drought, dry spells, floods, inundation, pests/diseases, landslides, localized hailstorm, post-harvest losses). Farmer premium is capped at 2% for Kharif, 1.5% for Rabi, and 5% for annual commercial/horticultural crops. Eligibility: All farmers including sharecroppers and tenant farmers growing notified crops in a notified area. Loanee farmers with seasonal agricultural loans for notified crops and voluntary non-loanee farmers are eligible. How to apply: Apply online through the National Crop Insurance Portal (pmfby.gov.in Farmer Corner), via Common Service Centres (CSCs), or through participating commercial/cooperative/RRB bank branches before the seasonal state cut-off date. Documents needed: Identity proof (Aadhaar Card mandatory for verification), Land record (ROR / Khata / RTC) or valid tenant/sharecropper lease agreement, Bank passbook / IFSC details seeded with Aadhaar, Sowing certificate or self-declaration. Last verified: 2026-12-10 (TODO-VERIFY).",
+      "source": "schemes.json (TODO-VERIFY)",
+      "url": "https://pmfby.gov.in"
+    },
+    {
+      "id": "scheme:kcc",
+      "title": "Kisan Credit Card (KCC) & Modified Interest Subvention Scheme",
+      "text": "Kisan Credit Card (KCC) & Modified Interest Subvention Scheme (kcc): Short-term formal agricultural credit scheme meeting crop cultivation, post-harvest, and allied expenses. Under MISS, crop loans up to Rs 3 lakh carry 7% p.a. interest with a 3% Prompt Repayment Incentive reducing effective interest to 4% p.a. for timely payers. Eligibility: Individual/joint landowning cultivators, tenant farmers, oral lessees, sharecroppers, and Self-Help Groups (SHGs) or Joint Liability Groups (JLGs) of farmers. How to apply: Submit a KCC application at any Public Sector Bank, Regional Rural Bank (RRB), Cooperative Bank, or designated digital banking/PM-KISAN KCC portal with KYC and land/crop details. Documents needed: Identity & address proof (Aadhaar, PAN, Voter ID), Passport-size photographs, Land holding documents (RTC / Pahani) or cultivation/tenancy certificate, Filled bank KCC application form. Last verified: 2026-12-10 (TODO-VERIFY).",
+      "source": "schemes.json (TODO-VERIFY)",
+      "url": "https://rbi.org.in"
+    },
+    {
+      "id": "scheme:shc",
+      "title": "Soil Health Card (SHC) Scheme",
+      "text": "Soil Health Card (SHC) Scheme (shc): National soil testing programme evaluating farm soil nutrient status (N, P, K, pH, EC, OC, and micronutrients) every cycle so farmers can maintain soil fertility and receive crop-wise soil amendment insights from agricultural authorities. Eligibility: All farmers across India are eligible to receive Soil Health Cards for their agricultural land holdings. How to apply: State agriculture department staff collect soil samples in seasonal grids or farmers can submit samples at Soil Testing Laboratories / Krishi Vigyan Kendras (KVKs) and download cards on the SHC portal (soilhealth.dac.gov.in). Documents needed: Farmer name & Aadhaar / mobile number for portal download, Survey / Khasra / land parcel number and GPS coordinates. Last verified: 2026-12-10 (TODO-VERIFY).",
+      "source": "schemes.json (TODO-VERIFY)",
+      "url": "https://soilhealth.dac.gov.in"
+    },
+    {
+      "id": "scheme:enam",
+      "title": "National Agriculture Market (e-NAM)",
+      "text": "National Agriculture Market (e-NAM) (enam): Pan-India electronic trading portal networking participating APMC mandis across states for transparent online auctions, quality assaying, real-time price discovery, and direct bank settlements. Eligibility: Farmers, Farmer Producer Organizations (FPOs), commission agents, traders, and bulk buyers trading agricultural commodities in e-NAM integrated mandis. How to apply: Register online on enam.gov.in or at any e-NAM enabled APMC mandi helpdesk by submitting KYC and bank account details for direct electronic settlement. Documents needed: Aadhaar Card / PAN / Voter ID, Passbook or canceled cheque for DBT bank settlement, Mobile number & APMC mandi registration (for traders/FPOs). Last verified: 2026-12-10 (TODO-VERIFY).",
+      "source": "schemes.json (TODO-VERIFY)",
+      "url": "https://enam.gov.in"
+    },
+    {
+      "id": "crop:tur",
+      "title": "Tur (Pigeon pea) Agronomy Profile",
+      "text": "Tur (tur) agronomic profile: Best soils are black, red; workable soils alluvial, clay. Primary season: kharif. Best rainfall: medium; best water sources: rainfed, drip, borewell. Sowing windows: kharif: June - July. Harvest duration: 150-180 days. Water need: Low, risk: Low. Caution: Avoid standing water. Drain low patches after heavy rain. (TODO-VERIFY).",
+      "source": "crops.json (TODO-VERIFY)",
+      "url": "app://crops.json"
+    },
+    {
+      "id": "crop:jowar",
+      "title": "Jowar (Sorghum) Agronomy Profile",
+      "text": "Jowar (jowar) agronomic profile: Best soils are black, red; workable soils alluvial, clay. Primary season: kharif, rabi. Best rainfall: low, medium; best water sources: rainfed, borewell, tank. Sowing windows: kharif: June - July; rabi: September - November. Harvest duration: 100-120 days. Water need: Low, risk: Medium. Caution: Monitor early seedlings for shoot fly damage during the first three weeks. (TODO-VERIFY).",
+      "source": "crops.json (TODO-VERIFY)",
+      "url": "app://crops.json"
+    },
+    {
+      "id": "crop:cotton",
+      "title": "Cotton (Cotton) Agronomy Profile",
+      "text": "Cotton (cotton) agronomic profile: Best soils are black; workable soils red, alluvial. Primary season: kharif. Best rainfall: medium; best water sources: borewell, drip, canal. Sowing windows: kharif: May - July. Harvest duration: 160-190 days. Water need: Medium, risk: Higher. Caution: Rainfed cotton has higher risk if monsoon ends early; scout for pink bollworm. (TODO-VERIFY).",
+      "source": "crops.json (TODO-VERIFY)",
+      "url": "app://crops.json"
+    },
+    {
+      "id": "crop:rice",
+      "title": "Rice (Paddy / Rice) Agronomy Profile",
+      "text": "Rice (rice) agronomic profile: Best soils are alluvial, clay; workable soils black, laterite. Primary season: kharif. Best rainfall: high; best water sources: canal, borewell. Sowing windows: kharif: June - August; rabi: November - December. Harvest duration: 120-150 days. Water need: High, risk: Medium. Caution: Ensure reliable bunding and water supply during flowering and grain filling. (TODO-VERIFY).",
+      "source": "crops.json (TODO-VERIFY)",
+      "url": "app://crops.json"
+    },
+    {
+      "id": "crop:maize",
+      "title": "Maize (Maize) Agronomy Profile",
+      "text": "Maize (maize) agronomic profile: Best soils are alluvial, red; workable soils black, laterite, sandy. Primary season: kharif, rabi. Best rainfall: medium; best water sources: borewell, drip, canal. Sowing windows: kharif: June - July; rabi: October - December; zaid: February - April. Harvest duration: 95-115 days. Water need: Medium, risk: Low. Caution: Avoid waterlogging at seedling stage; watch for fall armyworm in young whorls. (TODO-VERIFY).",
+      "source": "crops.json (TODO-VERIFY)",
+      "url": "app://crops.json"
+    },
+    {
+      "id": "crop:ragi",
+      "title": "Ragi (Finger millet) Agronomy Profile",
+      "text": "Ragi (ragi) agronomic profile: Best soils are red, laterite; workable soils black, sandy. Primary season: kharif. Best rainfall: low, medium; best water sources: rainfed, borewell, tank. Sowing windows: kharif: June - August; rabi: October - November. Harvest duration: 105-120 days. Water need: Low, risk: Low. Caution: Keep seedbed weed-free during the first 30 days and watch for blast in humid weather. (TODO-VERIFY).",
+      "source": "crops.json (TODO-VERIFY)",
+      "url": "app://crops.json"
+    },
+    {
+      "id": "crop:groundnut",
+      "title": "Groundnut (Groundnut) Agronomy Profile",
+      "text": "Groundnut (groundnut) agronomic profile: Best soils are sandy, red; workable soils black, alluvial. Primary season: kharif, rabi. Best rainfall: medium, low; best water sources: drip, borewell, rainfed. Sowing windows: kharif: June - July; rabi: October - December; zaid: February - March. Harvest duration: 110-130 days. Water need: Low, risk: Medium. Caution: Loose topsoil helps pegging; avoid excess moisture near harvest to prevent aflatoxin. (TODO-VERIFY).",
+      "source": "crops.json (TODO-VERIFY)",
+      "url": "app://crops.json"
+    },
+    {
+      "id": "crop:sugarcane",
+      "title": "Sugarcane (Sugarcane) Agronomy Profile",
+      "text": "Sugarcane (sugarcane) agronomic profile: Best soils are alluvial, black; workable soils clay, red. Primary season: kharif, rabi. Best rainfall: high; best water sources: canal, drip, borewell. Sowing windows: kharif: June - July; rabi: October - December. Harvest duration: 300-365 days. Water need: High, risk: Medium. Caution: Requires year-round assured irrigation; avoid rainfed-only planting. (TODO-VERIFY).",
+      "source": "crops.json (TODO-VERIFY)",
+      "url": "app://crops.json"
+    },
+    {
+      "id": "msp:rice",
+      "title": "Paddy / Rice MSP (2026-27)",
+      "text": "Paddy / Rice (rice) official MSP for Kharif 2026-27 is Rs 2441 per quintal (Common: Rs 2441/q; Grade 'A': Rs 2461/q). Note: Prices and MSP never affect crop ranking (TODO-VERIFY).",
+      "source": "msp.json (TODO-VERIFY)",
+      "url": "https://pib.gov.in"
+    },
+    {
+      "id": "msp:jowar",
+      "title": "Jowar (Sorghum) MSP (2026-27)",
+      "text": "Jowar (Sorghum) (jowar) official MSP for Kharif 2026-27 is Rs 4023 per quintal (Hybrid: Rs 4023/q; Maldandi: Rs 4073/q). Note: Prices and MSP never affect crop ranking (TODO-VERIFY).",
+      "source": "msp.json (TODO-VERIFY)",
+      "url": "https://pib.gov.in"
+    },
+    {
+      "id": "msp:ragi",
+      "title": "Ragi (Finger Millet) MSP (2026-27)",
+      "text": "Ragi (Finger Millet) (ragi) official MSP for Kharif 2026-27 is Rs 5205 per quintal (Standard: Rs 5205/q). Note: Prices and MSP never affect crop ranking (TODO-VERIFY).",
+      "source": "msp.json (TODO-VERIFY)",
+      "url": "https://pib.gov.in"
+    },
+    {
+      "id": "msp:maize",
+      "title": "Maize MSP (2026-27)",
+      "text": "Maize (maize) official MSP for Kharif 2026-27 is Rs 2410 per quintal (FAQ: Rs 2410/q). Note: Prices and MSP never affect crop ranking (TODO-VERIFY).",
+      "source": "msp.json (TODO-VERIFY)",
+      "url": "https://pib.gov.in"
+    },
+    {
+      "id": "msp:tur",
+      "title": "Tur (Arhar / Pigeon Pea) MSP (2026-27)",
+      "text": "Tur (Arhar / Pigeon Pea) (tur) official MSP for Kharif 2026-27 is Rs 8450 per quintal (Whole: Rs 8450/q). Note: Prices and MSP never affect crop ranking (TODO-VERIFY).",
+      "source": "msp.json (TODO-VERIFY)",
+      "url": "https://pib.gov.in"
+    },
+    {
+      "id": "msp:cotton",
+      "title": "Cotton (Kapas) MSP (2026-27)",
+      "text": "Cotton (Kapas) (cotton) official MSP for Kharif 2026-27 is Rs 8267 per quintal (Medium Staple: Rs 8267/q; Long Staple: Rs 8667/q). Note: Prices and MSP never affect crop ranking (TODO-VERIFY).",
+      "source": "msp.json (TODO-VERIFY)",
+      "url": "https://pib.gov.in"
+    },
+    {
+      "id": "msp:groundnut",
+      "title": "Groundnut MSP (2026-27)",
+      "text": "Groundnut (groundnut) official MSP for Kharif 2026-27 is Rs 7517 per quintal (With shell: Rs 7517/q). Note: Prices and MSP never affect crop ranking (TODO-VERIFY).",
+      "source": "msp.json (TODO-VERIFY)",
+      "url": "https://pib.gov.in"
+    },
+    {
+      "id": "msp:sugarcane",
+      "title": "Sugarcane (FRP @ 10.25% recovery) MSP (2026-27)",
+      "text": "Sugarcane (FRP @ 10.25% recovery) (sugarcane) official FRP for Sugar Season 2026-27 is Rs 365 per quintal (10.25% basic recovery FRP: Rs 365/q; Floor below 9.5% recovery: Rs 338/q). Note: Prices and MSP never affect crop ranking (TODO-VERIFY).",
+      "source": "msp.json (TODO-VERIFY)",
+      "url": "https://dfpd.gov.in"
+    },
+    {
+      "id": "rules:scoring",
+      "title": "Crop Suitability Rule Weights & Thresholds",
+      "text": "Crop Advisor ranks crops deterministically using weighted rules: 35% soil match, 30% season match (mismatch excludes crop), 20% rainfall (low: <400 mm, medium: 400-800 mm, high: >800 mm), and 15% water source, plus up to +/-10 rule points from Soil Health Card NPK/pH. Fit ratings: 5: Very good fit, 4: Good fit, 3: Moderate fit, 2: Weak fit, 1: Poor fit.",
+      "source": "reasons.json",
+      "url": "app://reasons.json"
+    },
+    {
+      "id": "rules:day_advice",
+      "title": "Deterministic Farm Day Advisory Rules",
+      "text": "Deterministic farm-day guidance (no LLM): sow_favorable: Soil moisture and rainfall outlook look steady for sowing this week. | heavy_rain_hold: Heavy rain expected; wait for standing water to drain before sowing. | dry_spell_watch: Dry conditions ahead; use life-saving irrigation if crops are newly sown. | sow_good: Field moisture and rainfall outlook support sowing on this day. | sow_wait_wet: Soil is wet or rain ({rain_mm} mm) is forecast: wait to sow. | sow_avoid_heavy_rain: Heavy rain ({rain_mm} mm) expected in {hours} hours: avoid sowing to prevent seed washout. | sow_wait_dry: Topsoil is dry ({moisture} m3/m3) with little rain: wait for rain or pre-sowing irrigation. | irrigate_good: High water demand (ET0 {et0} mm) and low soil moisture: good day to irrigate. | irrigate_wait_rain: Useful rain ({rain_mm} mm) expected: wait before irrigating. | irrigate_avoid_wet: Heavy rain or saturated topsoil ({moisture} m3/m3): avoid extra irrigation. | spray_good: Calm wind ({wind} km/h) and dry window ahead: good day to spray. | spray_wait_rain: Rain expected in {hours} hours: wait to spray. | spray_wait_wind: Wind up to {wind} km/h: wait for calmer hours before spraying. | spray_avoid_heavy: Heavy rain ({rain_mm} mm) or high wind ({wind} km/h): avoid spraying. | harvest_good: Dry weather and manageable wind: good window for harvesting. | harvest_wait_rain: Rain ({rain_mm} mm) expected: wait for dry hours before harvesting. | harvest_avoid_rain: Heavy rain ({rain_mm} mm) forecast: avoid harvesting. | alert_heavy_rain: Heavy rain alert: up to {rain_mm} mm expected in 24 hours. | alert_heat: Heat alert: peak temperature around {temp_c} C. | alert_strong_wind: Strong wind alert: winds up to {wind} km/h.",
+      "source": "day_advice.json (TODO-VERIFY)",
+      "url": "app://day_advice.json"
+    }
+  ]
+}
