@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { I18N_COPY, LANGUAGE_TILES, type Locale, isReviewedLanguage } from "./i18n";
 import {
   MAX_AUDIO_BYTES,
@@ -198,6 +198,31 @@ type MandiPayload = {
   cached: boolean;
   cache_age_seconds: number;
   source: string;
+};
+
+type SoilCardValues = {
+  n: number;
+  p: number;
+  k: number;
+  ph: number;
+};
+
+type SoilCardParsePayload = {
+  status: "ok" | "partial" | "unavailable";
+  fallback: "manual" | null;
+  fallback_reason: string | null;
+  n: number | null;
+  p: number | null;
+  k: number | null;
+  ph: number | null;
+  ec: number | null;
+  organic_carbon: number | null;
+  card_recommendations: string[];
+  recommendations_label: string;
+  confidence: number;
+  uncertain_fields: Array<{ field: string; reason: string; detail: string }>;
+  source: string;
+  fetched_at: string;
 };
 
 let activeAudioEl: HTMLAudioElement | null = null;
@@ -1247,20 +1272,63 @@ function QuestionFlow({
 function ScanFlow({
   locale,
   onBack,
-  onCaptured,
+  onParsed,
   onManual,
 }: {
   locale: Locale;
   onBack: () => void;
-  onCaptured: () => void;
+  onParsed: (payload: SoilCardParsePayload) => void;
   onManual: () => void;
 }) {
   const t = I18N_COPY[locale];
   const [capturing, setCapturing] = useState(false);
-  const capture = () => {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
     setCapturing(true);
-    window.setTimeout(onCaptured, 850);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const resp = await fetch(`${API_BASE}/v1/soil-card/parse?lang=${locale}`, {
+        method: "POST",
+        body: form,
+      });
+      if (resp.ok) {
+        const parsed = (await resp.json()) as SoilCardParsePayload;
+        onParsed(parsed);
+        return;
+      }
+    } catch {
+      // Fall back cleanly to manual review when network/vision fails
+    } finally {
+      setCapturing(false);
+    }
+    onParsed({
+      status: "unavailable",
+      fallback: "manual",
+      fallback_reason: "network_error",
+      n: null,
+      p: null,
+      k: null,
+      ph: null,
+      ec: null,
+      organic_carbon: null,
+      card_recommendations: [],
+      recommendations_label: "from your card",
+      confidence: 0,
+      uncertain_fields: [
+        { field: "n", reason: "missing", detail: "Manual entry required" },
+        { field: "p", reason: "missing", detail: "Manual entry required" },
+        { field: "k", reason: "missing", detail: "Manual entry required" },
+        { field: "ph", reason: "missing", detail: "Manual entry required" },
+      ],
+      source: "Manual fallback",
+      fetched_at: new Date().toISOString(),
+    });
   };
+
   return (
     <section className="scan-screen screen">
       <header className="scan-topbar">
@@ -1278,14 +1346,26 @@ function ScanFlow({
           <i />
           <div className="sample-card">
             <span>{t.scanTitle}</span>
-            <b>pH 7.2</b>
-            <b>N 280 · P 24 · K 180</b>
+            <b>pH · N · P · K</b>
           </div>
         </div>
         <p>{t.scanInstruction}</p>
       </div>
+      <input
+        accept="image/*,.pdf"
+        aria-label={t.takePhoto}
+        capture="environment"
+        hidden
+        onChange={handleFileChange}
+        ref={fileInputRef}
+        type="file"
+      />
       <div className="scan-actions">
-        <PrimaryButton icon="camera" onClick={capture}>
+        <PrimaryButton
+          disabled={capturing}
+          icon="camera"
+          onClick={() => fileInputRef.current?.click()}
+        >
           {capturing ? t.readingCard : t.takePhoto}
         </PrimaryButton>
         <button onClick={onManual} type="button">
@@ -1298,15 +1378,53 @@ function ScanFlow({
 
 function SoilCardReview({
   locale,
+  parsed,
+  initialValues,
   onBack,
   onDone,
 }: {
   locale: Locale;
+  parsed: SoilCardParsePayload | null;
+  initialValues: SoilCardValues | null;
   onBack: () => void;
-  onDone: () => void;
+  onDone: (values: SoilCardValues | null) => void;
 }) {
   const t = I18N_COPY[locale];
-  const [values, setValues] = useState({ pH: "7.2", N: "280", P: "24", K: "180" });
+  const [values, setValues] = useState({
+    pH: parsed?.ph != null ? String(parsed.ph) : initialValues ? String(initialValues.ph) : "",
+    N: parsed?.n != null ? String(parsed.n) : initialValues ? String(initialValues.n) : "",
+    P: parsed?.p != null ? String(parsed.p) : initialValues ? String(initialValues.p) : "",
+    K: parsed?.k != null ? String(parsed.k) : initialValues ? String(initialValues.k) : "",
+  });
+  const uncertainSet = new Set(
+    (parsed?.uncertain_fields || []).map((u) => (u.field === "ph" ? "pH" : u.field.toUpperCase())),
+  );
+
+  const submit = () => {
+    const phNum = Number(values.pH);
+    const nNum = Number(values.N);
+    const pNum = Number(values.P);
+    const kNum = Number(values.K);
+    const valid =
+      values.pH.trim() !== "" &&
+      values.N.trim() !== "" &&
+      values.P.trim() !== "" &&
+      values.K.trim() !== "" &&
+      Number.isFinite(phNum) &&
+      phNum >= 3 &&
+      phNum <= 10 &&
+      Number.isFinite(nNum) &&
+      nNum >= 0 &&
+      nNum <= 2000 &&
+      Number.isFinite(pNum) &&
+      pNum >= 0 &&
+      pNum <= 500 &&
+      Number.isFinite(kNum) &&
+      kNum >= 0 &&
+      kNum <= 2000;
+    onDone(valid ? { n: nNum, p: pNum, k: kNum, ph: phNum } : null);
+  };
+
   return (
     <section className="soil-review-screen screen">
       <header className="scan-topbar">
@@ -1320,25 +1438,45 @@ function SoilCardReview({
         <span className="review-icon">
           <Icon name="check" />
         </span>
-        <h1>{t.foundValuesTitle}</h1>
-        <p>{t.foundValuesHint}</p>
+        <h1>{parsed?.fallback === "manual" ? t.enterManuallyValues : t.foundValuesTitle}</h1>
+        <p>
+          {parsed?.fallback === "manual"
+            ? t.soilCardManualNote
+            : parsed?.uncertain_fields.length
+              ? t.soilCardUncertainHint
+              : t.foundValuesHint}
+        </p>
       </div>
       <div className="nutrient-grid">
         {(Object.keys(values) as Array<keyof typeof values>).map((item) => (
-          <label key={item}>
-            <span>{item === "pH" ? t.soilPh : item}</span>
+          <label className={uncertainSet.has(item) ? "is-uncertain" : ""} key={item}>
+            <span>
+              {item === "pH" ? t.soilPh : item}
+              {uncertainSet.has(item) ? " *" : ""}
+            </span>
             <input
               aria-label={item}
               inputMode="decimal"
               onChange={(event) => setValues({ ...values, [item]: event.target.value })}
+              placeholder="--"
               value={values[item]}
             />
             <small>{item === "pH" ? t.acidity : "kg/ha"}</small>
           </label>
         ))}
       </div>
+      {parsed && parsed.card_recommendations.length > 0 && (
+        <div className="soil-card-printed-advice">
+          <strong>{t.soilCardFromYourCard}</strong>
+          <ul>
+            {parsed.card_recommendations.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="soil-review-action">
-        <PrimaryButton onClick={onDone}>{t.looksRight}</PrimaryButton>
+        <PrimaryButton onClick={submit}>{t.looksRight}</PrimaryButton>
       </div>
     </section>
   );
@@ -1603,7 +1741,7 @@ function WhySheet({
           <button
             onClick={() =>
               window.open(
-                "https://www.google.com/maps/search/?api=1&query=Krishi+Vigyan+Kendra",
+                "https://kvk.icar.gov.in/",
                 "_blank",
                 "noopener,noreferrer",
               )
@@ -1696,13 +1834,33 @@ function ShareSheet({
   const t = I18N_COPY[locale];
   const cropDisplay = crop.local[locale] || crop.name;
   const send = async () => {
-    const message = t.shareMessageTemplate
+    let message = t.shareMessageTemplate
       .replace("{crop}", cropDisplay)
       .replace("{fit}", crop.fit.toLowerCase())
       .replace("{soil}", answers.soil)
       .replace("{season}", answers.season)
       .replace("{rain}", answers.rain)
       .replace("{water}", answers.water);
+    try {
+      const fitNum =
+        crop.score >= 90 ? 5 : crop.score >= 75 ? 4 : crop.score >= 60 ? 3 : crop.score >= 40 ? 2 : 1;
+      const qs = new URLSearchParams({
+        crop_id: crop.name.toLowerCase(),
+        fit: String(fitNum),
+        soil: answers.soil || "black",
+        season: answers.season || "kharif",
+        rain: answers.rain || "medium",
+        water: answers.water || "rainfed",
+        lang: locale,
+      });
+      const r = await fetch(`${API_BASE}/v1/share/text?${qs.toString()}`);
+      if (r.ok) {
+        const body = (await r.json()) as { text?: string };
+        if (body.text) message = body.text;
+      }
+    } catch {
+      // Keep client-side localized template when offline.
+    }
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
     canvas.height = 1080;
@@ -1820,10 +1978,12 @@ function Results({
   locale,
   answers,
   location,
+  soilCard,
 }: {
   locale: Locale;
   answers: Answers;
   location: FieldLocation;
+  soilCard: SoilCardValues | null;
 }) {
   const t = I18N_COPY[locale];
   const [data, setData] = useState<RecommendPayload | null>(null);
@@ -1851,6 +2011,7 @@ function Results({
         season: SEASON_UI_TO_ENUM[answers.season] || "kharif",
         rain: RAIN_UI_TO_ENUM[answers.rain] || "medium",
         water: WATER_UI_TO_ENUM[answers.water] || "rainfed",
+        ...(soilCard ? { soil_card: soilCard } : {}),
         locale,
       }),
     })
@@ -3050,6 +3211,8 @@ export default function App() {
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [daysSheetOpen, setDaysSheetOpen] = useState(false);
   const [mandiSheetOpen, setMandiSheetOpen] = useState(false);
+  const [soilCard, setSoilCard] = useState<SoilCardValues | null>(null);
+  const [soilScanResult, setSoilScanResult] = useState<SoilCardParsePayload | null>(null);
   const t = I18N_COPY[locale];
 
   useEffect(() => {
@@ -3240,20 +3403,34 @@ export default function App() {
         />
       )}
       {screen === "analysing" && <Analysing locale={locale} onDone={() => setScreen("results")} />}
-      {screen === "results" && <Results answers={answers} locale={locale} location={location} />}
+      {screen === "results" && (
+        <Results answers={answers} locale={locale} location={location} soilCard={soilCard} />
+      )}
       {screen === "scan" && (
         <ScanFlow
           locale={locale}
           onBack={() => setScreen("home")}
-          onCaptured={() => setScreen("soil-review")}
-          onManual={() => setScreen("soil-review")}
+          onManual={() => {
+            setSoilScanResult(null);
+            setScreen("soil-review");
+          }}
+          onParsed={(payload) => {
+            setSoilScanResult(payload);
+            setScreen("soil-review");
+          }}
         />
       )}
       {screen === "soil-review" && (
         <SoilCardReview
+          initialValues={soilCard}
           locale={locale}
           onBack={() => setScreen("scan")}
-          onDone={() => setScreen("home")}
+          onDone={(values) => {
+            setSoilCard(values);
+            if (values) showToast(t.saved);
+            setScreen("home");
+          }}
+          parsed={soilScanResult}
         />
       )}
       {screen === "fields" && (
