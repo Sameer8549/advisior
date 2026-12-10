@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from app.config import Settings, get_settings
 from app.middleware import SecurityAndLoggingMiddleware, SlidingWindowRateLimiter
 from app.providers.registry import ProviderRegistry
-from app.routers import crops, health, languages, mandi, voice, weather
+from app.routers import ask, crops, health, languages, mandi, voice, weather
 from app.services.db import check_db_ready
 from app.services.ml_model import load_ml_model
 from app.services.rules import load_rule_assets
@@ -112,6 +112,7 @@ def create_app(
     app.include_router(voice.router)
     app.include_router(weather.router)
     app.include_router(mandi.router)
+    app.include_router(ask.router)
     return app
 
 

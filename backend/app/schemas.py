@@ -356,6 +356,63 @@ class MandiPricesResponse(BaseModel):
     detail: str = ""
 
 
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=1000)
+    lang: LangCode | None = None
+    ui_lang: LangCode = "en"
+    lat: float = Field(default=12.9716, ge=-90.0, le=90.0)
+    lon: float = Field(default=77.5946, ge=-180.0, le=180.0)
+    state: str = "Karnataka"
+    district: str = "Bengaluru"
+    season: Season = Season.KHARIF
+    tts: bool = False
+
+
+class AskSafetyDecision(BaseModel):
+    decision: Literal["in_scope", "refuse", "escalate"]
+    category: Literal[
+        "crops",
+        "weather",
+        "schemes",
+        "mandi",
+        "dosing",
+        "medical",
+        "legal_loan",
+        "price_prediction",
+        "politics",
+        "injection",
+        "out_of_scope",
+    ]
+    reason: str
+
+
+class AskCitation(BaseModel):
+    id: str
+    title: str
+    source: str
+    url: str
+
+
+class AskResult(BaseModel):
+    answer: str
+    language: LangCode
+    detected_language: LangCode
+    safety_decision: Literal["in_scope", "refuse", "escalate"]
+    safety_category: str
+    grounded: bool
+    refused: bool = False
+    escalated: bool = False
+    degraded: bool = False
+    fallback_to_english: bool = False
+    regenerated: bool = False
+    citations: list[AskCitation] = Field(default_factory=list)
+    tools_used: list[str] = Field(default_factory=list)
+    helpline: str = "1800-180-1551"
+    latency_ms: float = 0.0
+    audio_base64: str | None = None
+    audio_content_type: str | None = None
+
+
 class MandiMarketsResponse(BaseModel):
     status: Literal["ok", "empty", "unavailable"]
     state: str

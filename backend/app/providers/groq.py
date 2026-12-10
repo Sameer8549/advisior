@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import time
@@ -35,6 +36,7 @@ class ChatCompletionData(BaseModel):
     content: str
     finish_reason: str | None = None
     usage: dict[str, Any] = Field(default_factory=dict)
+    tool_records: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class TranscriptData(BaseModel):
@@ -370,6 +372,7 @@ class GroqClient(BaseProviderClient):
         *,
         model: str | None = None,
         max_rounds: int = 3,
+        max_tokens: int = 1500,
     ) -> ProviderResult[ChatCompletionData]:
         """Run tool-calling strictly limited to allow-listed read-only tools with Pydantic validation."""
         for name, spec in tools_registry.items():
@@ -394,6 +397,7 @@ class GroqClient(BaseProviderClient):
             for spec in tools_registry.values()
         ]
         history = list(messages)
+        tool_records: list[dict[str, Any]] = []
         total_latency = 0.0
 
         for _ in range(max(1, max_rounds)):
@@ -407,6 +411,8 @@ class GroqClient(BaseProviderClient):
                     "messages": history,
                     "tools": tool_defs,
                     "tool_choice": "auto",
+                    "max_tokens": max_tokens,
+                    "temperature": 0.1,
                 },
             )
             total_latency += latency_ms
@@ -430,6 +436,7 @@ class GroqClient(BaseProviderClient):
                         content=str(content),
                         finish_reason=choice.get("finish_reason"),
                         usage=payload.get("usage") or {},
+                        tool_records=tool_records,
                     ),
                     latency_ms=round(total_latency, 2),
                 )
@@ -465,6 +472,15 @@ class GroqClient(BaseProviderClient):
                     ) from exc
 
                 tool_output = tool_spec.fn(parsed_args)
+                if inspect.isawaitable(tool_output):
+                    tool_output = await tool_output
+                tool_records.append(
+                    {
+                        "tool": fn_name,
+                        "args": parsed_args.model_dump(mode="json"),
+                        "output": tool_output,
+                    }
+                )
                 history.append(
                     {
                         "role": "tool",
