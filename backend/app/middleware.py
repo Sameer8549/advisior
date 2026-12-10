@@ -74,7 +74,12 @@ class SecurityAndLoggingMiddleware(BaseHTTPMiddleware):
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex
         start = time.monotonic()
 
-        max_allowed = 2_200_000 if request.url.path == "/v1/voice/transcribe" else self.max_body_bytes
+        if request.url.path == "/v1/voice/transcribe":
+            max_allowed = 2_200_000
+        elif request.url.path == "/v1/soil-card/parse":
+            max_allowed = 11_000_000
+        else:
+            max_allowed = self.max_body_bytes
         content_length = request.headers.get("content-length")
         if content_length is not None:
             try:

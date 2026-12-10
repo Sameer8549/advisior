@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -29,6 +30,8 @@ class Settings(BaseSettings):
     # Security & network
     FRONTEND_ORIGIN: str = "http://localhost:4173"
     DB_PATH: str = str(DATA_DIR / "advisior.db")
+    STORAGE_BACKEND: Literal["sqlite", "catalyst_datastore"] = "sqlite"
+    PERSISTENT_STORE_VERIFIED: bool = False
     TRUSTED_PROXY_COUNT: int = Field(default=1, ge=0, le=10)
     RATE_LIMIT_MAX_REQUESTS: int = Field(default=60, ge=1)
     RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1)
@@ -49,6 +52,8 @@ class Settings(BaseSettings):
     DATA_GOV_IN_API_KEY: str = ""
     VAPID_PUBLIC_KEY: str = ""
     VAPID_PRIVATE_KEY: str = ""
+    VAPID_SUBJECT: str = "mailto:admin@example.com"
+    PUSH_SCHEDULER_INTERVAL_SECONDS: int = Field(default=3600, ge=60)
 
     # Provider endpoints & defaults
     SARVAM_BASE_URL: str = "https://api.sarvam.ai"
@@ -113,6 +118,15 @@ class Settings(BaseSettings):
     def cors_origins(self) -> list[str]:
         origins = [item.strip() for item in self.FRONTEND_ORIGIN.split(",") if item.strip()]
         return origins or ["http://localhost:4173"]
+
+    @property
+    def push_effectively_enabled(self) -> bool:
+        """Enable Web Push only when VAPID keys AND a verified persistent store exist."""
+        return bool(
+            self.VAPID_PUBLIC_KEY.strip()
+            and self.VAPID_PRIVATE_KEY.strip()
+            and self.PERSISTENT_STORE_VERIFIED
+        )
 
     def secret_values(self) -> list[str]:
         """Return non-empty secret strings for redaction only; never log or return externally."""

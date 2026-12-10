@@ -424,3 +424,168 @@ class MandiMarketsResponse(BaseModel):
     cache_age_seconds: float = 0.0
     source: str = "data.gov.in Agmarknet (resource 9ef84268-d588-465a-a308-a864a43d0070)"
     detail: str = ""
+
+
+class SoilCardUncertainField(BaseModel):
+    field: Literal["n", "p", "k", "ph", "ec", "organic_carbon"]
+    reason: Literal["missing", "out_of_range", "low_confidence"]
+    detail: str
+
+
+class SoilCardParseResponse(BaseModel):
+    status: Literal["ok", "partial", "unavailable"]
+    fallback: Literal["manual"] | None = None
+    fallback_reason: str | None = None
+    language: LangCode = "en"
+    n: float | None = Field(default=None, ge=0.0, le=2000.0)
+    p: float | None = Field(default=None, ge=0.0, le=500.0)
+    k: float | None = Field(default=None, ge=0.0, le=2000.0)
+    ph: float | None = Field(default=None, ge=3.0, le=10.0)
+    ec: float | None = Field(default=None, ge=0.0, le=30.0)
+    organic_carbon: float | None = Field(default=None, ge=0.0, le=10.0)
+    card_recommendations: list[str] = Field(default_factory=list)
+    recommendations_label: str = "from your card"
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    uncertain_fields: list[SoilCardUncertainField] = Field(default_factory=list)
+    source: str = "Sarvam Vision (POST /doc-ai/v1/job/parse)"
+    fetched_at: str
+    in_memory_only: bool = True
+
+
+class SavedFieldCreate(BaseModel):
+    anonymous_id: str = Field(..., min_length=6, max_length=64)
+    field_label: str = Field(default="Saved Field", min_length=1, max_length=64)
+    soil: SoilType
+    season: Season
+    rain: RainLevel
+    water: WaterSource
+    crop_id: str = Field(..., min_length=1, max_length=40)
+    lat: float = Field(default=12.9716, ge=-90.0, le=90.0)
+    lon: float = Field(default=77.5946, ge=-180.0, le=180.0)
+    sowing_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class SavedFieldOut(BaseModel):
+    id: str
+    anonymous_id: str
+    field_label: str
+    soil: SoilType
+    season: Season
+    rain: RainLevel
+    water: WaterSource
+    crop_id: str
+    lat_round: float
+    lon_round: float
+    sowing_date: str | None = None
+    created_at: str
+
+
+class PlannerResponse(BaseModel):
+    crop_id: str
+    crop_name: str
+    season: Season
+    sowing_window_label: str
+    sowing_months: list[int] = Field(default_factory=list)
+    duration_days_min: int
+    duration_days_max: int
+    duration_label: str
+    sowing_date: str
+    expected_harvest_start: str
+    expected_harvest_end: str
+    verification: str = "TODO-VERIFY"
+    rules_source: str = "crops.json"
+    forecast_status: Literal["ok", "unavailable"]
+    forecast_days: list[dict[str, object]] = Field(default_factory=list)
+    alerts: list[dict[str, object]] = Field(default_factory=list)
+    fetched_at: str
+    source: str
+
+
+class PlannerIcsRequest(BaseModel):
+    crop_id: str = Field(..., min_length=1, max_length=40)
+    season: Season = Season.KHARIF
+    sowing_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    lat: float = Field(default=12.9716, ge=-90.0, le=90.0)
+    lon: float = Field(default=77.5946, ge=-180.0, le=180.0)
+    lang: LangCode = "en"
+    field_label: str = Field(default="Crop Advisor Field", min_length=1, max_length=64)
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(..., min_length=8, max_length=512)
+    auth: str = Field(..., min_length=8, max_length=512)
+
+
+class PushSubscribeRequest(BaseModel):
+    anonymous_id: str = Field(..., min_length=6, max_length=64)
+    endpoint: str = Field(..., min_length=12, max_length=1024)
+    keys: PushKeys
+    lat: float = Field(default=12.9716, ge=-90.0, le=90.0)
+    lon: float = Field(default=77.5946, ge=-180.0, le=180.0)
+    crop_id: str = Field(default="ragi", min_length=1, max_length=40)
+    season: Season = Season.KHARIF
+    lang: LangCode = "en"
+
+
+class PushUnsubscribeRequest(BaseModel):
+    endpoint: str = Field(..., min_length=12, max_length=1024)
+
+
+class PushStatusResponse(BaseModel):
+    push_enabled: bool
+    vapid_configured: bool
+    vapid_public_key: str
+    persistent_store_verified: bool
+    storage_backend: str
+    data_loss_risk: bool
+    ios_pwa_note: str
+    disabled_reason: str
+    subscriptions_count: int = 0
+
+
+class FeedbackRequest(BaseModel):
+    anonymous_id: str = Field(..., min_length=6, max_length=64)
+    rating: int = Field(..., ge=1, le=5)
+    helpful: bool
+    crop_id: str | None = Field(default=None, max_length=40)
+    lang: LangCode = "en"
+    category: Literal["recommendation", "voice", "weather", "mandi", "soil_card", "ask", "general"] = (
+        "general"
+    )
+
+
+class FeedbackResponse(BaseModel):
+    ok: bool = True
+    id: str
+    created_at: str
+
+
+class StatsResponse(BaseModel):
+    persistence_backend: str
+    persistent_store_verified: bool
+    data_loss_risk: bool
+    total_feedback: int
+    helpful_count: int
+    average_rating: float | None = None
+    saved_fields_count: int
+    push_subscriptions_count: int
+    feedback_by_lang: dict[str, int] = Field(default_factory=dict)
+    top_crops: list[dict[str, object]] = Field(default_factory=list)
+
+
+class ShareTextResponse(BaseModel):
+    crop_id: str
+    crop_name: str
+    language: LangCode
+    text: str
+    source: str = "crops.json + Localized Rules"
+
+
+class KvkDirectoryResponse(BaseModel):
+    status: Literal["directory_only"] = "directory_only"
+    open_dataset_available: bool = False
+    directory_url: str = "https://kvk.icar.gov.in/"
+    portal_name: str = "ICAR Krishi Vigyan Kendra Knowledge Network Portal"
+    language: LangCode
+    message: str
+    source: str = "https://kvk.icar.gov.in/"
