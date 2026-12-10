@@ -49,12 +49,7 @@
     "How much rain will your field get?",
     "What water can your field use?"
   ],
-  "transcriptSamples": [
-    "Black soil",
-    "Kharif",
-    "Medium rain",
-    "Rainfed only"
-  ],
+  "transcriptSamples": ["Black soil", "Kharif", "Medium rain", "Rainfed only"],
   "questionCounter": "Question {step} of 4",
   "fieldLabels": {
     "soil": "Your soil",
@@ -336,6 +331,22 @@
   "provenanceLine": "Source: {source} · Fetched {time}",
   "cacheAgeNote": "Cached ({age}s ago)",
   "liveNote": "Live",
+  "askAdvisorTitle": "Ask Crop Advisor",
+  "askAdvisorHint": "Grounded answers on crops, schemes, weather & mandi",
+  "askInputPlaceholder": "Ask about PM-KISAN, sowing weather, or mandi MSP…",
+  "askSubmit": "Ask advisor",
+  "askUnavailable": "Advisor is unavailable right now. Please call Kisan Call Centre 1800-180-1551.",
+  "askSourcesLabel": "Verified sources",
+  "plannerTitle": "Season planner & .ics",
+  "plannerHint": "Sowing window, harvest window & calendar export",
+  "plannerDownloadIcs": "Download .ics calendar",
+  "plannerHarvestWindow": "Expected harvest window",
+  "plannerUnavailable": "Season planner is unavailable right now.",
+  "pushTitle": "Reminders & persistence",
+  "pushDisabledStatus": "Push reminders paused until persistent store is verified.",
+  "pushEnabledStatus": "Push reminders enabled",
+  "soilCardOptionalStats": "Optional readings: EC {ec} dS/m · OC {oc}%",
+  "optionalNotePlaceholder": "Optional note about yield or rainfall",
   "options": {
     "soil": [
       { "value": "Black / Regur", "label": "Black / Regur", "detail": "Regur / black cotton" },
@@ -360,7 +371,11 @@
       { "value": "Borewell", "label": "Borewell", "detail": "Groundwater" },
       { "value": "Canal", "label": "Canal", "detail": "Flow irrigation" },
       { "value": "Tank or pond", "label": "Tank or pond", "detail": "Stored water" },
-      { "value": "Drip or sprinkler", "label": "Drip or sprinkler", "detail": "Efficient irrigation" }
+      {
+        "value": "Drip or sprinkler",
+        "label": "Drip or sprinkler",
+        "detail": "Efficient irrigation"
+      }
     ]
   }
 }

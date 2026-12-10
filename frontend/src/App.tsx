@@ -20,6 +20,7 @@ type Screen =
   | "review"
   | "analysing"
   | "results"
+  | "ask"
   | "scan"
   | "soil-review"
   | "fields"
@@ -224,6 +225,100 @@ type SoilCardParsePayload = {
   source: string;
   fetched_at: string;
 };
+
+type PlannerPayload = {
+  crop_id: string;
+  crop_name: string;
+  season: string;
+  sowing_window_label: string;
+  duration_days_min: number;
+  duration_days_max: number;
+  duration_label: string;
+  sowing_date: string;
+  expected_harvest_start: string;
+  expected_harvest_end: string;
+  verification: string;
+  rules_source: string;
+  forecast_status: "ok" | "unavailable";
+  forecast_days: AdvisorDaysPayload["days"];
+  alerts: Array<{ code: string; message: string }>;
+  fetched_at: string;
+  source: string;
+};
+
+type AskCitationItem = {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+};
+
+type AskStreamResult = {
+  answer: string;
+  language: Locale;
+  safety_decision: "in_scope" | "refuse" | "escalate";
+  safety_category: string;
+  grounded: boolean;
+  refused: boolean;
+  escalated: boolean;
+  degraded: boolean;
+  fallback_to_english: boolean;
+  citations: AskCitationItem[];
+  tools_used: string[];
+  helpline: string;
+  latency_ms: number;
+};
+
+type PushStatusPayload = {
+  push_enabled: boolean;
+  vapid_configured: boolean;
+  persistent_store_verified: boolean;
+  storage_backend: string;
+  data_loss_risk: boolean;
+  ios_pwa_note: string;
+  disabled_reason: string;
+  subscriptions_count: number;
+};
+
+function getAnonymousId(): string {
+  try {
+    const existing = localStorage.getItem("advisior-anon-id");
+    if (existing && existing.length >= 6) return existing;
+    const generated =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `anon_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`
+        : `anon_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem("advisior-anon-id", generated);
+    return generated;
+  } catch {
+    return "anon_local_session";
+  }
+}
+
+async function uploadAudioForTranscript(
+  rawBlob: Blob,
+  locale: Locale,
+  durationSeconds: number,
+): Promise<{
+  transcript: string;
+  fallback: string | null;
+  low_confidence: boolean;
+} | null> {
+  let uploadBlob = rawBlob;
+  let ext = rawBlob.type.includes("mp4") ? "mp4" : "webm";
+  if (uploadBlob.size > MAX_AUDIO_BYTES) return null;
+  const form = new FormData();
+  form.append("audio", uploadBlob, `voice.${ext}`);
+  form.append("lang", locale);
+  form.append("duration_s", String(Math.max(1, durationSeconds)));
+  const resp = await fetch(`${API_BASE}/v1/voice/transcribe`, { method: "POST", body: form });
+  if (!resp.ok) return null;
+  return (await resp.json()) as {
+    transcript: string;
+    fallback: string | null;
+    low_confidence: boolean;
+  };
+}
 
 let activeAudioEl: HTMLAudioElement | null = null;
 
@@ -659,10 +754,8 @@ function LocationScreen({
         { timeout: 3000 },
       );
     } else {
-      window.setTimeout(() => {
-        setFinding(false);
-        onContinue();
-      }, 300);
+      setFinding(false);
+      onContinue();
     }
   };
 
@@ -674,11 +767,8 @@ function LocationScreen({
 
   const useVoice = () => {
     if (listening) return;
-    setListening(true);
-    window.setTimeout(() => {
-      setListening(false);
-      useLocation();
-    }, 1200);
+    setListening(false);
+    setSheetOpen(true);
   };
 
   return (
@@ -1465,6 +1555,13 @@ function SoilCardReview({
           </label>
         ))}
       </div>
+      {parsed && (parsed.ec != null || parsed.organic_carbon != null) && (
+        <p className="provenance-meta">
+          {t.soilCardOptionalStats
+            .replace("{ec}", parsed.ec != null ? String(parsed.ec) : "--")
+            .replace("{oc}", parsed.organic_carbon != null ? String(parsed.organic_carbon) : "--")}
+        </p>
+      )}
       {parsed && parsed.card_recommendations.length > 0 && (
         <div className="soil-card-printed-advice">
           <strong>{t.soilCardFromYourCard}</strong>
@@ -1532,37 +1629,6 @@ function AnswerReview({
       </div>
       <div className="review-primary">
         <PrimaryButton onClick={onSubmit}>{t.showMyCrops}</PrimaryButton>
-      </div>
-    </section>
-  );
-}
-
-function Analysing({ locale, onDone }: { locale: Locale; onDone: () => void }) {
-  const t = I18N_COPY[locale];
-  useEffect(() => {
-    const timer = window.setTimeout(onDone, 2200);
-    return () => window.clearTimeout(timer);
-  }, [onDone]);
-
-  return (
-    <section className="analysing-screen screen">
-      <div className="stripe-wipe">
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="analysing-field">
-        <div>
-          <Icon name="sprout" size={54} />
-        </div>
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="analysing-copy">
-        <h1>{t.analysingTitle}</h1>
-        <p>{t.analysingSubtitle}</p>
       </div>
     </section>
   );
@@ -1655,12 +1721,16 @@ function WhySheet({
   open,
   onToggle,
   onOpenMandi,
+  onOpenPlanner,
+  onOpenAsk,
 }: {
   locale: Locale;
   crop: CropResult;
   open: boolean;
   onToggle: () => void;
   onOpenMandi: () => void;
+  onOpenPlanner: () => void;
+  onOpenAsk: () => void;
 }) {
   const t = I18N_COPY[locale];
   const months = t.months;
@@ -1728,6 +1798,26 @@ function WhySheet({
             </div>
             <Icon name="chevron" />
           </a>
+          <button onClick={onOpenAsk} type="button">
+            <span>
+              <Icon name="mic" />
+            </span>
+            <div>
+              <strong>{t.askAdvisorTitle}</strong>
+              <small>{t.askAdvisorHint}</small>
+            </div>
+            <Icon name="chevron" />
+          </button>
+          <button onClick={onOpenPlanner} type="button">
+            <span>
+              <Icon name="calendar" />
+            </span>
+            <div>
+              <strong>{t.plannerTitle}</strong>
+              <small>{t.plannerHint}</small>
+            </div>
+            <Icon name="chevron" />
+          </button>
           <button onClick={onOpenMandi} type="button">
             <span>
               <Icon name="sprout" />
@@ -1739,13 +1829,7 @@ function WhySheet({
             <Icon name="chevron" />
           </button>
           <button
-            onClick={() =>
-              window.open(
-                "https://kvk.icar.gov.in/",
-                "_blank",
-                "noopener,noreferrer",
-              )
-            }
+            onClick={() => window.open("https://kvk.icar.gov.in/", "_blank", "noopener,noreferrer")}
             type="button"
           >
             <span>
@@ -1842,8 +1926,7 @@ function ShareSheet({
       .replace("{rain}", answers.rain)
       .replace("{water}", answers.water);
     try {
-      const fitNum =
-        crop.score >= 90 ? 5 : crop.score >= 75 ? 4 : crop.score >= 60 ? 3 : crop.score >= 40 ? 2 : 1;
+      const fitNum = Math.max(1, Math.min(5, Math.round(crop.score || 4)));
       const qs = new URLSearchParams({
         crop_id: crop.name.toLowerCase(),
         fit: String(fitNum),
@@ -1979,11 +2062,15 @@ function Results({
   answers,
   location,
   soilCard,
+  onOpenPlanner,
+  onOpenAsk,
 }: {
   locale: Locale;
   answers: Answers;
   location: FieldLocation;
   soilCard: SoilCardValues | null;
+  onOpenPlanner: (cropId: string) => void;
+  onOpenAsk: () => void;
 }) {
   const t = I18N_COPY[locale];
   const [data, setData] = useState<RecommendPayload | null>(null);
@@ -2157,7 +2244,9 @@ function Results({
       <WhySheet
         crop={crop}
         locale={locale}
+        onOpenAsk={onOpenAsk}
         onOpenMandi={() => setMandiCrop(crop.name.toLowerCase())}
+        onOpenPlanner={() => onOpenPlanner(crop.name.toLowerCase())}
         onToggle={() => setWhyOpen(!whyOpen)}
         open={whyOpen}
       />
@@ -2185,12 +2274,14 @@ function Results({
 }
 
 type SavedField = {
-  id: number;
+  id: number | string;
   name: string;
   soil: string;
   tone: string;
   result: string;
   date: string;
+  cropId?: string;
+  season?: string;
   checkIn?: { answer: string; note: string; date: string };
 };
 
@@ -2283,12 +2374,14 @@ function MyFields({
   onBack,
   onAdd,
   onCheckIn,
+  onOpenPlanner,
 }: {
   locale: Locale;
   fields: SavedField[];
   onBack: () => void;
   onAdd: () => void;
   onCheckIn: (field: SavedField) => void;
+  onOpenPlanner: (cropId: string, season?: string) => void;
 }) {
   const t = I18N_COPY[locale];
   return (
@@ -2333,6 +2426,12 @@ function MyFields({
                     <Icon name="check" size={17} /> {t.lastCheckIn}: {field.checkIn.answer}
                   </div>
                 )}
+                <button
+                  onClick={() => onOpenPlanner(field.cropId || "ragi", field.season)}
+                  type="button"
+                >
+                  {t.plannerTitle} <Icon name="calendar" size={19} />
+                </button>
                 <button onClick={() => onCheckIn(field)} type="button">
                   {t.seasonCheckIn} <Icon name="chevron" size={19} />
                 </button>
@@ -2374,11 +2473,40 @@ function SeasonCheckIn({
     tone: choiceStyles[c.key]?.tone ?? "lime",
   }));
 
-  const record = () => {
-    setRecording(true);
-    window.setTimeout(() => {
+  const record = async () => {
+    if (recording) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = pickRecorderMimeType();
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      const started = Date.now();
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        setRecording(false);
+        const blob = new Blob(chunks, { type: mimeType || "audio/webm" });
+        const dur = (Date.now() - started) / 1000;
+        const trRes = await uploadAudioForTranscript(blob, locale, dur).catch(() => null);
+        if (trRes?.transcript) {
+          setNote(trRes.transcript);
+        }
+      };
+      setRecording(true);
+      recorder.start();
+      window.setTimeout(() => {
+        if (recorder.state !== "inactive") recorder.stop();
+      }, 6000);
+    } catch {
       setRecording(false);
-    }, 800);
+    }
   };
 
   if (thanks) {
@@ -2437,12 +2565,34 @@ function SeasonCheckIn({
           <Icon name="mic" />
           {recording ? t.listening : t.record}
         </button>
-        {note && <p>“{note}”</p>}
+        <input
+          aria-label={t.addVoiceNote}
+          className="ask-text-input"
+          onChange={(e) => setNote(e.target.value)}
+          placeholder={t.optionalNotePlaceholder}
+          type="text"
+          value={note}
+        />
       </div>
       <div className="check-in-action">
         <PrimaryButton
           disabled={!answer}
           onClick={() => {
+            const selectedChoice = choices.find((c) => c.label === answer);
+            const rating =
+              selectedChoice?.key === "great" ? 5 : selectedChoice?.key === "okay" ? 3 : 1;
+            void fetch(`${API_BASE}/v1/feedback`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                anonymous_id: getAnonymousId(),
+                rating,
+                helpful: selectedChoice?.key !== "bad",
+                crop_id: field.cropId || null,
+                lang: locale,
+                category: "recommendation",
+              }),
+            }).catch(() => undefined);
             onSubmit(answer, note);
             setThanks(true);
           }}
@@ -2558,6 +2708,21 @@ function SettingsScreen({
 }) {
   const t = I18N_COPY[locale];
   const language = LANGUAGE_TILES.find((item) => item.locale === locale)?.label ?? "English";
+  const [pushStatus, setPushStatus] = useState<PushStatusPayload | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_BASE}/v1/push/status`)
+      .then((r) => (r.ok ? (r.json() as Promise<PushStatusPayload>) : null))
+      .then((payload) => {
+        if (!cancelled && payload) setPushStatus(payload);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <section className="settings-screen screen">
       <InnerHeader backLabel={t.back} onBack={onBack} title={t.settings} />
@@ -2624,6 +2789,13 @@ function SettingsScreen({
             </span>
             <Icon name="chevron" />
           </button>
+          {pushStatus && (
+            <div className="push-status-card" role="note">
+              <strong>{t.pushTitle}</strong>
+              <p>{pushStatus.push_enabled ? t.pushEnabledStatus : t.pushDisabledStatus}</p>
+              <small>{pushStatus.ios_pwa_note}</small>
+            </div>
+          )}
         </section>
         <section className="settings-group">
           <h2>{t.aboutApp}</h2>
@@ -2675,7 +2847,7 @@ function SystemStates({
   const [installOpen, setInstallOpen] = useState(false);
   const states = t.systemStateCards;
 
-  const actOnState = (id: string) => {
+  const actOnState = async (id: string) => {
     if (id === "offline") return onOpenFields();
     if (id === "location-off") return onOpenLocation();
     if (id === "mic-blocked") return onOpenQuestions();
@@ -2685,10 +2857,20 @@ function SystemStates({
       return;
     }
     setPendingAction(id);
-    window.setTimeout(() => {
+    try {
+      if (id === "update") {
+        const reg = await navigator.serviceWorker?.getRegistration();
+        await reg?.update();
+        onNotify(t.updated);
+      } else {
+        const resp = await fetch(`${API_BASE}/ready`);
+        onNotify(resp.ok ? t.connected : t.resultsUnavailable, resp.ok ? "tick" : "cross");
+      }
+    } catch {
+      onNotify(t.resultsUnavailable, "cross");
+    } finally {
       setPendingAction("");
-      onNotify(id === "update" ? t.updated : t.connected);
-    }, 900);
+    }
   };
 
   return (
@@ -2998,16 +3180,402 @@ function MandiSheet({
   );
 }
 
+function PlannerSheet({
+  locale,
+  location,
+  cropId,
+  season,
+  onClose,
+}: {
+  locale: Locale;
+  location: FieldLocation;
+  cropId: string;
+  season: string;
+  onClose: () => void;
+}) {
+  const t = I18N_COPY[locale];
+  const [selectedCrop, setSelectedCrop] = useState(cropId || "ragi");
+  const [plan, setPlan] = useState<PlannerPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+
+  const seasonEnum = SEASON_UI_TO_ENUM[season] || season.toLowerCase() || "kharif";
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetch(
+      `${API_BASE}/v1/planner?crop_id=${encodeURIComponent(selectedCrop)}&season=${encodeURIComponent(seasonEnum)}&lat=${location.lat}&lon=${location.lon}&lang=${locale}`,
+    )
+      .then((r) => (r.ok ? (r.json() as Promise<PlannerPayload>) : null))
+      .then((payload) => {
+        if (!cancelled) {
+          setPlan(payload);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setPlan(null);
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCrop, seasonEnum, location.lat, location.lon, locale]);
+
+  const downloadIcs = async () => {
+    setDownloading(true);
+    try {
+      const resp = await fetch(`${API_BASE}/v1/planner/ics`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          crop_id: selectedCrop,
+          season: seasonEnum,
+          sowing_date: plan?.sowing_date || null,
+          lat: location.lat,
+          lon: location.lon,
+          lang: locale,
+          field_label: `${location.district} Field`,
+        }),
+      });
+      if (resp.ok) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `crop-advisor-${selectedCrop}.ics`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <div className="sheet-backdrop" role="presentation">
+      <div aria-modal="true" className="bottom-sheet days-sheet" role="dialog">
+        <span className="drag-handle" />
+        <div className="sheet-heading">
+          <div>
+            <span className="sheet-icon">
+              <Icon name="calendar" />
+            </span>
+            <h2>{t.plannerTitle}</h2>
+          </div>
+          <button aria-label={t.close} onClick={onClose} type="button">
+            <Icon name="close" />
+          </button>
+        </div>
+        <div className="chip-row">
+          {["ragi", "rice", "maize", "tur", "cotton", "groundnut", "jowar", "sugarcane"].map(
+            (cid) => (
+              <button
+                className={`filter-chip ${selectedCrop === cid ? "is-active" : ""}`}
+                key={cid}
+                onClick={() => setSelectedCrop(cid)}
+                type="button"
+              >
+                {cid.toUpperCase()}
+              </button>
+            ),
+          )}
+        </div>
+        {loading ? (
+          <p className="sheet-copy">{t.loadingResults}</p>
+        ) : !plan ? (
+          <p className="sheet-copy">{t.plannerUnavailable}</p>
+        ) : (
+          <div className="days-list">
+            <article className="day-rule-card">
+              <header>
+                <strong>
+                  {plan.crop_name} · {plan.season}
+                </strong>
+                <span className="status-badge status-good">{plan.verification}</span>
+              </header>
+              <div className="day-actions-grid">
+                <div className="day-action-row">
+                  <span>{t.sowingWindow}</span>
+                  <strong>
+                    {plan.sowing_window_label} ({plan.sowing_date})
+                  </strong>
+                </div>
+                <div className="day-action-row">
+                  <span>{t.plannerHarvestWindow}</span>
+                  <strong>
+                    {plan.expected_harvest_start} → {plan.expected_harvest_end} (
+                    {plan.duration_label})
+                  </strong>
+                </div>
+              </div>
+              {plan.alerts.map((al) => (
+                <div className="alert-pill" key={`${al.code}-${al.message}`}>
+                  <Icon name="alert" size={14} /> {al.message}
+                </div>
+              ))}
+            </article>
+            {plan.forecast_status === "ok" &&
+              plan.forecast_days.slice(0, 3).map((d) => (
+                <article className="day-rule-card" key={d.date}>
+                  <header>
+                    <strong>{d.date}</strong>
+                    <span>{d.precipitation_sum_mm ?? "--"} mm</span>
+                  </header>
+                  <div className="day-actions-grid">
+                    {d.activities.slice(0, 2).map((act) => (
+                      <div className="day-action-row" key={act.action}>
+                        <span>{t.dayActions[act.action]}</span>
+                        <span className={`status-badge status-${act.status}`}>
+                          {t.dayStatuses[act.status]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            <PrimaryButton disabled={downloading} icon="download" onClick={downloadIcs}>
+              {t.plannerDownloadIcs}
+            </PrimaryButton>
+            <p className="provenance-meta">
+              {t.provenanceLine
+                .replace("{source}", plan.source)
+                .replace("{time}", plan.fetched_at.slice(0, 19))}
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AskAdvisorScreen({
+  locale,
+  location,
+  season,
+  onBack,
+}: {
+  locale: Locale;
+  location: FieldLocation;
+  season: string;
+  onBack: () => void;
+}) {
+  const t = I18N_COPY[locale];
+  const [question, setQuestion] = useState("");
+  const [stage, setStage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const [result, setResult] = useState<AskStreamResult | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+
+  const askVoice = async () => {
+    if (recording) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = pickRecorderMimeType();
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      const started = Date.now();
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        setRecording(false);
+        const blob = new Blob(chunks, { type: mimeType || "audio/webm" });
+        const trRes = await uploadAudioForTranscript(
+          blob,
+          locale,
+          (Date.now() - started) / 1000,
+        ).catch(() => null);
+        if (trRes?.transcript) {
+          setQuestion(trRes.transcript);
+        }
+      };
+      setRecording(true);
+      recorder.start();
+      window.setTimeout(() => {
+        if (recorder.state !== "inactive") recorder.stop();
+      }, MAX_AUDIO_SECONDS * 1000);
+    } catch {
+      setRecording(false);
+    }
+  };
+
+  const submitAsk = async () => {
+    const trimmed = question.trim();
+    if (!trimmed || loading) return;
+    setLoading(true);
+    setError(false);
+    setResult(null);
+    setStage("connecting");
+    try {
+      const resp = await fetch(`${API_BASE}/v1/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: trimmed,
+          lang: locale,
+          ui_lang: locale,
+          lat: location.lat,
+          lon: location.lon,
+          state: location.state,
+          district: location.district,
+          season: SEASON_UI_TO_ENUM[season] || "kharif",
+          tts: false,
+        }),
+      });
+      if (!resp.ok || !resp.body) throw new Error(`HTTP ${resp.status}`);
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let currentEvent = "message";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (line.startsWith("event:")) {
+            currentEvent = line.slice(6).trim();
+          } else if (line.startsWith("data:")) {
+            const raw = line.slice(5).trim();
+            if (!raw) continue;
+            try {
+              const parsed = JSON.parse(raw) as Record<string, unknown>;
+              if (currentEvent === "status" && typeof parsed.stage === "string") {
+                setStage(parsed.stage);
+              } else if (currentEvent === "done" && typeof parsed.answer === "string") {
+                setResult(parsed as unknown as AskStreamResult);
+              }
+            } catch {
+              // Ignore non-JSON heartbeat chunks.
+            }
+          }
+        }
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+      setStage("");
+    }
+  };
+
+  return (
+    <section className="ask-screen screen">
+      <InnerHeader backLabel={t.back} onBack={onBack} title={t.askAdvisorTitle} />
+      <div className="ask-content">
+        <p className="ask-intro">{t.askAdvisorHint}</p>
+        <div className="ask-compose-card">
+          <textarea
+            aria-label={t.askAdvisorTitle}
+            className="ask-textarea"
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder={t.askInputPlaceholder}
+            rows={3}
+            value={question}
+          />
+          <div className="ask-compose-actions">
+            <button
+              aria-label={t.record}
+              className={`ask-mic-btn ${recording ? "is-recording" : ""}`}
+              onClick={askVoice}
+              type="button"
+            >
+              <Icon name="mic" size={20} />
+              <span>{recording ? t.listening : t.record}</span>
+            </button>
+            <PrimaryButton disabled={!question.trim() || loading} onClick={submitAsk}>
+              {loading ? stage || t.working : t.askSubmit}
+            </PrimaryButton>
+          </div>
+        </div>
+
+        {error && (
+          <div className="ask-answer-card is-error" role="alert">
+            <p>{t.askUnavailable}</p>
+            <a className="ask-kcc-link" href="tel:18001801551">
+              <Icon name="phone" size={18} /> 1800-180-1551
+            </a>
+          </div>
+        )}
+
+        {result && (
+          <article className="ask-answer-card">
+            <div className="ask-answer-head">
+              <span className={`status-badge ${result.refused ? "status-avoid" : "status-good"}`}>
+                {result.safety_category}
+              </span>
+              <button
+                aria-label={t.listen}
+                className={`ask-speak-btn ${speaking ? "is-speaking" : ""}`}
+                onClick={() => {
+                  setSpeaking(true);
+                  void speakText(result.answer, result.language, () => setSpeaking(false));
+                }}
+                type="button"
+              >
+                <Icon name="speaker" size={18} /> {t.listen}
+              </button>
+            </div>
+            <p className="ask-answer-body">{result.answer}</p>
+            {(result.refused || result.escalated) && (
+              <a className="ask-kcc-link" href="tel:18001801551">
+                <Icon name="phone" size={18} /> {t.kisanCallCentre}: {result.helpline}
+              </a>
+            )}
+            {result.citations.length > 0 && (
+              <div className="ask-citations">
+                <strong>{t.askSourcesLabel}</strong>
+                <div>
+                  {result.citations.map((c) =>
+                    c.url.startsWith("http") ? (
+                      <a
+                        className="filter-chip"
+                        href={c.url}
+                        key={c.id}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {c.title}
+                      </a>
+                    ) : (
+                      <span className="filter-chip" key={c.id}>
+                        {c.title}
+                      </span>
+                    ),
+                  )}
+                </div>
+              </div>
+            )}
+          </article>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Home({
   locale,
   location,
   season,
+  isOnline,
   weatherData,
   outlookData,
   weatherLoading,
   languageLabel,
-  listening,
-  setListening,
   onLanguage,
   onQuestions,
   onScan,
@@ -3015,16 +3583,17 @@ function Home({
   onSettings,
   onOpenDays,
   onOpenMandi,
+  onOpenAsk,
+  onOpenPlanner,
 }: {
   locale: Locale;
   location: FieldLocation;
   season: string;
+  isOnline: boolean;
   weatherData: WeatherPayload | null;
   outlookData: OutlookPayload | null;
   weatherLoading: boolean;
   languageLabel: string;
-  listening: boolean;
-  setListening: (value: boolean) => void;
   onLanguage: () => void;
   onQuestions: () => void;
   onScan: () => void;
@@ -3032,16 +3601,10 @@ function Home({
   onSettings: () => void;
   onOpenDays: () => void;
   onOpenMandi: () => void;
+  onOpenAsk: () => void;
+  onOpenPlanner: () => void;
 }) {
   const t = I18N_COPY[locale];
-  const useHomeVoice = () => {
-    if (listening) return;
-    setListening(true);
-    window.setTimeout(() => {
-      setListening(false);
-      onQuestions();
-    }, 1200);
-  };
 
   const totalRain7d =
     weatherData?.status === "ok"
@@ -3093,6 +3656,7 @@ function Home({
             <Icon name="sprout" size={19} />
             {season}
           </div>
+          {!isOnline && <p className="offline-home-note">{t.offlineQuestionNote}</p>}
         </div>
         <div className="header-furrows">
           <span />
@@ -3119,9 +3683,29 @@ function Home({
           {t.findCrop}
         </PrimaryButton>
         <div className="quiet-actions">
+          <button onClick={onOpenAsk} type="button">
+            <span className="quiet-icon scan-color">
+              <Icon name="mic" size={29} />
+            </span>
+            <span>
+              <strong>{t.askAdvisorTitle}</strong>
+              <small>{t.askAdvisorHint}</small>
+            </span>
+            <Icon name="chevron" size={22} />
+          </button>
+          <button onClick={onOpenPlanner} type="button">
+            <span className="quiet-icon field-color">
+              <Icon name="calendar" size={29} />
+            </span>
+            <span>
+              <strong>{t.plannerTitle}</strong>
+              <small>{t.plannerHint}</small>
+            </span>
+            <Icon name="chevron" size={22} />
+          </button>
           <button onClick={onOpenDays} type="button">
             <span className="quiet-icon scan-color">
-              <Icon name="calendar" size={29} />
+              <Icon name="rain" size={29} />
             </span>
             <span>
               <strong>{t.daysAdvisorTitle}</strong>
@@ -3161,11 +3745,7 @@ function Home({
           </button>
         </div>
       </div>
-      <VoiceButton
-        label={listening ? t.listening : t.voicePrompt}
-        listening={listening}
-        onClick={useHomeVoice}
-      />
+      <VoiceButton label={t.voicePrompt} listening={false} onClick={onOpenAsk} />
     </section>
   );
 }
@@ -3211,9 +3791,26 @@ export default function App() {
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [daysSheetOpen, setDaysSheetOpen] = useState(false);
   const [mandiSheetOpen, setMandiSheetOpen] = useState(false);
+  const [plannerTarget, setPlannerTarget] = useState<{ cropId: string; season: string } | null>(
+    null,
+  );
   const [soilCard, setSoilCard] = useState<SoilCardValues | null>(null);
   const [soilScanResult, setSoilScanResult] = useState<SoilCardParsePayload | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== "undefined" ? navigator.onLine : true,
+  );
   const t = I18N_COPY[locale];
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -3289,22 +3886,53 @@ export default function App() {
     window.setTimeout(() => setToast(null), 1800);
   };
 
-  const addField = () => {
+  const addField = async () => {
     setBusy(t.savingField);
-    const soilLabel = t.options.soil[fields.length % 2 ? 1 : 0]?.label || "Soil";
-    const nextField: SavedField = {
-      id: Date.now(),
-      name: `${t.myFields} #${fields.length + 1}`,
-      soil: soilLabel,
-      tone: fields.length % 2 ? "soil-red" : "soil-black",
-      result: `${answers.soil || soilLabel} · ${answers.season || "Kharif"}`,
-      date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
-    };
-    window.setTimeout(() => {
+    const soilChoice = answers.soil || t.options.soil[fields.length % 2 ? 1 : 0]?.value || "Red";
+    const soilEnum = SOIL_UI_TO_ENUM[soilChoice] || "red";
+    const seasonEnum = SEASON_UI_TO_ENUM[answers.season] || "kharif";
+    const rainEnum = RAIN_UI_TO_ENUM[answers.rain] || "medium";
+    const waterEnum = WATER_UI_TO_ENUM[answers.water] || "rainfed";
+    const soilLabel = t.options.soil.find((s) => s.value === soilChoice)?.label || soilChoice;
+    const fieldName = `${t.myFields} #${fields.length + 1}`;
+    let savedId: number | string = `local_${Date.now()}`;
+    try {
+      const resp = await fetch(`${API_BASE}/v1/fields`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          anonymous_id: getAnonymousId(),
+          field_label: fieldName,
+          soil: soilEnum,
+          season: seasonEnum,
+          rain: rainEnum,
+          water: waterEnum,
+          crop_id: "ragi",
+          lat: location.lat,
+          lon: location.lon,
+        }),
+      });
+      if (resp.ok) {
+        const body = (await resp.json()) as { id?: string };
+        if (body.id) savedId = body.id;
+      }
+    } catch {
+      // Keep local offline record when backend is unreachable.
+    } finally {
+      const nextField: SavedField = {
+        id: savedId,
+        name: fieldName,
+        soil: soilLabel,
+        tone: fields.length % 2 ? "soil-red" : "soil-black",
+        result: `${soilLabel} · ${answers.season || "Kharif"}`,
+        date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
+        cropId: "ragi",
+        season: seasonEnum,
+      };
       setFields((current) => [...current, nextField]);
       setBusy("");
       showToast(t.saved);
-    }, 650);
+    }
   };
 
   const chooseLanguage = (nextLocale: Locale, label: string, color: string) => {
@@ -3346,14 +3974,21 @@ export default function App() {
       )}
       {screen === "home" && (
         <Home
+          isOnline={isOnline}
           languageLabel={languageLabel}
-          listening={listening}
           locale={locale}
           location={location}
           onFields={() => setScreen("fields")}
           onLanguage={() => setScreen("language")}
+          onOpenAsk={() => setScreen("ask")}
           onOpenDays={() => setDaysSheetOpen(true)}
           onOpenMandi={() => setMandiSheetOpen(true)}
+          onOpenPlanner={() =>
+            setPlannerTarget({
+              cropId: "ragi",
+              season: SEASON_UI_TO_ENUM[answers.season] || "kharif",
+            })
+          }
           onQuestions={() => {
             setQuestionStart(0);
             setScreen("questions");
@@ -3362,7 +3997,6 @@ export default function App() {
           onSettings={() => setScreen("settings")}
           outlookData={outlookData}
           season={answers.season}
-          setListening={setListening}
           weatherData={weatherData}
           weatherLoading={weatherLoading}
         />
@@ -3376,6 +4010,15 @@ export default function App() {
       )}
       {mandiSheetOpen && (
         <MandiSheet locale={locale} location={location} onClose={() => setMandiSheetOpen(false)} />
+      )}
+      {plannerTarget && (
+        <PlannerSheet
+          cropId={plannerTarget.cropId}
+          locale={locale}
+          location={location}
+          onClose={() => setPlannerTarget(null)}
+          season={plannerTarget.season}
+        />
       )}
       {screen === "questions" && (
         <QuestionFlow
@@ -3399,12 +4042,31 @@ export default function App() {
             setQuestionStart(step);
             setScreen("questions");
           }}
-          onSubmit={() => setScreen("analysing")}
+          onSubmit={() => setScreen("results")}
         />
       )}
-      {screen === "analysing" && <Analysing locale={locale} onDone={() => setScreen("results")} />}
       {screen === "results" && (
-        <Results answers={answers} locale={locale} location={location} soilCard={soilCard} />
+        <Results
+          answers={answers}
+          locale={locale}
+          location={location}
+          onOpenAsk={() => setScreen("ask")}
+          onOpenPlanner={(cid) =>
+            setPlannerTarget({
+              cropId: cid,
+              season: SEASON_UI_TO_ENUM[answers.season] || "kharif",
+            })
+          }
+          soilCard={soilCard}
+        />
+      )}
+      {screen === "ask" && (
+        <AskAdvisorScreen
+          locale={locale}
+          location={location}
+          onBack={() => setScreen("home")}
+          season={answers.season}
+        />
       )}
       {screen === "scan" && (
         <ScanFlow
@@ -3443,6 +4105,12 @@ export default function App() {
             setActiveField(field);
             setScreen("check-in");
           }}
+          onOpenPlanner={(cropId, seasonVal) =>
+            setPlannerTarget({
+              cropId,
+              season: seasonVal || SEASON_UI_TO_ENUM[answers.season] || "kharif",
+            })
+          }
         />
       )}
       {screen === "check-in" && activeField && (
@@ -3479,12 +4147,9 @@ export default function App() {
           locale={locale}
           onBack={() => setScreen("home")}
           onClear={() => {
-            setBusy(t.clearingData);
-            window.setTimeout(() => {
-              setFields([]);
-              setBusy("");
-              showToast(t.cleared);
-            }, 650);
+            setFields([]);
+            setSoilCard(null);
+            showToast(t.cleared);
           }}
           onContrast={() => {
             setHighContrast(!highContrast);

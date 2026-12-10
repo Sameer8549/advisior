@@ -4409,6 +4409,155 @@
   opacity: 0.85;
 }
 
+.offline-home-note {
+  margin-top: 8px;
+  display: inline-block;
+  padding: 4px 10px;
+  background: var(--marigold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.nutrient-grid label.is-uncertain {
+  border-color: var(--chilli);
+  background: #fff3f0;
+}
+
+.soil-card-printed-advice {
+  margin: 14px 20px 0;
+  padding: 14px;
+  background: var(--lime);
+  border: var(--border);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--hard-shadow);
+}
+
+.soil-card-printed-advice ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.push-status-card {
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--mist);
+  border: var(--border);
+  border-radius: var(--radius-tile);
+  display: grid;
+  gap: 4px;
+}
+
+.push-status-card p {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.push-status-card small {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.ask-screen {
+  background: var(--mist);
+}
+
+.ask-content {
+  padding: 0 20px 40px;
+  display: grid;
+  gap: 16px;
+}
+
+.ask-intro {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ask-compose-card,
+.ask-answer-card {
+  padding: 16px;
+  background: white;
+  border: var(--border);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--hard-shadow);
+  display: grid;
+  gap: 12px;
+}
+
+.ask-answer-card.is-error {
+  background: #fff3f0;
+  border-color: var(--chilli);
+}
+
+.ask-textarea,
+.ask-text-input {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  background: var(--mist);
+  font-family: var(--font-anek);
+  font-size: 16px;
+}
+
+.ask-compose-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.ask-mic-btn,
+.ask-speak-btn,
+.ask-kcc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  background: var(--marigold);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.ask-mic-btn.is-recording,
+.ask-speak-btn.is-speaking {
+  background: var(--chilli);
+  color: white;
+}
+
+.ask-answer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ask-answer-body {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.ask-citations {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.ask-citations > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
