@@ -156,6 +156,19 @@ def check_language_scope_script() -> CheckResult:
     return CheckResult("language scope", status, dur, summary, out)
 
 
+def check_openapi_types_drift() -> CheckResult:
+    py_bin = venv_exe("python") or sys.executable
+    script = SCRIPTS_DIR / "gen_openapi_types.py"
+    if not script.is_file():
+        return CheckResult(
+            "openapi types", "BLOCKED", 0.0, "scripts/gen_openapi_types.py missing"
+        )
+    rc, out, dur = run_cmd([py_bin, str(script), "--check"])
+    status = "PASS" if rc == 0 else "FAIL"
+    summary = out.splitlines()[-1] if out else f"Exit {rc}"
+    return CheckResult("openapi types", status, dur, summary, out)
+
+
 def check_pip_audit() -> CheckResult:
     pip_audit_bin = venv_exe("pip-audit")
     req_file = BACKEND_DIR / "requirements.txt"
@@ -451,6 +464,7 @@ def main() -> int:
 
     results: list[CheckResult] = [
         check_language_scope_script(),
+        check_openapi_types_drift(),
         check_ruff(["check"], "ruff check"),
         check_ruff(["format", "--check"], "ruff format"),
         check_pip_audit(),

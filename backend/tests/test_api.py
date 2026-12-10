@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 from pathlib import Path
@@ -264,3 +265,13 @@ def test_structured_json_logs_without_pii(tmp_path: Path, caplog) -> None:
     serialized = json.dumps(entry)
     assert "soil_card" not in serialized
     assert "6.7" not in serialized
+
+
+def test_openapi_types_no_drift() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    script_path = repo_root / "scripts" / "gen_openapi_types.py"
+    spec = importlib.util.spec_from_file_location("gen_openapi_types", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.main(["--check"]) == 0

@@ -1,0 +1,563 @@
+/* Auto-generated from backend /openapi.json via scripts/gen_openapi_types.py. Do not edit manually. */
+
+export interface ActivityAdvice {
+  action: "sowing" | "irrigation" | "spraying" | "harvest";
+  status: "good" | "wait" | "avoid";
+  reason_key: string;
+  reason: string;
+}
+
+export interface AdvisorDay {
+  date: string;
+  precipitation_sum_mm?: number | null;
+  temp_max_c?: number | null;
+  wind_speed_max_kmh?: number | null;
+  soil_moisture_mean?: number | null;
+  et0_sum_mm?: number | null;
+  activities?: ActivityAdvice[];
+  alerts?: DayAlert[];
+}
+
+export interface AdvisorDaysResponse {
+  status: "ok" | "unavailable";
+  latitude: number;
+  longitude: number;
+  crop?: string | null;
+  locale?: "en" | "kn" | "hi" | "te" | "ta";
+  days?: AdvisorDay[];
+  thresholds_verification?: string;
+  thresholds_source?: string;
+  fetched_at: string;
+  cached?: boolean;
+  cache_age_seconds?: number;
+  source?: string;
+  detail?: string;
+}
+
+export interface AskRequest {
+  question: string;
+  lang?: "en" | "kn" | "hi" | "te" | "ta" | null;
+  ui_lang?: "en" | "kn" | "hi" | "te" | "ta";
+  lat?: number;
+  lon?: number;
+  state?: string;
+  district?: string;
+  season?: Season;
+  tts?: boolean;
+}
+
+export interface Body_soil_card_parse_v1_soil_card_parse_post {
+  file: string;
+  lang?: "en" | "kn" | "hi" | "te" | "ta" | null;
+}
+
+export interface Body_voice_transcribe_v1_voice_transcribe_post {
+  audio: string;
+  lang?: "en" | "kn" | "hi" | "te" | "ta" | null;
+  duration_s?: number | null;
+}
+
+export interface CropFact {
+  icon: "calendar" | "clock" | "water";
+  label: string;
+  value: string;
+}
+
+export interface CropResult {
+  name: string;
+  local: Record<string, string>;
+  tone: string;
+  score: number;
+  fit: string;
+  reason: string;
+  facts: CropFact[];
+  why: string[];
+  warning: string;
+  sowing: unknown[];
+  water: string;
+  duration: string;
+  risk: string;
+}
+
+export interface DailyWeatherSummary {
+  date: string;
+  temp_max_c?: number | null;
+  temp_min_c?: number | null;
+  precipitation_sum_mm?: number | null;
+  precipitation_prob_pct?: number | null;
+  wind_speed_max_kmh?: number | null;
+  et0_sum_mm?: number | null;
+  soil_moisture_mean?: number | null;
+}
+
+export interface DayAlert {
+  code: "heavy_rain" | "heat" | "strong_wind";
+  severity: "warning" | "watch";
+  reason_key: string;
+  message: string;
+}
+
+export interface ExcludedCrop {
+  crop: string;
+  name: string;
+  reason_code: string;
+  reason: string;
+}
+
+export interface FeedbackRequest {
+  anonymous_id: string;
+  rating: number;
+  helpful: boolean;
+  crop_id?: string | null;
+  lang?: "en" | "kn" | "hi" | "te" | "ta";
+  category?: "recommendation" | "voice" | "weather" | "mandi" | "soil_card" | "ask" | "general";
+}
+
+export interface FeedbackResponse {
+  ok?: boolean;
+  id: string;
+  created_at: string;
+}
+
+export interface HTTPValidationError {
+  detail?: ValidationError[];
+}
+
+export interface HourlyWeatherPoint {
+  time: string;
+  precipitation_mm?: number | null;
+  temperature_c?: number | null;
+  wind_speed_kmh?: number | null;
+  soil_moisture_0_1cm?: number | null;
+  soil_moisture_1_3cm?: number | null;
+  et0_mm?: number | null;
+}
+
+export interface KvkDirectoryResponse {
+  status?: "directory_only";
+  open_dataset_available?: boolean;
+  directory_url?: string;
+  portal_name?: string;
+  language: "en" | "kn" | "hi" | "te" | "ta";
+  message: string;
+  source?: string;
+}
+
+export interface MandiMarketsResponse {
+  status: "ok" | "empty" | "unavailable";
+  state: string;
+  district?: string;
+  markets?: string[];
+  count?: number;
+  fetched_at: string;
+  cached?: boolean;
+  cache_age_seconds?: number;
+  source?: string;
+  detail?: string;
+}
+
+export interface MandiPriceRecord {
+  state: string;
+  district: string;
+  market: string;
+  commodity: string;
+  variety?: string;
+  grade?: string;
+  arrival_date: string;
+  min_price?: number | null;
+  max_price?: number | null;
+  modal_price?: number | null;
+  unit?: string;
+  distance_km?: number | null;
+  price_label?: string;
+}
+
+export interface MandiPricesResponse {
+  status: "ok" | "empty" | "unavailable";
+  state: string;
+  district?: string;
+  query_commodity?: string;
+  mapped_commodities?: string[];
+  records?: MandiPriceRecord[];
+  msp?: MspInfo | null;
+  historical_supported?: boolean;
+  trend_note?: string;
+  fetched_at: string;
+  cached?: boolean;
+  cache_age_seconds?: number;
+  source?: string;
+  detail?: string;
+}
+
+export interface MspInfo {
+  crop_id: string;
+  commodity_label: string;
+  season: string;
+  year: string;
+  unit?: string;
+  msp: number;
+  variants?: MspVariant[];
+  price_type?: "MSP" | "FRP";
+  source_url: string;
+  verification?: string;
+}
+
+export interface MspVariant {
+  variety: string;
+  msp: number;
+}
+
+export interface OutlookResponse {
+  status: "ok" | "unavailable";
+  latitude: number;
+  longitude: number;
+  season: Season;
+  rain_level?: RainLevel | null;
+  mean_precipitation_mm?: number | null;
+  years_sampled?: number;
+  year_range?: string;
+  thresholds_mm?: Record<string, number>;
+  fetched_at: string;
+  cached?: boolean;
+  cache_age_seconds?: number;
+  source?: string;
+  attribution?: string;
+  detail?: string;
+}
+
+export interface PlannerIcsRequest {
+  crop_id: string;
+  season?: Season;
+  sowing_date?: string | null;
+  lat?: number;
+  lon?: number;
+  lang?: "en" | "kn" | "hi" | "te" | "ta";
+  field_label?: string;
+}
+
+export interface PlannerResponse {
+  crop_id: string;
+  crop_name: string;
+  season: Season;
+  sowing_window_label: string;
+  sowing_months?: number[];
+  duration_days_min: number;
+  duration_days_max: number;
+  duration_label: string;
+  sowing_date: string;
+  expected_harvest_start: string;
+  expected_harvest_end: string;
+  verification?: string;
+  rules_source?: string;
+  forecast_status: "ok" | "unavailable";
+  forecast_days?: Record<string, unknown>[];
+  alerts?: Record<string, unknown>[];
+  fetched_at: string;
+  source: string;
+}
+
+export interface PushKeys {
+  p256dh: string;
+  auth: string;
+}
+
+export interface PushStatusResponse {
+  push_enabled: boolean;
+  vapid_configured: boolean;
+  vapid_public_key: string;
+  persistent_store_verified: boolean;
+  storage_backend: string;
+  data_loss_risk: boolean;
+  ios_pwa_note: string;
+  disabled_reason: string;
+  subscriptions_count?: number;
+}
+
+export interface PushSubscribeRequest {
+  anonymous_id: string;
+  endpoint: string;
+  keys: PushKeys;
+  lat?: number;
+  lon?: number;
+  crop_id?: string;
+  season?: Season;
+  lang?: "en" | "kn" | "hi" | "te" | "ta";
+}
+
+export interface PushUnsubscribeRequest {
+  endpoint: string;
+}
+
+export type RainLevel = "low" | "medium" | "high";
+
+export interface RecommendRequest {
+  soil: SoilType;
+  season: Season;
+  rain: RainLevel;
+  water: WaterSource;
+  locale?: "en" | "kn" | "hi" | "te" | "ta";
+  soil_card?: SoilCardInput | null;
+}
+
+export interface RecommendResponse {
+  recommendations: CropResult[];
+  excluded: ExcludedCrop[];
+  improve: string[];
+  no_strong_match: boolean;
+  ml_used: boolean;
+  rules_version: string;
+  sources: SourceInfo[];
+}
+
+export interface SavedFieldCreate {
+  anonymous_id: string;
+  field_label?: string;
+  soil: SoilType;
+  season: Season;
+  rain: RainLevel;
+  water: WaterSource;
+  crop_id: string;
+  lat?: number;
+  lon?: number;
+  sowing_date?: string | null;
+}
+
+export interface SavedFieldOut {
+  id: string;
+  anonymous_id: string;
+  field_label: string;
+  soil: SoilType;
+  season: Season;
+  rain: RainLevel;
+  water: WaterSource;
+  crop_id: string;
+  lat_round: number;
+  lon_round: number;
+  sowing_date?: string | null;
+  created_at: string;
+}
+
+export type Season = "kharif" | "rabi" | "zaid";
+
+export interface ShareTextResponse {
+  crop_id: string;
+  crop_name: string;
+  language: "en" | "kn" | "hi" | "te" | "ta";
+  text: string;
+  source?: string;
+}
+
+export interface SoilCardInput {
+  n: number;
+  p: number;
+  k: number;
+  ph: number;
+}
+
+export interface SoilCardParseResponse {
+  status: "ok" | "partial" | "unavailable";
+  fallback?: "manual" | null;
+  fallback_reason?: string | null;
+  language?: "en" | "kn" | "hi" | "te" | "ta";
+  n?: number | null;
+  p?: number | null;
+  k?: number | null;
+  ph?: number | null;
+  ec?: number | null;
+  organic_carbon?: number | null;
+  card_recommendations?: string[];
+  recommendations_label?: string;
+  confidence?: number;
+  uncertain_fields?: SoilCardUncertainField[];
+  source?: string;
+  fetched_at: string;
+  in_memory_only?: boolean;
+}
+
+export interface SoilCardUncertainField {
+  field: "n" | "p" | "k" | "ph" | "ec" | "organic_carbon";
+  reason: "missing" | "out_of_range" | "low_confidence";
+  detail: string;
+}
+
+export type SoilType = "black" | "red" | "alluvial" | "sandy" | "laterite" | "clay";
+
+export interface SourceInfo {
+  name: string;
+  verification: string;
+  source: string;
+}
+
+export interface StatsResponse {
+  persistence_backend: string;
+  persistent_store_verified: boolean;
+  data_loss_risk: boolean;
+  total_feedback: number;
+  helpful_count: number;
+  average_rating?: number | null;
+  saved_fields_count: number;
+  push_subscriptions_count: number;
+  feedback_by_lang?: Record<string, number>;
+  top_crops?: Record<string, unknown>[];
+}
+
+export interface ValidationError {
+  loc: Array<string | number>;
+  msg: string;
+  type: string;
+  input?: unknown;
+  ctx?: Record<string, unknown>;
+}
+
+export interface VoiceSpeakRequest {
+  text: string;
+  lang?: "en" | "kn" | "hi" | "te" | "ta";
+  voice?: string | null;
+  stream?: boolean;
+}
+
+export interface VoiceSpeakResponse {
+  provider: string;
+  audio_base64?: string | null;
+  content_type?: string;
+  cached?: boolean;
+  cache_age_seconds?: number;
+  latency_ms?: number;
+  fallback_used?: boolean;
+  fallback?: "browser" | null;
+  detail?: string;
+}
+
+export interface VoiceTranscribeResponse {
+  transcript?: string | null;
+  lang?: "en" | "kn" | "hi" | "te" | "ta" | null;
+  provider: string;
+  latency_ms?: number;
+  fallback_used?: boolean;
+  low_confidence?: boolean;
+  fallback?: "tiles" | null;
+  format_rejected?: boolean;
+  detail?: string;
+}
+
+export interface VoiceUnderstandRequest {
+  transcript: string;
+  lang?: "en" | "kn" | "hi" | "te" | "ta";
+}
+
+export interface VoiceUnderstandResponse {
+  soil?: SoilType | null;
+  season?: Season | null;
+  rain?: RainLevel | null;
+  water?: WaterSource | null;
+  unknown_fields?: string[];
+  confidence: number;
+  needs_confirmation: boolean;
+  disagreements?: string[];
+  synonym_matches?: Record<string, string[]>;
+  provider: string;
+  fallback_used?: boolean;
+  latency_ms?: number;
+}
+
+export type WaterSource = "rainfed" | "borewell" | "canal" | "tank" | "drip";
+
+export interface WeatherResponse {
+  status: "ok" | "unavailable";
+  latitude: number;
+  longitude: number;
+  timezone?: string;
+  daily?: DailyWeatherSummary[];
+  hourly?: HourlyWeatherPoint[];
+  fetched_at: string;
+  cached?: boolean;
+  cache_age_seconds?: number;
+  source?: string;
+  attribution?: string;
+  detail?: string;
+}
+
+export interface ApiOperations {
+  "/health": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/ready": {
+    get: { request: unknown; response: unknown };
+  };
+  "/v1/advisor/days": {
+    get: { request: unknown; response: AdvisorDaysResponse };
+  };
+  "/v1/ask": {
+    post: { request: AskRequest; response: unknown };
+  };
+  "/v1/crops": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/v1/feedback": {
+    post: { request: FeedbackRequest; response: FeedbackResponse };
+  };
+  "/v1/fields": {
+    get: { request: unknown; response: SavedFieldOut[] };
+    post: { request: SavedFieldCreate; response: SavedFieldOut };
+  };
+  "/v1/health": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/v1/kvk": {
+    get: { request: unknown; response: KvkDirectoryResponse };
+  };
+  "/v1/languages": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/v1/mandi/markets": {
+    get: { request: unknown; response: MandiMarketsResponse };
+  };
+  "/v1/mandi/prices": {
+    get: { request: unknown; response: MandiPricesResponse };
+  };
+  "/v1/outlook": {
+    get: { request: unknown; response: OutlookResponse };
+  };
+  "/v1/planner": {
+    get: { request: unknown; response: PlannerResponse };
+  };
+  "/v1/planner/ics": {
+    post: { request: PlannerIcsRequest; response: unknown };
+  };
+  "/v1/push/status": {
+    get: { request: unknown; response: PushStatusResponse };
+  };
+  "/v1/push/subscribe": {
+    post: { request: PushSubscribeRequest; response: Record<string, unknown> };
+  };
+  "/v1/push/unsubscribe": {
+    delete: { request: PushUnsubscribeRequest; response: Record<string, unknown> };
+  };
+  "/v1/ready": {
+    get: { request: unknown; response: unknown };
+  };
+  "/v1/recommend": {
+    post: { request: RecommendRequest; response: RecommendResponse };
+  };
+  "/v1/share/text": {
+    get: { request: unknown; response: ShareTextResponse };
+  };
+  "/v1/soil-card/parse": {
+    post: { request: unknown; response: SoilCardParseResponse };
+  };
+  "/v1/stats": {
+    get: { request: unknown; response: StatsResponse };
+  };
+  "/v1/understand": {
+    post: { request: VoiceUnderstandRequest; response: VoiceUnderstandResponse };
+  };
+  "/v1/voice/speak": {
+    post: { request: VoiceSpeakRequest; response: VoiceSpeakResponse };
+  };
+  "/v1/voice/transcribe": {
+    post: { request: unknown; response: VoiceTranscribeResponse };
+  };
+  "/v1/weather": {
+    get: { request: unknown; response: WeatherResponse };
+  };
+}
