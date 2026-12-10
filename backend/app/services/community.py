@@ -1,0 +1,93 @@
+"""Share-card localized text and official ICAR KVK directory guidance."""
+
+from __future__ import annotations
+
+from app.config import Settings
+from app.schemas import KvkDirectoryResponse, LangCode, ShareTextResponse
+from app.services.rules import load_rule_assets
+
+_SHARE_TEMPLATES: dict[LangCode, str] = {
+    "en": (
+        "Crop Advisor recommends {crop} (Fit {fit}/5) for {soil} soil in {season} "
+        "with {rain} rainfall and {water} irrigation."
+    ),
+    "kn": (
+        "ಕ್ರಾಪ್ ಅಡ್ವೈಸರ್ ಶಿಫಾರಸು: {soil} ಮಣ್ಣು, {season} ಹಂಗಾಮು, {rain} ಮಳೆ ಮತ್ತು {water} ನೀರಾವರಿಗೆ "
+        "{crop} (ಹೊಂದಾಣಿಕೆ {fit}/5)."
+    ),
+    "hi": (
+        "क्रॉप एडवाइज़र सलाह: {soil} मिट्टी, {season} मौसम, {rain} वर्षा और {water} सिंचाई के लिए "
+        "{crop} (उपयुक्तता {fit}/5)।"
+    ),
+    "te": (
+        "క్రాప్ అడ్వైజర్ సిఫార్సు: {soil} నేల, {season} సీజన్, {rain} వర్షం మరియు {water} నీటికి {crop} (అనుకూలత {fit}/5)."
+    ),
+    "ta": (
+        "கிராப் அட்வைசர் பரிந்துரை: {soil} மண், {season} பருவம், {rain} மழை மற்றும் {water} பாசனத்திற்கு "
+        "{crop} (பொருத்தம் {fit}/5)."
+    ),
+}
+
+_KVK_MESSAGES: dict[LangCode, str] = {
+    "en": (
+        "No open-licensed KVK coordinate dataset is published in bulk; open the official ICAR KVK "
+        "Portal directory to locate your nearest verified Krishi Vigyan Kendra."
+    ),
+    "kn": (
+        "ಅಧಿಕೃತ ಮುಕ್ತ KVK ಅಕ್ಷಾಂಶ/ರೇಖಾಂಶ ಡೇಟಾಸೆಟ್ ಲಭ್ಯವಿಲ್ಲದ ಕಾರಣ, ಹತ್ತಿರದ ಕೃಷಿ ವಿಜ್ಞಾನ ಕೇಂದ್ರವನ್ನು ಹುಡುಕಲು "
+        "ಅಧಿಕೃತ ICAR KVK ಪೋರ್ಟಲ್ ಬಳಸಿ."
+    ),
+    "hi": (
+        "खुला लाइसेंस प्राप्त KVK निर्देशांक डेटासेट उपलब्ध नहीं है; अपने निकटतम कृषि विज्ञान केंद्र को "
+        "खोजने के लिए आधिकारिक ICAR KVK पोर्टल खोलें।"
+    ),
+    "te": (
+        "బహిరంగ లైసెన్స్‌తో కూడిన KVK కోఆర్డినేట్ డేటాసెట్ అందుబాటులో లేదు; సమీప కృషి విజ్ఞాన కేంద్రాన్ని "
+        "తెలుసుకోవడానికి అధికారిక ICAR KVK పోర్టల్ చూడండి."
+    ),
+    "ta": (
+        "திறந்த உரிமம் பெற்ற KVK ஆயத்தொலைவு தரவுத்தொகுப்பு கிடைக்கவில்லை; அருகிலுள்ள வேளாண் அறிவியல் "
+        "நிலையத்தை அறிய அதிகாரப்பூர்வ ICAR KVK இணையதளத்தைப் பயன்படுத்தவும்."
+    ),
+}
+
+
+def build_share_text(
+    *,
+    crop_id: str,
+    fit: int,
+    soil: str,
+    season: str,
+    rain: str,
+    water: str,
+    lang: LangCode,
+    settings: Settings | None = None,
+) -> ShareTextResponse:
+    """Return short localized share message paired with frontend Canvas image generation."""
+    _ = settings
+    assets = load_rule_assets()
+    cid = crop_id.strip().lower()
+    crop_name = crop_id
+    for c in assets.crops:
+        if str(c.get("id", "")).lower() == cid or str(c.get("name", "")).lower() == cid:
+            crop_name = str(c.get("names", {}).get(lang) or c.get("name") or crop_id)
+            break
+
+    tpl = _SHARE_TEMPLATES.get(lang, _SHARE_TEMPLATES["en"])
+    text = tpl.format(
+        crop=crop_name,
+        fit=max(1, min(5, int(fit))),
+        soil=soil,
+        season=season,
+        rain=rain,
+        water=water,
+    )
+    return ShareTextResponse(crop_id=cid, crop_name=crop_name, language=lang, text=text)
+
+
+def get_kvk_directory(lang: LangCode) -> KvkDirectoryResponse:
+    """Return verified official ICAR KVK portal directory link without inventing coordinates."""
+    return KvkDirectoryResponse(
+        language=lang,
+        message=_KVK_MESSAGES.get(lang, _KVK_MESSAGES["en"]),
+    )

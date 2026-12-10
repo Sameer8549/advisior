@@ -1,0 +1,371 @@
+"""Storage adapter (SQLite dev / unverified ephemeral Catalyst notice, aggregate anonymous data)."""
+
+from __future__ import annotations
+
+import logging
+import sqlite3
+import uuid
+from abc import ABC, abstractmethod
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from app.config import Settings
+from app.schemas import (
+    FeedbackRequest,
+    PushSubscribeRequest,
+    SavedFieldCreate,
+    SavedFieldOut,
+    StatsResponse,
+)
+
+logger = logging.getLogger("advisior.storage")
+
+
+class StorageAdapter(ABC):
+    """Abstract storage interface allowing dev SQLite vs verified Catalyst Data Store backend."""
+
+    @abstractmethod
+    def persistence_status(self) -> dict[str, Any]:
+        """Return persistence backend status and ephemeral data-loss warning if applicable."""
+
+    @abstractmethod
+    def save_field(self, payload: SavedFieldCreate) -> SavedFieldOut:
+        """Store an anonymous saved field profile (rounded coordinates, zero PII)."""
+
+    @abstractmethod
+    def list_fields(self, anonymous_id: str) -> list[SavedFieldOut]:
+        """List saved fields belonging to an anonymous client ID."""
+
+    @abstractmethod
+    def get_field(self, field_id: str) -> SavedFieldOut | None:
+        """Fetch a saved field by ID."""
+
+    @abstractmethod
+    def upsert_push_subscription(self, sub: PushSubscribeRequest) -> str:
+        """Save or update a Web Push subscription tied only to anonymous_id and rounded coords."""
+
+    @abstractmethod
+    def delete_push_subscription(self, endpoint: str) -> bool:
+        """Remove a Web Push subscription by endpoint."""
+
+    @abstractmethod
+    def list_push_subscriptions(self) -> list[dict[str, Any]]:
+        """List stored Web Push subscriptions for reminder evaluation."""
+
+    @abstractmethod
+    def record_feedback(self, fb: FeedbackRequest) -> tuple[str, str]:
+        """Store anonymous feedback rating cleanly."""
+
+    @abstractmethod
+    def get_aggregate_stats(self) -> StatsResponse:
+        """Return strictly aggregate stats with zero individual records or personal IDs."""
+
+    @abstractmethod
+    def export_all(self) -> dict[str, Any]:
+        """Export non-PII tables for backup against ephemeral AppSail filesystem resets."""
+
+
+class SQLiteStorageAdapter(StorageAdapter):
+    """SQLite storage backend for development and local/single-node environments."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self.db_path = Path(settings.resolved_db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.init_schema()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(str(self.db_path), timeout=3.0)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def init_schema(self) -> None:
+        with self._connect() as conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS _health (id INTEGER PRIMARY KEY)")
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS saved_fields (
+                    id TEXT PRIMARY KEY,
+                    anonymous_id TEXT NOT NULL,
+                    field_label TEXT NOT NULL,
+                    soil TEXT NOT NULL,
+                    season TEXT NOT NULL,
+                    rain TEXT NOT NULL,
+                    water TEXT NOT NULL,
+                    crop_id TEXT NOT NULL,
+                    lat_round REAL NOT NULL,
+                    lon_round REAL NOT NULL,
+                    sowing_date TEXT,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS push_subscriptions (
+                    id TEXT PRIMARY KEY,
+                    anonymous_id TEXT NOT NULL,
+                    endpoint TEXT UNIQUE NOT NULL,
+                    p256dh TEXT NOT NULL,
+                    auth TEXT NOT NULL,
+                    lat_round REAL NOT NULL,
+                    lon_round REAL NOT NULL,
+                    crop_id TEXT NOT NULL,
+                    season TEXT NOT NULL,
+                    lang TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id TEXT PRIMARY KEY,
+                    anonymous_id TEXT NOT NULL,
+                    rating INTEGER NOT NULL,
+                    helpful INTEGER NOT NULL,
+                    crop_id TEXT,
+                    lang TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+
+    def persistence_status(self) -> dict[str, Any]:
+        verified = self.settings.PERSISTENT_STORE_VERIFIED
+        backend = self.settings.STORAGE_BACKEND
+        return {
+            "backend": backend,
+            "persistent_verified": verified,
+            "data_loss_risk": not verified,
+            "detail": (
+                "Persistent store verified."
+                if verified
+                else (
+                    "SQLite on local/Catalyst AppSail ephemeral disk: data is lost on container "
+                    "restart/redeploy. Back up with scripts/export_storage.py or configure "
+                    "Catalyst Data Store (requires verified deployment credentials)."
+                )
+            ),
+        }
+
+    def save_field(self, payload: SavedFieldCreate) -> SavedFieldOut:
+        fid = f"fld_{uuid.uuid4().hex[:12]}"
+        created = datetime.now(UTC).isoformat()
+        lat_r = round(payload.lat, 2)
+        lon_r = round(payload.lon, 2)
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO saved_fields (
+                    id, anonymous_id, field_label, soil, season, rain, water,
+                    crop_id, lat_round, lon_round, sowing_date, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    fid,
+                    payload.anonymous_id,
+                    payload.field_label,
+                    payload.soil.value,
+                    payload.season.value,
+                    payload.rain.value,
+                    payload.water.value,
+                    payload.crop_id,
+                    lat_r,
+                    lon_r,
+                    payload.sowing_date,
+                    created,
+                ),
+            )
+        return SavedFieldOut(
+            id=fid,
+            anonymous_id=payload.anonymous_id,
+            field_label=payload.field_label,
+            soil=payload.soil,
+            season=payload.season,
+            rain=payload.rain,
+            water=payload.water,
+            crop_id=payload.crop_id,
+            lat_round=lat_r,
+            lon_round=lon_r,
+            sowing_date=payload.sowing_date,
+            created_at=created,
+        )
+
+    def list_fields(self, anonymous_id: str) -> list[SavedFieldOut]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM saved_fields WHERE anonymous_id = ? ORDER BY created_at DESC LIMIT 50",
+                (anonymous_id,),
+            ).fetchall()
+        return [SavedFieldOut(**dict(r)) for r in rows]
+
+    def get_field(self, field_id: str) -> SavedFieldOut | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM saved_fields WHERE id = ?", (field_id,)).fetchone()
+        return SavedFieldOut(**dict(row)) if row else None
+
+    def upsert_push_subscription(self, sub: PushSubscribeRequest) -> str:
+        sid = f"sub_{uuid.uuid4().hex[:12]}"
+        created = datetime.now(UTC).isoformat()
+        lat_r = round(sub.lat, 2)
+        lon_r = round(sub.lon, 2)
+        with self._connect() as conn:
+            existing = conn.execute(
+                "SELECT id FROM push_subscriptions WHERE endpoint = ?",
+                (sub.endpoint,),
+            ).fetchone()
+            if existing:
+                sid = str(existing["id"])
+                conn.execute(
+                    """
+                    UPDATE push_subscriptions
+                    SET anonymous_id = ?, p256dh = ?, auth = ?, lat_round = ?, lon_round = ?,
+                        crop_id = ?, season = ?, lang = ?, created_at = ?
+                    WHERE endpoint = ?
+                    """,
+                    (
+                        sub.anonymous_id,
+                        sub.keys.p256dh,
+                        sub.keys.auth,
+                        lat_r,
+                        lon_r,
+                        sub.crop_id,
+                        sub.season.value,
+                        sub.lang,
+                        created,
+                        sub.endpoint,
+                    ),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO push_subscriptions (
+                        id, anonymous_id, endpoint, p256dh, auth, lat_round, lon_round,
+                        crop_id, season, lang, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        sid,
+                        sub.anonymous_id,
+                        sub.endpoint,
+                        sub.keys.p256dh,
+                        sub.keys.auth,
+                        lat_r,
+                        lon_r,
+                        sub.crop_id,
+                        sub.season.value,
+                        sub.lang,
+                        created,
+                    ),
+                )
+        return sid
+
+    def delete_push_subscription(self, endpoint: str) -> bool:
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ?", (endpoint,))
+            return cur.rowcount > 0
+
+    def list_push_subscriptions(self) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM push_subscriptions ORDER BY created_at DESC").fetchall()
+        return [dict(r) for r in rows]
+
+    def record_feedback(self, fb: FeedbackRequest) -> tuple[str, str]:
+        fid = f"fb_{uuid.uuid4().hex[:12]}"
+        created = datetime.now(UTC).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO feedback (id, anonymous_id, rating, helpful, crop_id, lang, category, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    fid,
+                    fb.anonymous_id,
+                    fb.rating,
+                    1 if fb.helpful else 0,
+                    fb.crop_id,
+                    fb.lang,
+                    fb.category,
+                    created,
+                ),
+            )
+        return fid, created
+
+    def get_aggregate_stats(self) -> StatsResponse:
+        pstatus = self.persistence_status()
+        with self._connect() as conn:
+            fb_agg = conn.execute(
+                "SELECT COUNT(*) AS cnt, SUM(helpful) AS helpful_cnt, AVG(rating) AS avg_r FROM feedback"
+            ).fetchone()
+            fields_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM saved_fields").fetchone()["cnt"]
+            push_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM push_subscriptions").fetchone()["cnt"]
+            lang_rows = conn.execute("SELECT lang, COUNT(*) AS cnt FROM feedback GROUP BY lang").fetchall()
+            crop_rows = conn.execute(
+                """
+                SELECT crop_id, COUNT(*) AS cnt
+                FROM saved_fields
+                GROUP BY crop_id
+                ORDER BY cnt DESC
+                LIMIT 5
+                """
+            ).fetchall()
+
+        total_fb = int(fb_agg["cnt"] or 0)
+        helpful_cnt = int(fb_agg["helpful_cnt"] or 0)
+        avg_r = round(float(fb_agg["avg_r"]), 2) if fb_agg["avg_r"] is not None else None
+        return StatsResponse(
+            persistence_backend=str(pstatus["backend"]),
+            persistent_store_verified=bool(pstatus["persistent_verified"]),
+            data_loss_risk=bool(pstatus["data_loss_risk"]),
+            total_feedback=total_fb,
+            helpful_count=helpful_cnt,
+            average_rating=avg_r,
+            saved_fields_count=int(fields_cnt),
+            push_subscriptions_count=int(push_cnt),
+            feedback_by_lang={str(r["lang"]): int(r["cnt"]) for r in lang_rows},
+            top_crops=[{"crop_id": str(r["crop_id"]), "count": int(r["cnt"])} for r in crop_rows],
+        )
+
+    def export_all(self) -> dict[str, Any]:
+        with self._connect() as conn:
+            fields = [dict(r) for r in conn.execute("SELECT * FROM saved_fields").fetchall()]
+            feedback = [dict(r) for r in conn.execute("SELECT * FROM feedback").fetchall()]
+            subs = [
+                {
+                    "id": str(r["id"]),
+                    "anonymous_id": str(r["anonymous_id"]),
+                    "lat_round": r["lat_round"],
+                    "lon_round": r["lon_round"],
+                    "crop_id": r["crop_id"],
+                    "season": r["season"],
+                    "lang": r["lang"],
+                    "created_at": r["created_at"],
+                }
+                for r in conn.execute("SELECT * FROM push_subscriptions").fetchall()
+            ]
+        return {
+            "exported_at": datetime.now(UTC).isoformat(),
+            "persistence": self.persistence_status(),
+            "stats": self.get_aggregate_stats().model_dump(),
+            "saved_fields": fields,
+            "push_subscriptions_redacted": subs,
+            "feedback": feedback,
+        }
+
+
+def build_storage_adapter(settings: Settings) -> StorageAdapter:
+    """Create configured storage adapter, falling back safely to SQLite with a clear warning."""
+    if settings.STORAGE_BACKEND == "catalyst_datastore" and not settings.PERSISTENT_STORE_VERIFIED:
+        logger.warning(
+            "STORAGE_BACKEND=catalyst_datastore requested without PERSISTENT_STORE_VERIFIED=true; "
+            "using SQLiteStorageAdapter."
+        )
+    elif not settings.PERSISTENT_STORE_VERIFIED:
+        logger.warning(
+            "Using SQLiteStorageAdapter without verified persistent store (ephemeral disk risk on AppSail)."
+        )
+    return SQLiteStorageAdapter(settings)

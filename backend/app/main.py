@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 from contextlib import asynccontextmanager
 
@@ -14,10 +16,24 @@ from fastapi.responses import JSONResponse
 from app.config import Settings, get_settings
 from app.middleware import SecurityAndLoggingMiddleware, SlidingWindowRateLimiter
 from app.providers.registry import ProviderRegistry
-from app.routers import ask, crops, health, languages, mandi, voice, weather
+from app.routers import (
+    ask,
+    community,
+    crops,
+    health,
+    languages,
+    mandi,
+    planner,
+    push,
+    soil_card,
+    voice,
+    weather,
+)
 from app.services.db import check_db_ready
 from app.services.ml_model import load_ml_model
+from app.services.push import dispatch_due_push_reminders, get_push_disabled_reason
 from app.services.rules import load_rule_assets
+from app.services.storage import build_storage_adapter
 
 
 def _configure_logging() -> None:
@@ -45,12 +61,41 @@ def create_app(
         app_instance.state.model_status = load_ml_model()
         app_instance.state.ttl_cache = {}
         check_db_ready(str(cfg.resolved_db_path))
+        storage = build_storage_adapter(cfg)
+        app_instance.state.storage = storage
         registry = ProviderRegistry(cfg, transport=provider_transport)
         await registry.startup_validate()
         app_instance.state.providers = registry
+
+        push_task: asyncio.Task[None] | None = None
+        if cfg.push_effectively_enabled:
+
+            async def _push_loop() -> None:
+                while True:
+                    await asyncio.sleep(cfg.PUSH_SCHEDULER_INTERVAL_SECONDS)
+                    try:
+                        await dispatch_due_push_reminders(
+                            storage,
+                            registry=registry,
+                            settings=cfg,
+                            cache=app_instance.state.ttl_cache,
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        logging.getLogger("advisior.push").warning("Scheduler cycle failed: %s", exc)
+
+            push_task = asyncio.create_task(_push_loop())
+        else:
+            logging.getLogger("advisior.push").info(
+                "Web Push scheduler inactive: %s", get_push_disabled_reason(cfg)
+            )
+
         try:
             yield
         finally:
+            if push_task is not None:
+                push_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await push_task
             await registry.aclose()
 
     app = FastAPI(
@@ -66,6 +111,7 @@ def create_app(
     app.state.rule_assets = load_rule_assets()
     app.state.model_status = load_ml_model()
     app.state.ttl_cache = {}
+    app.state.storage = build_storage_adapter(cfg)
     app.state.providers = ProviderRegistry(cfg, transport=provider_transport)
 
     limiter = SlidingWindowRateLimiter(
@@ -82,7 +128,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=cfg.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "X-Request-ID"],
     )
 
@@ -113,6 +159,10 @@ def create_app(
     app.include_router(weather.router)
     app.include_router(mandi.router)
     app.include_router(ask.router)
+    app.include_router(soil_card.router)
+    app.include_router(planner.router)
+    app.include_router(push.router)
+    app.include_router(community.router)
     return app
 
 
