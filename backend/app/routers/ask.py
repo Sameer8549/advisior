@@ -1,24 +1,60 @@
-"""Grounded Ask-the-Advisor SSE endpoint under /v1."""
+"""Grounded Ask-the-Advisor SSE and dev-only diagnostics endpoints under /v1."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from app.config import get_settings
-from app.schemas import AskRequest
+from app.schemas import AskDiagnosticsResponse, AskRequest
 from app.services.ask import stream_ask_sse
+from app.services.kb import load_kb_index
 
 router = APIRouter(prefix="/v1", tags=["ask"])
 
 
 @router.post("/ask")
 async def ask_advisor(payload: AskRequest, request: Request) -> StreamingResponse:
-    """Answer farmer questions via SSE streaming with grounding, tool calls, and safety refusals."""
+    """Answer farmer questions via incremental SSE streaming with grounding, tools, and safety refusals."""
     settings = getattr(request.app.state, "settings", None) or get_settings()
     registry = request.app.state.providers
     cache = getattr(request.app.state, "ttl_cache", None)
+    request_id = getattr(request.state, "request_id", "") or request.headers.get("x-request-id", "")
+    diagnostics_sink = getattr(request.app.state, "ask_diagnostics", None)
     return StreamingResponse(
-        stream_ask_sse(payload, registry=registry, settings=settings, cache=cache),
+        stream_ask_sse(
+            payload,
+            registry=registry,
+            settings=settings,
+            cache=cache,
+            request_id=request_id,
+            diagnostics_sink=diagnostics_sink,
+        ),
         media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.get("/ask/diagnostics", response_model=AskDiagnosticsResponse)
+async def ask_diagnostics(request: Request) -> AskDiagnosticsResponse:
+    """Dev-only non-PII pipeline diagnostics endpoint (active only when DEBUG_TOOLS=1)."""
+    settings = getattr(request.app.state, "settings", None) or get_settings()
+    if not settings.DEBUG_TOOLS:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    registry = request.app.state.providers
+    kb_idx = load_kb_index()
+    diag = getattr(request.app.state, "ask_diagnostics", None) or {}
+    return AskDiagnosticsResponse(
+        debug_enabled=True,
+        kb_chunks=len(kb_idx.chunks),
+        last_request_id=diag.get("last_request_id"),
+        groq_configured=registry.groq.configured,
+        sarvam_configured=registry.sarvam.configured,
+        trends_tool_enabled=settings.ENABLE_TRENDS_TOOL,
+        stages=dict(diag.get("stages") or {}),
+        stage_timings_ms=dict(diag.get("stage_timings_ms") or {}),
     )

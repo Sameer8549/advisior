@@ -169,12 +169,14 @@ def test_recommend_exact_crop_result_shape(tmp_path: Path) -> None:
             "water",
             "duration",
             "risk",
+            "breakdown",
         }
         for rec in body["recommendations"]:
             assert set(rec.keys()) == expected_crop_keys
             assert set(rec["local"].keys()) == {"en", "kn", "hi", "te", "ta"}
             assert 1 <= rec["score"] <= 5
             assert len(rec["sowing"]) == 2
+            assert sum(f["weight_pct"] for f in rec["breakdown"]["factors"]) == 100
 
 
 def test_readable_422_on_invalid_input(tmp_path: Path) -> None:

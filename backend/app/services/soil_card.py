@@ -333,8 +333,8 @@ async def parse_soil_card_image(
                 content_type=safe_mime,
                 language=LANG_TO_BCP47[lang],
                 output_format="md",
-                poll_interval_s=0.8,
-                max_polls=22,
+                poll_interval_s=0.4,
+                max_polls=42,
             ),
             timeout=SOIL_CARD_TIMEOUT_SECONDS,
         )

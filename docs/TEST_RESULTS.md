@@ -1,20 +1,24 @@
 # Verification Results
 
-- **Generated at**: `2026-12-10T05:15:26+05:30`
+- **Generated at**: `2026-12-12T14:08:38+05:30`
 - **Overall**: **NOT READY**
 - **Python**: `3.11.9`
 
 | Check | Status | Duration (s) | Details |
 | --- | --- | ---: | --- |
-| language scope | PASS | 0.34 | OK: strict 5-language scope (en, kn, hi, te, ta) verified. |
-| ruff check | PASS | 0.11 | All checks passed! |
-| ruff format | PASS | 0.09 | 42 files already formatted |
-| pip-audit | PASS | 107.76 | No known vulnerabilities found |
-| backend pytest (unit) | PASS | 21.58 | 62 passed, 15 deselected, 1 warning in 19.59s |
-| backend pytest (live) | PASS | 75.69 | 15 passed, 62 deselected, 1 warning in 73.88s (0:01:13) |
-| pnpm audit | PASS | 1.77 | No known vulnerabilities found |
-| frontend tsc | PASS | 7.73 | Typecheck passed (0 errors) |
-| frontend vitest | BLOCKED | 0.00 | Vitest not installed/configured yet |
-| frontend build | PASS | 3.22 | vite build succeeded |
-| playwright | BLOCKED | 0.00 | Playwright config/tests not configured yet |
-| lighthouse | BLOCKED | 0.00 | lighthouse CLI not installed yet |
+| language scope | PASS | 0.81 | OK: strict 5-language scope (en, kn, hi, te, ta) verified. |
+| openapi types | PASS | 9.14 | Using SQLiteStorageAdapter without verified persistent store (ephemeral disk risk on AppSail). |
+| no simulation | PASS | 0.42 | OK: no simulation patterns found; synced crops/reasons verified; API paths verified against 28 OpenAPI endpoints. |
+| ruff check | PASS | 0.16 | All checks passed! |
+| ruff format | PASS | 0.11 | 66 files already formatted |
+| pip-audit | PASS | 118.89 | No known vulnerabilities found |
+| backend pytest (unit) | PASS | 38.67 | 102 passed, 19 deselected, 1 warning in 34.71s |
+| backend pytest (live) | FAIL | 123.38 | 2 failed, 17 passed, 102 deselected, 1 warning in 121.31s (0:02:01) |
+| pnpm audit | PASS | 1.88 | No known vulnerabilities found |
+| frontend tsc | PASS | 9.52 | Typecheck passed (0 errors) |
+| frontend vitest | PASS | 10.00 | [2m   Duration [22m 7.73s[2m (environment 69%, setup 24%, tests 3%, import 1%, transform 1%, worker 1%)[22m |
+| frontend build | PASS | 3.09 | vite build succeeded |
+| playwright (chromium) | FAIL | 248.73 | 17 passed (4.1m) |
+| playwright (firefox) | FAIL | 329.53 | 16 passed (5.4m) |
+| playwright (webkit) | FAIL | 388.98 | 14 passed (6.4m) |
+| lighthouse | PASS | 22.31 | performance=96, accessibility=100, best-practices=100, seo=91 |

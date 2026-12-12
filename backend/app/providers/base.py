@@ -20,6 +20,18 @@ logger = logging.getLogger("advisior.providers")
 T = TypeVar("T")
 
 _QUERY_KEY_RE = re.compile(r"([?&](?:api[-_]?key|key|token|secret)=)[^&\s]+", re.IGNORECASE)
+_TRY_AGAIN_MS_RE = re.compile(r"try\s+again\s+in\s+(\d+(?:\.\d+)?)\s*(ms|s)\b", re.IGNORECASE)
+
+
+def parse_body_retry_after(body_text: str, max_seconds: float = 5.0) -> float | None:
+    """Extract sub-second or short retry hint from provider 429 error payloads."""
+    m = _TRY_AGAIN_MS_RE.search(body_text)
+    if not m:
+        return None
+    val = float(m.group(1))
+    unit = m.group(2).lower()
+    secs = val / 1000.0 if unit == "ms" else val
+    return max(0.0, min(max_seconds, secs))
 
 
 def redact_secrets(text: str, secrets: list[str] | None = None) -> str:
@@ -322,6 +334,7 @@ class BaseProviderClient:
         files: Any = None,
         require_auth: bool = True,
         timeout_s: float | None = None,
+        retry_on_short_429_s: float = 0.0,
     ) -> tuple[httpx.Response, float]:
         """Execute an HTTP request with circuit breaker, concurrency cap, budget, and retries."""
         if require_auth and not self.configured:
@@ -346,7 +359,10 @@ class BaseProviderClient:
         req_timeout = httpx.Timeout(timeout_s) if timeout_s is not None else self._timeout
 
         last_error: ProviderError | None = None
-        for attempt in range(attempts):
+        short_429_used = False
+        transport_retry_used = False
+        attempt = 0
+        while attempt < attempts:
             if not self.budget.consume():
                 raise ProviderError(
                     provider=self.provider_name,
@@ -382,9 +398,17 @@ class BaseProviderClient:
                 )
                 if idempotent and attempt + 1 < attempts:
                     await asyncio.sleep(self._sleep_backoff(attempt))
+                    attempt += 1
                     continue
                 raise last_error from exc
             except httpx.HTTPError as exc:
+                if (
+                    isinstance(exc, (httpx.RemoteProtocolError, httpx.ConnectError))
+                    and not transport_retry_used
+                ):
+                    transport_retry_used = True
+                    await asyncio.sleep(0.05)
+                    continue
                 self.breaker.record_failure()
                 last_error = ProviderError(
                     provider=self.provider_name,
@@ -395,14 +419,26 @@ class BaseProviderClient:
                 )
                 if idempotent and attempt + 1 < attempts:
                     await asyncio.sleep(self._sleep_backoff(attempt))
+                    attempt += 1
                     continue
                 raise last_error from exc
 
             if resp.status_code == 429:
-                retry_after = parse_retry_after(
+                body_retry = parse_body_retry_after(resp.text, max_seconds=self.max_retry_after_s)
+                hdr_retry = parse_retry_after(
                     resp.headers.get("Retry-After"),
                     max_seconds=self.max_retry_after_s,
                 )
+                retry_after = body_retry if body_retry is not None else hdr_retry
+                if (
+                    not short_429_used
+                    and retry_on_short_429_s > 0
+                    and body_retry is not None
+                    and body_retry <= retry_on_short_429_s
+                ):
+                    short_429_used = True
+                    await asyncio.sleep(min(body_retry + 0.1, retry_on_short_429_s + 0.15))
+                    continue
                 self.breaker.record_failure()
                 last_error = ProviderError(
                     provider=self.provider_name,
@@ -415,6 +451,7 @@ class BaseProviderClient:
                 )
                 if idempotent and attempt + 1 < attempts:
                     await asyncio.sleep(self._sleep_backoff(attempt, retry_after))
+                    attempt += 1
                     continue
                 raise last_error
 
@@ -430,6 +467,7 @@ class BaseProviderClient:
                 )
                 if idempotent and attempt + 1 < attempts:
                     await asyncio.sleep(self._sleep_backoff(attempt))
+                    attempt += 1
                     continue
                 raise last_error
 
@@ -463,6 +501,7 @@ class BaseProviderClient:
         files: Any = None,
         require_auth: bool = True,
         timeout_s: float | None = None,
+        retry_on_short_429_s: float = 0.0,
     ) -> tuple[dict[str, Any], float]:
         """Execute request_raw and safely decode JSON, raising invalid_response on bad JSON."""
         resp, latency_ms = await self.request_raw(
@@ -476,6 +515,7 @@ class BaseProviderClient:
             files=files,
             require_auth=require_auth,
             timeout_s=timeout_s,
+            retry_on_short_429_s=retry_on_short_429_s,
         )
         try:
             payload = resp.json()

@@ -105,6 +105,21 @@ class CropFact(BaseModel):
     value: str
 
 
+class CropFactorBreakdown(BaseModel):
+    factor: Literal["soil", "season", "rain", "water"]
+    weight_pct: int = Field(..., ge=0, le=100)
+    match: Literal["best", "ok", "mismatch"]
+    score_points: float = Field(..., ge=0.0, le=100.0)
+    max_points: float = Field(..., ge=0.0, le=100.0)
+
+
+class CropScoreBreakdown(BaseModel):
+    rule_score: float = Field(..., ge=0.0, le=100.0)
+    ml_delta: float = Field(0.0, ge=-10.0, le=10.0)
+    final_score: float = Field(..., ge=0.0, le=100.0)
+    factors: list[CropFactorBreakdown]
+
+
 class CropResult(BaseModel):
     """Exact CropResult shape consumed by frontend/src/App.tsx."""
 
@@ -121,6 +136,7 @@ class CropResult(BaseModel):
     water: str
     duration: str
     risk: str
+    breakdown: CropScoreBreakdown | None = None
 
 
 class ExcludedCrop(BaseModel):
@@ -356,6 +372,15 @@ class MandiPricesResponse(BaseModel):
     detail: str = ""
 
 
+class AskCropContext(BaseModel):
+    crop_id: str | None = Field(default=None, max_length=40)
+    crop_name: str | None = Field(default=None, max_length=80)
+    soil: SoilType | None = None
+    season: Season | None = None
+    rain: RainLevel | None = None
+    water: WaterSource | None = None
+
+
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=1000)
     lang: LangCode | None = None
@@ -366,6 +391,7 @@ class AskRequest(BaseModel):
     district: str = "Bengaluru"
     season: Season = Season.KHARIF
     tts: bool = False
+    context: AskCropContext | None = None
 
 
 class AskSafetyDecision(BaseModel):
@@ -409,8 +435,21 @@ class AskResult(BaseModel):
     tools_used: list[str] = Field(default_factory=list)
     helpline: str = "1800-180-1551"
     latency_ms: float = 0.0
+    request_id: str = ""
+    stage_timings_ms: dict[str, float] = Field(default_factory=dict)
     audio_base64: str | None = None
     audio_content_type: str | None = None
+
+
+class AskDiagnosticsResponse(BaseModel):
+    debug_enabled: bool = True
+    kb_chunks: int
+    last_request_id: str | None = None
+    groq_configured: bool
+    sarvam_configured: bool
+    trends_tool_enabled: bool
+    stages: dict[str, str] = Field(default_factory=dict)
+    stage_timings_ms: dict[str, float] = Field(default_factory=dict)
 
 
 class MandiMarketsResponse(BaseModel):

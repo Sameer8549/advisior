@@ -327,6 +327,7 @@ class SarvamClient(BaseProviderClient):
             headers=self._headers(),
             data={"language": language, "output_format": output_format},
             files={"file": (filename, file_bytes, content_type)},
+            timeout_s=15.0,
         )
         job_id = submit_payload.get("job_id")
         if not isinstance(job_id, str) or not job_id:

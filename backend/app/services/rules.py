@@ -11,7 +11,9 @@ from typing import Any
 from app.config import DATA_DIR, Settings, get_settings
 from app.schemas import (
     CropFact,
+    CropFactorBreakdown,
     CropResult,
+    CropScoreBreakdown,
     ExcludedCrop,
     RainLevel,
     RecommendRequest,
@@ -454,6 +456,28 @@ def recommend_crops(
             rain_label=labels["rain"][req.rain.value],
             water_label=labels["water"][req.water.value],
         )
+        weights = (
+            ("soil", cfg.RULE_WEIGHT_SOIL),
+            ("season", cfg.RULE_WEIGHT_SEASON),
+            ("rain", cfg.RULE_WEIGHT_RAIN),
+            ("water", cfg.RULE_WEIGHT_WATER),
+        )
+        factor_breakdown = [
+            CropFactorBreakdown(
+                factor=fkey,  # type: ignore[arg-type]
+                weight_pct=round(w * 100),
+                match=item["factors"][fkey][1],  # type: ignore[arg-type]
+                score_points=round(100.0 * w * item["factors"][fkey][0], 1),
+                max_points=round(100.0 * w, 1),
+            )
+            for fkey, w in weights
+        ]
+        score_breakdown = CropScoreBreakdown(
+            rule_score=round(float(item["rule_score"]), 1),
+            ml_delta=round(float(item["ml_delta"]), 1),
+            final_score=round(float(item["final_score"]), 1),
+            factors=factor_breakdown,
+        )
         recommendations.append(
             CropResult(
                 name=crop["name"],
@@ -477,6 +501,7 @@ def recommend_crops(
                 water=crop["water_need"],
                 duration=crop["duration_days"]["display"],
                 risk=crop["risk"],
+                breakdown=score_breakdown,
             )
         )
 

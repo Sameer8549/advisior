@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import json
 import logging
@@ -14,7 +15,14 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import Settings
-from app.providers.base import BaseProviderClient, ProbeResult, ProviderError, ProviderResult
+from app.providers.base import (
+    BaseProviderClient,
+    ProbeResult,
+    ProviderError,
+    ProviderResult,
+    parse_body_retry_after,
+    parse_retry_after,
+)
 
 logger = logging.getLogger("advisior.providers.groq")
 
@@ -156,17 +164,21 @@ class GroqClient(BaseProviderClient):
         max_tokens: int = 1024,
     ) -> ProviderResult[ChatCompletionData]:
         chosen = model or self.settings.GROQ_MODEL_REASONING
+        json_body: dict[str, Any] = {
+            "model": chosen,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        if chosen.startswith("openai/gpt-oss-"):
+            json_body["reasoning_effort"] = "low"
         payload, latency_ms = await self.request_json(
             "POST",
             "/chat/completions",
             idempotent=False,
             headers=self._headers(),
-            json_body={
-                "model": chosen,
-                "messages": messages,
-                "temperature": temperature,
-                "max_tokens": max_tokens,
-            },
+            json_body=json_body,
+            retry_on_short_429_s=6.0,
         )
         choices = payload.get("choices")
         if not isinstance(choices, list) or not choices:
@@ -302,6 +314,7 @@ class GroqClient(BaseProviderClient):
         model: str | None = None,
         temperature: float = 0.0,
         max_tokens: int = 1024,
+        reasoning_effort: str | None = None,
     ) -> ProviderResult[SchemaT]:
         """Request structured JSON matching schema_model (strict json_schema or json_object + Pydantic)."""
         chosen = model or self.settings.GROQ_MODEL_FAST
@@ -326,18 +339,22 @@ class GroqClient(BaseProviderClient):
                 *messages,
             ]
 
+        json_body: dict[str, Any] = {
+            "model": chosen,
+            "messages": req_messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "response_format": response_format,
+        }
+        if reasoning_effort and chosen.startswith("openai/gpt-oss-"):
+            json_body["reasoning_effort"] = reasoning_effort
         payload, latency_ms = await self.request_json(
             "POST",
             "/chat/completions",
             idempotent=False,
             headers=self._headers(),
-            json_body={
-                "model": chosen,
-                "messages": req_messages,
-                "temperature": temperature,
-                "max_tokens": max_tokens,
-                "response_format": response_format,
-            },
+            json_body=json_body,
+            retry_on_short_429_s=6.0,
         )
         choices = payload.get("choices") or []
         content = ((choices[0] if choices else {}).get("message") or {}).get("content", "")
@@ -373,8 +390,36 @@ class GroqClient(BaseProviderClient):
         model: str | None = None,
         max_rounds: int = 3,
         max_tokens: int = 1500,
+        tool_choice: str = "auto",
     ) -> ProviderResult[ChatCompletionData]:
         """Run tool-calling strictly limited to allow-listed read-only tools with Pydantic validation."""
+        result_data: ProviderResult[ChatCompletionData] | None = None
+        async for ev in self.stream_chat_with_tools(
+            messages,
+            tools_registry,
+            model=model,
+            max_rounds=max_rounds,
+            max_tokens=max_tokens,
+            tool_choice=tool_choice,
+            stream=False,
+        ):
+            if ev["type"] == "done":
+                result_data = ev["result"]
+        assert result_data is not None
+        return result_data
+
+    async def stream_chat_with_tools(
+        self,
+        messages: list[dict[str, Any]],
+        tools_registry: dict[str, AllowedTool],
+        *,
+        model: str | None = None,
+        max_rounds: int = 3,
+        max_tokens: int = 1500,
+        tool_choice: str = "auto",
+        stream: bool = True,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Stream Groq tool-calling completions: yields delta tokens as they arrive from upstream."""
         for name, spec in tools_registry.items():
             if not spec.read_only or spec.name != name:
                 raise ProviderError(
@@ -383,6 +428,21 @@ class GroqClient(BaseProviderClient):
                     message=f"Tool {name!r} must be read_only=True and match registry key.",
                     secrets=self._secrets,
                 )
+        if not self.configured:
+            raise ProviderError(
+                provider=self.provider_name,
+                code="unconfigured",
+                message="groq API key is not configured.",
+                secrets=self._secrets,
+            )
+        if not self.breaker.allow_request():
+            raise ProviderError(
+                provider=self.provider_name,
+                code="circuit_open",
+                message="groq circuit breaker is open.",
+                retryable=True,
+                secrets=self._secrets,
+            )
 
         chosen = model or self.settings.GROQ_MODEL_FAST
         tool_defs = [
@@ -399,49 +459,214 @@ class GroqClient(BaseProviderClient):
         history = list(messages)
         tool_records: list[dict[str, Any]] = []
         total_latency = 0.0
+        client = self._get_client()
 
-        for _ in range(max(1, max_rounds)):
-            payload, latency_ms = await self.request_json(
-                "POST",
-                "/chat/completions",
-                idempotent=False,
-                headers=self._headers(),
-                json_body={
-                    "model": chosen,
-                    "messages": history,
-                    "tools": tool_defs,
-                    "tool_choice": "auto",
-                    "max_tokens": max_tokens,
-                    "temperature": 0.1,
-                },
-            )
-            total_latency += latency_ms
-            choices = payload.get("choices") or []
-            if not choices:
-                raise ProviderError(
-                    provider=self.provider_name,
-                    code="invalid_response",
-                    message="Groq tool-calling response missing choices.",
-                    secrets=self._secrets,
-                )
-            choice = choices[0]
-            msg = choice.get("message") or {}
-            tool_calls = msg.get("tool_calls") or []
+        for round_idx in range(max(1, max_rounds)):
+            round_tool_choice = tool_choice if round_idx == 0 else "auto"
+            body: dict[str, Any] = {
+                "model": chosen,
+                "messages": history,
+                "max_tokens": max_tokens,
+                "temperature": 0.1,
+            }
+            if stream:
+                body["stream"] = True
+            if chosen.startswith("openai/gpt-oss-"):
+                body["reasoning_effort"] = "low"
+            if tool_defs:
+                body["tools"] = tool_defs
+                body["tool_choice"] = round_tool_choice
+
+            # Execute single streaming HTTP call (with at most 1 short <=0.8s 429 retry)
+            content_buf: list[str] = []
+            finish_reason: str | None = None
+            usage: dict[str, Any] = {}
+            tool_calls: list[dict[str, Any]] = []
+            resp_model = chosen
+
+            for try_idx in range(2):
+                if not self.budget.consume():
+                    raise ProviderError(
+                        provider=self.provider_name,
+                        code="budget_exceeded",
+                        message="groq request budget exceeded.",
+                        secrets=self._secrets,
+                    )
+                t0 = time.monotonic()
+                content_buf.clear()
+                tool_calls_by_idx: dict[int, dict[str, Any]] = {}
+                try:
+                    async with self._semaphore:
+                        async with client.stream(
+                            "POST",
+                            "/chat/completions",
+                            headers=self._auth_headers(),
+                            json=body,
+                        ) as resp:
+                            if resp.status_code == 429:
+                                raw_err = (await resp.aread()).decode("utf-8", "ignore")
+                                body_retry = parse_body_retry_after(
+                                    raw_err, max_seconds=self.max_retry_after_s
+                                )
+                                retry_after = body_retry
+                                if retry_after is None:
+                                    retry_after = parse_retry_after(
+                                        resp.headers.get("Retry-After"),
+                                        max_seconds=self.max_retry_after_s,
+                                    )
+                                if try_idx == 0 and body_retry is not None and body_retry <= 6.0:
+                                    await asyncio.sleep(min(body_retry + 0.1, 6.2))
+                                    continue
+                                self.breaker.record_failure()
+                                raise ProviderError(
+                                    provider=self.provider_name,
+                                    code="rate_limited",
+                                    status_code=429,
+                                    retry_after_s=retry_after,
+                                    message=f"Rate limited (429): {raw_err[:240]}",
+                                    secrets=self._secrets,
+                                )
+                            if resp.status_code >= 500:
+                                raw_err = (await resp.aread()).decode("utf-8", "ignore")
+                                self.breaker.record_failure()
+                                raise ProviderError(
+                                    provider=self.provider_name,
+                                    code="http_error",
+                                    status_code=resp.status_code,
+                                    message=f"Upstream server error {resp.status_code}: {raw_err[:240]}",
+                                    secrets=self._secrets,
+                                )
+                            if resp.status_code >= 400:
+                                raw_err = (await resp.aread()).decode("utf-8", "ignore")
+                                raise ProviderError(
+                                    provider=self.provider_name,
+                                    code="http_error",
+                                    status_code=resp.status_code,
+                                    message=f"HTTP {resp.status_code}: {raw_err[:240]}",
+                                    secrets=self._secrets,
+                                )
+
+                            self.breaker.record_success()
+                            ctype = (resp.headers.get("content-type") or "").lower()
+                            if "text/event-stream" in ctype:
+                                async for line in resp.aiter_lines():
+                                    if not line.startswith("data: "):
+                                        continue
+                                    chunk_str = line[6:].strip()
+                                    if chunk_str == "[DONE]":
+                                        break
+                                    try:
+                                        obj = json.loads(chunk_str)
+                                    except json.JSONDecodeError:
+                                        continue
+                                    if isinstance(obj.get("model"), str):
+                                        resp_model = obj["model"]
+                                    if isinstance(obj.get("usage"), dict):
+                                        usage = obj["usage"]
+                                    choices = obj.get("choices") or []
+                                    if not choices:
+                                        continue
+                                    ch0 = choices[0]
+                                    if ch0.get("finish_reason"):
+                                        finish_reason = str(ch0["finish_reason"])
+                                    delta = ch0.get("delta") or {}
+                                    d_content = delta.get("content")
+                                    if isinstance(d_content, str) and d_content:
+                                        content_buf.append(d_content)
+                                        yield {"type": "delta", "text": d_content}
+                                    for tc in delta.get("tool_calls") or []:
+                                        idx = int(tc.get("index", 0))
+                                        entry = tool_calls_by_idx.setdefault(
+                                            idx,
+                                            {
+                                                "id": tc.get("id") or f"call_{idx}",
+                                                "type": "function",
+                                                "function": {"name": "", "arguments": ""},
+                                            },
+                                        )
+                                        if tc.get("id"):
+                                            entry["id"] = str(tc["id"])
+                                        fn = tc.get("function") or {}
+                                        if fn.get("name"):
+                                            entry["function"]["name"] += str(fn["name"])
+                                        if fn.get("arguments"):
+                                            entry["function"]["arguments"] += str(fn["arguments"])
+                                tool_calls = [tool_calls_by_idx[k] for k in sorted(tool_calls_by_idx)]
+                            else:
+                                # Handle JSON responses (e.g., unit test MockTransport)
+                                raw_json = (await resp.aread()).decode("utf-8", "ignore")
+                                try:
+                                    payload = json.loads(raw_json)
+                                except json.JSONDecodeError as exc:
+                                    raise ProviderError(
+                                        provider=self.provider_name,
+                                        code="invalid_response",
+                                        status_code=resp.status_code,
+                                        message=f"Malformed JSON from groq: {exc}",
+                                        secrets=self._secrets,
+                                    ) from exc
+                                choices = payload.get("choices") or []
+                                if not choices:
+                                    raise ProviderError(
+                                        provider=self.provider_name,
+                                        code="invalid_response",
+                                        message="Groq tool-calling response missing choices.",
+                                        secrets=self._secrets,
+                                    )
+                                ch0 = choices[0]
+                                msg = ch0.get("message") or {}
+                                resp_model = str(payload.get("model", chosen))
+                                finish_reason = ch0.get("finish_reason")
+                                usage = payload.get("usage") or {}
+                                tool_calls = list(msg.get("tool_calls") or [])
+                                text_out = str(msg.get("content") or "")
+                                if text_out:
+                                    content_buf.append(text_out)
+                                    yield {"type": "delta", "text": text_out}
+                except httpx.TimeoutException as exc:
+                    self.breaker.record_failure()
+                    raise ProviderError(
+                        provider=self.provider_name,
+                        code="timeout",
+                        message=f"Streaming request timed out: {exc}",
+                        secrets=self._secrets,
+                    ) from exc
+                except httpx.HTTPError as exc:
+                    self.breaker.record_failure()
+                    raise ProviderError(
+                        provider=self.provider_name,
+                        code="http_error",
+                        message=f"Transport error: {exc}",
+                        secrets=self._secrets,
+                    ) from exc
+                total_latency += (time.monotonic() - t0) * 1000.0
+                break
+
             if not tool_calls:
-                content = msg.get("content") or ""
-                return ProviderResult(
-                    provider=self.provider_name,
-                    data=ChatCompletionData(
-                        model=str(payload.get("model", chosen)),
-                        content=str(content),
-                        finish_reason=choice.get("finish_reason"),
-                        usage=payload.get("usage") or {},
-                        tool_records=tool_records,
+                final_content = "".join(content_buf)
+                yield {
+                    "type": "done",
+                    "result": ProviderResult(
+                        provider=self.provider_name,
+                        data=ChatCompletionData(
+                            model=resp_model,
+                            content=final_content,
+                            finish_reason=finish_reason,
+                            usage=usage,
+                            tool_records=tool_records,
+                        ),
+                        latency_ms=round(total_latency, 2),
                     ),
-                    latency_ms=round(total_latency, 2),
-                )
+                }
+                return
 
-            history.append(msg)
+            history.append(
+                {
+                    "role": "assistant",
+                    "content": "".join(content_buf) or "",
+                    "tool_calls": tool_calls,
+                }
+            )
             for tc in tool_calls:
                 fn_block = tc.get("function") or {}
                 fn_name = str(fn_block.get("name", ""))
@@ -474,13 +699,13 @@ class GroqClient(BaseProviderClient):
                 tool_output = tool_spec.fn(parsed_args)
                 if inspect.isawaitable(tool_output):
                     tool_output = await tool_output
-                tool_records.append(
-                    {
-                        "tool": fn_name,
-                        "args": parsed_args.model_dump(mode="json"),
-                        "output": tool_output,
-                    }
-                )
+                rec = {
+                    "tool": fn_name,
+                    "args": parsed_args.model_dump(mode="json"),
+                    "output": tool_output,
+                }
+                tool_records.append(rec)
+                yield {"type": "tool_result", **rec}
                 history.append(
                     {
                         "role": "tool",

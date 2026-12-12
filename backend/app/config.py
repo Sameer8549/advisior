@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     )
 
     # Security & network
-    FRONTEND_ORIGIN: str = "http://localhost:4173"
+    FRONTEND_ORIGIN: str = (
+        "http://localhost:4173,http://127.0.0.1:4173,http://localhost:8443,http://127.0.0.1:8443"
+    )
     DB_PATH: str = str(DATA_DIR / "advisior.db")
     STORAGE_BACKEND: Literal["sqlite", "catalyst_datastore"] = "sqlite"
     PERSISTENT_STORE_VERIFIED: bool = False
@@ -36,6 +38,9 @@ class Settings(BaseSettings):
     RATE_LIMIT_MAX_REQUESTS: int = Field(default=60, ge=1)
     RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1)
     MAX_REQUEST_BODY_BYTES: int = Field(default=65536, ge=1024)
+    DEBUG_TOOLS: bool = False
+    ENABLE_TRENDS_TOOL: bool = False
+    ASK_OVERALL_TIMEOUT_SECONDS: float = Field(default=20.0, ge=5.0, le=60.0)
 
     # Deterministic rule weights (must sum to 1.0)
     RULE_WEIGHT_SOIL: float = 0.35

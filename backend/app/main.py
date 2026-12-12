@@ -30,6 +30,7 @@ from app.routers import (
     weather,
 )
 from app.services.db import check_db_ready
+from app.services.kb import load_kb_index
 from app.services.ml_model import load_ml_model
 from app.services.push import dispatch_due_push_reminders, get_push_disabled_reason
 from app.services.rules import load_rule_assets
@@ -59,6 +60,17 @@ def create_app(
         app_instance.state.settings = cfg
         app_instance.state.rule_assets = load_rule_assets()
         app_instance.state.model_status = load_ml_model()
+        kb_index = load_kb_index()
+        if not kb_index.chunks:
+            raise RuntimeError(
+                "Knowledge base index is empty or missing; run scripts/build_kb.py before starting."
+            )
+        app_instance.state.kb_chunk_count = len(kb_index.chunks)
+        app_instance.state.ask_diagnostics = {
+            "kb_chunks": len(kb_index.chunks),
+            "last_request_id": None,
+            "stages": {},
+        }
         app_instance.state.ttl_cache = {}
         check_db_ready(str(cfg.resolved_db_path))
         storage = build_storage_adapter(cfg)
@@ -110,6 +122,8 @@ def create_app(
     app.state.settings = cfg
     app.state.rule_assets = load_rule_assets()
     app.state.model_status = load_ml_model()
+    app.state.kb_chunk_count = 0
+    app.state.ask_diagnostics = {"kb_chunks": 0, "last_request_id": None, "stages": {}}
     app.state.ttl_cache = {}
     app.state.storage = build_storage_adapter(cfg)
     app.state.providers = ProviderRegistry(cfg, transport=provider_transport)
@@ -129,7 +143,7 @@ def create_app(
         allow_origins=cfg.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Request-ID"],
+        allow_headers=["Content-Type", "X-Request-ID", "Cache-Control", "Pragma"],
     )
 
     @app.exception_handler(RequestValidationError)
