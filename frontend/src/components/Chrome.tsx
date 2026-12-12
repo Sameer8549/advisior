@@ -56,18 +56,26 @@ export function InnerHeader({
   backLabel = "Back",
   onBack,
   action,
+  asHeading = false,
 }: {
   title: string;
   backLabel?: string;
   onBack: () => void;
   action?: ReactNode;
+  asHeading?: boolean;
 }) {
   return (
     <header className="inner-header">
       <button aria-label={backLabel} onClick={onBack} type="button">
         <Icon name="back" />
       </button>
-      <strong>{title}</strong>
+      {asHeading ? (
+        <h1 className="inner-header-title" tabIndex={-1}>
+          {title}
+        </h1>
+      ) : (
+        <strong>{title}</strong>
+      )}
       <div>{action}</div>
     </header>
   );

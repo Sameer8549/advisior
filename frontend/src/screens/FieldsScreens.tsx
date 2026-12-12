@@ -1,10 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
-import { submitFeedback, uploadAudioForTranscript } from "../api/client";
-import { type SavedField, getAnonymousId } from "../engine/advisor";
+import { fetchRecommend, submitFeedback, uploadAudioForTranscript } from "../api/client";
+import type { RainLevel, Season, SoilType, WaterSource } from "../api/types";
+import {
+  type Answers,
+  RAIN_UI_TO_ENUM,
+  SEASON_UI_TO_ENUM,
+  SOIL_UI_TO_ENUM,
+  type SavedField,
+  type SoilCardValues,
+  WATER_UI_TO_ENUM,
+  getAnonymousId,
+} from "../engine/advisor";
+import { recommendCropsOffline } from "../engine/offlineRecommend";
 import { pickRecorderMimeType } from "../utils/audio";
+import { BottomSheet } from "../components/BottomSheet";
 import { Icon } from "../components/Icons";
 import { InnerHeader, PrimaryButton } from "../components/Chrome";
+import { ProvenanceChip } from "../components/ProvenanceChip";
 
 function EmptyFields({ locale, onAdd }: { locale: Locale; onAdd: () => void }) {
   const t = I18N_COPY[locale];
@@ -24,28 +37,272 @@ function EmptyFields({ locale, onAdd }: { locale: Locale; onAdd: () => void }) {
   );
 }
 
+function AddFieldSheet({
+  locale,
+  defaultAnswers,
+  soilCard,
+  offlineMode,
+  onClose,
+  onSave,
+}: {
+  locale: Locale;
+  defaultAnswers: Answers;
+  soilCard: SoilCardValues | null;
+  offlineMode: boolean;
+  onClose: () => void;
+  onSave: (draft: {
+    name: string;
+    answers: Answers;
+    cropId: string;
+    cropLabel: string;
+    cropTone: string;
+  }) => Promise<void> | void;
+}) {
+  const t = I18N_COPY[locale];
+  const [name, setName] = useState("");
+  const [soil, setSoil] = useState(
+    defaultAnswers.soil || t.options.soil[0]?.value || "Black / Regur",
+  );
+  const [season, setSeason] = useState(
+    defaultAnswers.season || t.options.season[0]?.value || "Kharif",
+  );
+  const [rain, setRain] = useState(defaultAnswers.rain || t.options.rain[1]?.value || "Medium");
+  const [water, setWater] = useState(
+    defaultAnswers.water || t.options.water[0]?.value || "Rainfed only",
+  );
+  const [saving, setSaving] = useState(false);
+
+  const soilEnum = (SOIL_UI_TO_ENUM[soil] || "black") as SoilType;
+  const seasonEnum = (SEASON_UI_TO_ENUM[season] || "kharif") as Season;
+  const rainEnum = (RAIN_UI_TO_ENUM[rain] || "medium") as RainLevel;
+  const waterEnum = (WATER_UI_TO_ENUM[water] || "rainfed") as WaterSource;
+
+  const offlinePreview = useMemo(
+    () =>
+      recommendCropsOffline({
+        soil: soilEnum,
+        season: seasonEnum,
+        rain: rainEnum,
+        water: waterEnum,
+        locale,
+        ...(soilCard ? { soil_card: soilCard } : {}),
+      }),
+    [soilEnum, seasonEnum, rainEnum, waterEnum, locale, soilCard],
+  );
+  const [livePreview, setLivePreview] = useState(offlinePreview);
+  const [usingLiveApi, setUsingLiveApi] = useState(false);
+
+  useEffect(() => {
+    setLivePreview(offlinePreview);
+    if (offlineMode) {
+      setUsingLiveApi(false);
+      return;
+    }
+    const ac = new AbortController();
+    fetchRecommend(
+      {
+        soil: soilEnum,
+        season: seasonEnum,
+        rain: rainEnum,
+        water: waterEnum,
+        locale,
+        ...(soilCard ? { soil_card: soilCard } : {}),
+      },
+      ac.signal,
+    )
+      .then((res) => {
+        if (!ac.signal.aborted && res.recommendations.length > 0) {
+          setLivePreview(res);
+          setUsingLiveApi(true);
+        }
+      })
+      .catch(() => {
+        if (!ac.signal.aborted) setUsingLiveApi(false);
+      });
+    return () => ac.abort();
+  }, [offlinePreview, offlineMode, soilEnum, seasonEnum, rainEnum, waterEnum, locale, soilCard]);
+
+  const topCrop = livePreview.recommendations[0];
+  const topCropDisplay = topCrop ? topCrop.local[locale] || topCrop.name : "Ragi";
+  const topCropId = topCrop ? topCrop.name.toLowerCase() : "ragi";
+
+  const handleSubmit = async (ev?: React.FormEvent) => {
+    ev?.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setSaving(true);
+    try {
+      await onSave({
+        name: trimmed,
+        answers: { soil, season, rain, water },
+        cropId: topCropId,
+        cropLabel: topCropDisplay,
+        cropTone: `soil-${soilEnum}`,
+      });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <BottomSheet
+      icon="field"
+      locale={locale}
+      onClose={onClose}
+      sheetClass="info-sheet-scroll"
+      title={t.addFieldSheetTitle}
+    >
+      <form className="add-field-form" onSubmit={handleSubmit}>
+        <label className="add-field-label">
+          <span>{t.fieldNameLabel}</span>
+          <input
+            className="add-field-input"
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t.fieldNamePlaceholder}
+            required
+            type="text"
+            value={name}
+          />
+        </label>
+
+        <div className="add-field-label">
+          <span>{t.soilLabel}</span>
+          <div className="chip-row">
+            {t.options.soil.map((opt) => (
+              <button
+                aria-pressed={soil === opt.value}
+                className="filter-chip"
+                key={opt.value}
+                onClick={() => setSoil(opt.value)}
+                type="button"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="add-field-label">
+          <span>{t.seasonLabel}</span>
+          <div className="chip-row">
+            {t.options.season.map((opt) => (
+              <button
+                aria-pressed={season === opt.value}
+                className="filter-chip"
+                key={opt.value}
+                onClick={() => setSeason(opt.value)}
+                type="button"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="add-field-label">
+          <span>{t.rainfallLabel}</span>
+          <div className="chip-row">
+            {t.options.rain.map((opt) => (
+              <button
+                aria-pressed={rain === opt.value}
+                className="filter-chip"
+                key={opt.value}
+                onClick={() => setRain(opt.value)}
+                type="button"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="add-field-label">
+          <span>{t.waterLabel}</span>
+          <div className="chip-row">
+            {t.options.water.map((opt) => (
+              <button
+                aria-pressed={water === opt.value}
+                className="filter-chip"
+                key={opt.value}
+                onClick={() => setWater(opt.value)}
+                type="button"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {topCrop && (
+          <div className="add-field-preview">
+            <small>{t.addFieldPreviewLabel}</small>
+            <strong>
+              {topCropDisplay} — {topCrop.fit} ({topCrop.score}/5)
+            </strong>
+            <ProvenanceChip
+              compact
+              fetchedAt={new Date().toISOString()}
+              locale={locale}
+              offlineResult={!usingLiveApi}
+              source={usingLiveApi ? "Crop Advisor API" : "crops.json"}
+            />
+          </div>
+        )}
+
+        <PrimaryButton
+          disabled={!name.trim() || saving}
+          icon="check"
+          onClick={() => void handleSubmit()}
+        >
+          {saving ? t.working : t.addFieldSaveBtn}
+        </PrimaryButton>
+      </form>
+    </BottomSheet>
+  );
+}
+
 export function MyFieldsScreen({
   locale,
   fields,
+  defaultAnswers,
+  soilCard,
+  offlineMode = false,
   onBack,
-  onAdd,
+  onCreateField,
   onCheckIn,
   onOpenPlanner,
 }: {
   locale: Locale;
   fields: SavedField[];
+  defaultAnswers: Answers;
+  soilCard: SoilCardValues | null;
+  offlineMode?: boolean;
   onBack: () => void;
-  onAdd: () => void;
+  onCreateField: (draft: {
+    name: string;
+    answers: Answers;
+    cropId: string;
+    cropLabel: string;
+    cropTone: string;
+  }) => Promise<void> | void;
   onCheckIn: (field: SavedField) => void;
   onOpenPlanner: (cropId: string, season?: string) => void;
 }) {
   const t = I18N_COPY[locale];
+  const [addOpen, setAddOpen] = useState(false);
+
   return (
     <section className="my-fields-screen screen">
       <InnerHeader
         action={
           fields.length ? (
-            <button aria-label={t.addField} className="header-add" onClick={onAdd} type="button">
+            <button
+              aria-label={t.addField}
+              className="header-add"
+              onClick={() => setAddOpen(true)}
+              type="button"
+            >
               +
             </button>
           ) : undefined
@@ -55,7 +312,7 @@ export function MyFieldsScreen({
         title={t.myFields}
       />
       {fields.length === 0 ? (
-        <EmptyFields locale={locale} onAdd={onAdd} />
+        <EmptyFields locale={locale} onAdd={() => setAddOpen(true)} />
       ) : (
         <div className="fields-content">
           <div className="fields-heading">
@@ -95,6 +352,16 @@ export function MyFieldsScreen({
             ))}
           </div>
         </div>
+      )}
+      {addOpen && (
+        <AddFieldSheet
+          defaultAnswers={defaultAnswers}
+          locale={locale}
+          offlineMode={offlineMode}
+          onClose={() => setAddOpen(false)}
+          onSave={onCreateField}
+          soilCard={soilCard}
+        />
       )}
     </section>
   );

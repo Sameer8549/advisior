@@ -68,20 +68,37 @@ def run_cmd(
     merged_env = os.environ.copy()
     if env:
         merged_env.update(env)
-    proc = subprocess.run(
-        cmd,
-        cwd=str(cwd),
-        env=merged_env,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout_s,
-        check=False,
-    )
-    elapsed = time.monotonic() - start
-    combined = (proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")
-    return proc.returncode, combined.strip(), elapsed
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(cwd),
+            env=merged_env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_s,
+            check=False,
+        )
+        elapsed = time.monotonic() - start
+        combined = (proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")
+        return proc.returncode, combined.strip(), elapsed
+    except subprocess.TimeoutExpired as exc:
+        elapsed = time.monotonic() - start
+        out_str = (
+            exc.stdout.decode("utf-8", "replace")
+            if isinstance(exc.stdout, bytes)
+            else (exc.stdout or "")
+        )
+        err_str = (
+            exc.stderr.decode("utf-8", "replace")
+            if isinstance(exc.stderr, bytes)
+            else (exc.stderr or "")
+        )
+        combined = (
+            out_str + "\n" + err_str + f"\nTimed out after {timeout_s}s"
+        ).strip()
+        return 124, combined, elapsed
 
 
 def find_free_port(preferred: int) -> int:
@@ -167,6 +184,19 @@ def check_openapi_types_drift() -> CheckResult:
     status = "PASS" if rc == 0 else "FAIL"
     summary = out.splitlines()[-1] if out else f"Exit {rc}"
     return CheckResult("openapi types", status, dur, summary, out)
+
+
+def check_no_simulation_script() -> CheckResult:
+    py_bin = venv_exe("python") or sys.executable
+    script = SCRIPTS_DIR / "check_no_simulation.py"
+    if not script.is_file():
+        return CheckResult(
+            "no simulation", "BLOCKED", 0.0, "scripts/check_no_simulation.py missing"
+        )
+    rc, out, dur = run_cmd([py_bin, str(script)])
+    status = "PASS" if rc == 0 else "FAIL"
+    summary = out.splitlines()[-1] if out else f"Exit {rc}"
+    return CheckResult("no simulation", status, dur, summary, out)
 
 
 def check_pip_audit() -> CheckResult:
@@ -303,30 +333,8 @@ def start_servers(
     preview_proc: subprocess.Popen[str] | None = None
     preview_url: str | None = None
 
-    backend_main = BACKEND_DIR / "app" / "main.py"
-    py_bin = venv_exe("python") or sys.executable
-    if backend_main.is_file():
-        backend_port = find_free_port(8000)
-        backend_proc = subprocess.Popen(
-            [
-                py_bin,
-                "-m",
-                "uvicorn",
-                "app.main:app",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                str(backend_port),
-            ],
-            cwd=str(BACKEND_DIR),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-        )
-        wait_for_http(f"http://127.0.0.1:{backend_port}/health", timeout_s=20.0)
-
+    preview_port = find_free_port(4173)
     if pnpm_bin and (FRONTEND_DIR / "dist" / "index.html").is_file():
-        preview_port = find_free_port(4173)
         preview_url = f"http://127.0.0.1:{preview_port}"
         preview_proc = subprocess.Popen(
             [
@@ -339,14 +347,43 @@ def start_servers(
                 "--strictPort",
             ],
             cwd=str(FRONTEND_DIR),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             text=True,
         )
         if not wait_for_http(preview_url, timeout_s=25.0):
             stop_process(preview_proc)
             preview_proc = None
             preview_url = None
+
+    backend_main = BACKEND_DIR / "app" / "main.py"
+    py_bin = venv_exe("python") or sys.executable
+    if backend_main.is_file():
+        backend_port = find_free_port(8000)
+        backend_env = os.environ.copy()
+        backend_env["FRONTEND_ORIGIN"] = (
+            f"http://127.0.0.1:{preview_port},http://localhost:{preview_port},"
+            "http://127.0.0.1:8443,http://localhost:8443"
+        )
+        backend_env.setdefault("RATE_LIMIT_MAX_REQUESTS", "600")
+        backend_proc = subprocess.Popen(
+            [
+                py_bin,
+                "-m",
+                "uvicorn",
+                "app.main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(backend_port),
+            ],
+            cwd=str(BACKEND_DIR),
+            env=backend_env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+        wait_for_http(f"http://127.0.0.1:{backend_port}/health", timeout_s=20.0)
 
     return backend_proc, preview_proc, preview_url
 
@@ -376,10 +413,14 @@ def check_playwright(
 
     results: list[CheckResult] = []
     for browser in ("chromium", "firefox", "webkit"):
+        pw_env = {"PLAYWRIGHT_BASE_URL": preview_url}
+        if browser == "firefox" and sys.platform == "win32":
+            pw_env["MOZ_DISABLE_CONTENT_SANDBOX"] = "1"
         rc, out, dur = run_cmd(
             [pnpm_bin, "exec", "playwright", "test", f"--project={browser}"],
             cwd=FRONTEND_DIR,
-            env={"PLAYWRIGHT_BASE_URL": preview_url},
+            timeout_s=720,
+            env=pw_env,
         )
         status = "PASS" if rc == 0 else "FAIL"
         summary = out.splitlines()[-1] if out else f"Exit {rc}"
@@ -399,25 +440,35 @@ def check_lighthouse(npx_bin: str | None, preview_url: str | None) -> CheckResul
             "lighthouse", "BLOCKED", 0.0, "npx not found via shutil.which"
         )
     lh_bin = shutil.which("lighthouse")
-    if (
-        not lh_bin
-        and not (FRONTEND_DIR / "node_modules" / ".bin" / "lighthouse.cmd").is_file()
-    ):
+    local_lh = FRONTEND_DIR / "node_modules" / ".bin" / "lighthouse.cmd"
+    if not lh_bin and not local_lh.is_file():
         return CheckResult(
             "lighthouse", "BLOCKED", 0.0, "lighthouse CLI not installed yet"
         )
+    chrome_env: dict[str, str] = {}
+    if not os.environ.get("CHROME_PATH"):
+        pw_cache = Path.home() / "AppData" / "Local" / "ms-playwright"
+        for cand in sorted(
+            pw_cache.glob("chromium-*/chrome-win64/chrome.exe"), reverse=True
+        ):
+            if cand.is_file():
+                chrome_env["CHROME_PATH"] = str(cand)
+                break
     out_json = REPO_ROOT / ".lighthouse.report.json"
     try:
+        lh_exec = str(local_lh) if local_lh.is_file() else (lh_bin or npx_bin)
         cmd = [
-            lh_bin or npx_bin,
-            *([] if lh_bin else ["--no-install", "lighthouse"]),
+            lh_exec,
             preview_url,
+            "--only-categories=performance,accessibility,best-practices,seo",
             "--output=json",
             f"--output-path={out_json}",
             "--chrome-flags=--headless --no-sandbox",
             "--quiet",
         ]
-        rc, out, dur = run_cmd(cmd, cwd=REPO_ROOT, timeout_s=180)
+        rc, out, dur = run_cmd(
+            cmd, cwd=FRONTEND_DIR, timeout_s=180, env=chrome_env or None
+        )
         if rc != 0 or not out_json.is_file():
             return CheckResult(
                 "lighthouse",
@@ -430,7 +481,11 @@ def check_lighthouse(npx_bin: str | None, preview_url: str | None) -> CheckResul
         cats = data.get("categories", {})
         scores = {k: round((v.get("score") or 0) * 100) for k, v in cats.items()}
         summary = ", ".join(f"{k}={v}" for k, v in scores.items()) or "Report generated"
-        return CheckResult("lighthouse", "PASS", dur, summary)
+        required = ("performance", "accessibility", "best-practices", "seo")
+        status = "PASS" if all(scores.get(cat, 0) >= 90 for cat in required) else "FAIL"
+        return CheckResult(
+            "lighthouse", status, dur, summary, out if status == "FAIL" else ""
+        )
     finally:
         if out_json.is_file():
             out_json.unlink()
@@ -462,26 +517,45 @@ def main() -> int:
     npx_bin = shutil.which("npx")
     pkg = read_frontend_pkg()
 
-    results: list[CheckResult] = [
-        check_language_scope_script(),
-        check_openapi_types_drift(),
-        check_ruff(["check"], "ruff check"),
-        check_ruff(["format", "--check"], "ruff format"),
-        check_pip_audit(),
-        check_pytest("not live", "backend pytest (unit)", is_live=False),
-        check_pytest("live", "backend pytest (live)", is_live=True),
-        check_pnpm_audit(pnpm_bin),
-        check_tsc(pnpm_bin),
-        check_vitest(pnpm_bin, pkg),
-        check_frontend_build(pnpm_bin),
+    results: list[CheckResult] = []
+    checks = [
+        check_language_scope_script,
+        check_openapi_types_drift,
+        check_no_simulation_script,
+        lambda: check_ruff(["check"], "ruff check"),
+        lambda: check_ruff(["format", "--check"], "ruff format"),
+        check_pip_audit,
+        lambda: check_pytest("not live", "backend pytest (unit)", is_live=False),
+        lambda: check_pytest("live", "backend pytest (live)", is_live=True),
+        lambda: check_pnpm_audit(pnpm_bin),
+        lambda: check_tsc(pnpm_bin),
+        lambda: check_vitest(pnpm_bin, pkg),
+        lambda: check_frontend_build(pnpm_bin),
     ]
+    for fn in checks:
+        res = fn()
+        results.append(res)
+        print(
+            f"[{res.name}] {res.status} ({res.duration_s:.1f}s): {res.summary}",
+            flush=True,
+        )
 
     backend_proc: subprocess.Popen[str] | None = None
     preview_proc: subprocess.Popen[str] | None = None
     try:
         backend_proc, preview_proc, preview_url = start_servers(pnpm_bin)
-        results.extend(check_playwright(pnpm_bin, preview_url))
-        results.append(check_lighthouse(npx_bin, preview_url))
+        for res in check_playwright(pnpm_bin, preview_url):
+            results.append(res)
+            print(
+                f"[{res.name}] {res.status} ({res.duration_s:.1f}s): {res.summary}",
+                flush=True,
+            )
+        lh_res = check_lighthouse(npx_bin, preview_url)
+        results.append(lh_res)
+        print(
+            f"[{lh_res.name}] {lh_res.status} ({lh_res.duration_s:.1f}s): {lh_res.summary}",
+            flush=True,
+        )
     finally:
         stop_process(preview_proc)
         stop_process(backend_proc)

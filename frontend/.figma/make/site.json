@@ -1,7 +1,8 @@
 {
+  "title": "Crop Advisor — Advisior",
   "description": "Helps Indian farmers identify the three crops best suited to their field and season, with clear guidance on why each crop fits.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,

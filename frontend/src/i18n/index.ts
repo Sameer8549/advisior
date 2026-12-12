@@ -1,8 +1,4 @@
 import en from "./en.json";
-import hi from "./hi.json";
-import kn from "./kn.json";
-import ta from "./ta.json";
-import te from "./te.json";
 
 export type Locale = "en" | "kn" | "hi" | "te" | "ta";
 export type TranslationBundle = typeof en;
@@ -11,11 +7,30 @@ export const SUPPORTED_LOCALES: readonly Locale[] = ["en", "kn", "hi", "te", "ta
 
 export const I18N_COPY: Record<Locale, TranslationBundle> = {
   en,
-  kn: kn as TranslationBundle,
-  hi: hi as TranslationBundle,
-  te: te as TranslationBundle,
-  ta: ta as TranslationBundle,
+  kn: en,
+  hi: en,
+  te: en,
+  ta: en,
 };
+
+const loadedLocales = new Set<Locale>(["en"]);
+
+export async function ensureLocaleLoaded(locale: Locale): Promise<TranslationBundle> {
+  if (loadedLocales.has(locale)) return I18N_COPY[locale];
+  let bundle: TranslationBundle = en;
+  if (locale === "kn") {
+    bundle = (await import("./kn.json")).default as TranslationBundle;
+  } else if (locale === "hi") {
+    bundle = (await import("./hi.json")).default as TranslationBundle;
+  } else if (locale === "te") {
+    bundle = (await import("./te.json")).default as TranslationBundle;
+  } else if (locale === "ta") {
+    bundle = (await import("./ta.json")).default as TranslationBundle;
+  }
+  I18N_COPY[locale] = bundle;
+  loadedLocales.add(locale);
+  return bundle;
+}
 
 export const LANGUAGE_TILES: Array<{
   locale: Locale;
@@ -61,5 +76,8 @@ export const LANGUAGE_TILES: Array<{
 ];
 
 export function isReviewedLanguage(locale: Locale): boolean {
-  return Boolean(I18N_COPY[locale]?._meta?.reviewed);
+  if (loadedLocales.has(locale)) {
+    return Boolean(I18N_COPY[locale]?._meta?.reviewed);
+  }
+  return Boolean(LANGUAGE_TILES.find((tile) => tile.locale === locale)?.reviewed);
 }

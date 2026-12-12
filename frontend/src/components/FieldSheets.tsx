@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
 import {
   type AdvisorDaysResponse,
   type MandiPricesResponse,
   type PlannerResponse,
   downloadPlannerIcs,
+  fetchCropList,
   fetchMandiPrices,
   fetchPlanner,
   fetchShareText,
@@ -13,10 +14,14 @@ import type { AdvisorDay, DayAlert, SourceInfo } from "../api/types";
 import { useCachedQuery } from "../api/useCachedQuery";
 import {
   type Answers,
+  DEFAULT_CROP_IDS,
   type FieldLocation,
   SEASON_UI_TO_ENUM,
+  SOIL_UI_TO_ENUM,
+  type SoilCardValues,
   type UiCropResult,
 } from "../engine/advisor";
+import { BottomSheet } from "./BottomSheet";
 import { CropIllustration, Icon, Logo } from "./Icons";
 import { PrimaryButton } from "./Chrome";
 import { ProvenanceChip } from "./ProvenanceChip";
@@ -25,45 +30,38 @@ export function SoilTestSheet({ locale, onClose }: { locale: Locale; onClose: ()
   const t = I18N_COPY[locale];
   const stepClasses = ["colour-test", "squeeze-test", "ribbon-test"];
   return (
-    <div className="sheet-backdrop soil-test-backdrop">
-      <div aria-modal="true" className="bottom-sheet soil-test-sheet" role="dialog">
-        <span className="drag-handle" />
-        <div className="sheet-heading">
-          <div>
-            <span className="sheet-icon">
-              <Icon name="field" size={26} />
-            </span>
-            <h2>{t.soilTestTitle}</h2>
-          </div>
-          <button aria-label={t.close} onClick={onClose} type="button">
-            <Icon name="close" />
-          </button>
-        </div>
-        <div className="soil-test-steps">
-          {t.soilTestSteps.map((item, idx) => (
-            <article key={item.title}>
-              <span className="test-number">{idx + 1}</span>
-              <div className={`test-art ${stepClasses[idx] ?? "colour-test"}`}>
-                {idx === 0 ? (
-                  <>
-                    <i />
-                    <i />
-                    <i />
-                  </>
-                ) : (
-                  <span />
-                )}
-              </div>
-              <div>
-                <strong>{item.title}</strong>
-                <p>{item.detail}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-        <PrimaryButton onClick={onClose}>{t.soilTestAction}</PrimaryButton>
+    <BottomSheet
+      backdropClass="soil-test-backdrop"
+      icon="field"
+      locale={locale}
+      onClose={onClose}
+      sheetClass="soil-test-sheet"
+      title={t.soilTestTitle}
+    >
+      <div className="soil-test-steps">
+        {t.soilTestSteps.map((item, idx) => (
+          <article key={item.title}>
+            <span className="test-number">{idx + 1}</span>
+            <div className={`test-art ${stepClasses[idx] ?? "colour-test"}`}>
+              {idx === 0 ? (
+                <>
+                  <i />
+                  <i />
+                  <i />
+                </>
+              ) : (
+                <span />
+              )}
+            </div>
+            <div>
+              <strong>{item.title}</strong>
+              <p>{item.detail}</p>
+            </div>
+          </article>
+        ))}
       </div>
-    </div>
+      <PrimaryButton onClick={onClose}>{t.soilTestAction}</PrimaryButton>
+    </BottomSheet>
   );
 }
 
@@ -95,6 +93,16 @@ export function WhySheet({
   const t = I18N_COPY[locale];
   const months = t.months;
   const [dragStart, setDragStart] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") onToggle();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onToggle]);
+
   const sourceLabel = sources?.length
     ? sources.map((s) => s.name).join(", ")
     : `Crop Advisor Rules ${rulesVersion || "v1"}`;
@@ -236,20 +244,15 @@ export function CompareSheet({
     { label: t.compareRows.risk, key: "risk", best: [0] },
   ];
   return (
-    <div className="sheet-backdrop result-backdrop">
-      <div aria-modal="true" className="bottom-sheet compare-sheet" role="dialog">
-        <span className="drag-handle" />
-        <div className="sheet-heading">
-          <div>
-            <span className="sheet-icon">
-              <Icon name="field" />
-            </span>
-            <h2>{t.compareTop3}</h2>
-          </div>
-          <button aria-label={t.close} onClick={onClose} type="button">
-            <Icon name="close" />
-          </button>
-        </div>
+    <BottomSheet
+      backdropClass="result-backdrop"
+      icon="field"
+      locale={locale}
+      onClose={onClose}
+      sheetClass="compare-sheet"
+      title={t.compareTop3}
+    >
+      <div className="compare-table-scroll">
         <div className="compare-table">
           <div className="compare-head">
             <span />
@@ -272,7 +275,7 @@ export function CompareSheet({
           ))}
         </div>
       </div>
-    </div>
+    </BottomSheet>
   );
 }
 
@@ -355,37 +358,30 @@ export function ShareSheet({
   };
 
   return (
-    <div className="sheet-backdrop result-backdrop">
-      <div aria-modal="true" className="bottom-sheet share-sheet" role="dialog">
-        <span className="drag-handle" />
-        <div className="sheet-heading">
-          <div>
-            <span className="sheet-icon">
-              <Icon name="share" />
-            </span>
-            <h2>{t.shareYourMatch}</h2>
-          </div>
-          <button aria-label={t.close} onClick={onClose} type="button">
-            <Icon name="close" />
-          </button>
+    <BottomSheet
+      backdropClass="result-backdrop"
+      icon="share"
+      locale={locale}
+      onClose={onClose}
+      sheetClass="share-sheet"
+      title={t.shareYourMatch}
+    >
+      <div className={`share-card ${crop.tone}`}>
+        <Logo label={t.appTitle} />
+        <div>
+          <span>{t.bestCropMatch}</span>
+          <h3>{cropDisplay}</h3>
+          <strong>{crop.fit}</strong>
         </div>
-        <div className={`share-card ${crop.tone}`}>
-          <Logo label={t.appTitle} />
-          <div>
-            <span>{t.bestCropMatch}</span>
-            <h3>{cropDisplay}</h3>
-            <strong>{crop.fit}</strong>
-          </div>
-          <CropIllustration crop={crop} />
-          <p>
-            {answers.soil} · {answers.season} · {answers.rain} · {answers.water}
-          </p>
-        </div>
-        <PrimaryButton icon="share" onClick={send}>
-          {t.sendOnWhatsApp}
-        </PrimaryButton>
+        <CropIllustration crop={crop} />
+        <p>
+          {answers.soil} · {answers.season} · {answers.rain} · {answers.water}
+        </p>
       </div>
-    </div>
+      <PrimaryButton icon="share" onClick={send}>
+        {t.sendOnWhatsApp}
+      </PrimaryButton>
+    </BottomSheet>
   );
 }
 
@@ -409,79 +405,71 @@ export function AdvisorDaysSheet({
   const isOk = daysData?.status === "ok";
 
   return (
-    <div className="sheet-backdrop" role="presentation">
-      <div aria-modal="true" className="bottom-sheet info-sheet-scroll" role="dialog">
-        <span className="drag-handle" />
-        <div className="sheet-heading">
-          <div>
-            <span className="sheet-icon">
-              <Icon name="calendar" size={26} />
-            </span>
-            <h2>{t.daysAdvisorTitle}</h2>
-          </div>
-          <button aria-label={t.close} onClick={onClose} type="button">
-            <Icon name="close" />
-          </button>
-        </div>
-        {!isOk ? (
-          <>
-            <p className="provenance-meta">{t.weatherUnavailable}</p>
-            <ProvenanceChip
-              locale={locale}
-              source={daysData?.source || t.weatherLiveSource}
-              unavailable
-            />
-          </>
-        ) : (
-          <>
-            <div className="days-sheet-list">
-              {days.map((day) => (
-                <article className="day-rule-card" key={day.date}>
-                  <header>
-                    <strong>{day.date}</strong>
-                    <small>
-                      {day.precipitation_sum_mm ?? 0} mm · {day.temp_max_c ?? "--"} C ·{" "}
-                      {day.wind_speed_max_kmh ?? "--"} km/h
-                    </small>
-                  </header>
-                  <div className="day-actions-grid">
-                    {(day.activities ?? []).map((act) => (
-                      <div className="day-action-row" key={act.action}>
-                        <span>
-                          <strong>{t.dayActions[act.action]}:</strong> {act.reason}
-                        </span>
-                        <span className={`status-badge status-${act.status}`}>
-                          {t.dayStatuses[act.status]}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  {(day.alerts ?? []).map((al) => (
-                    <div className="alert-pill" key={`${day.date}-${al.code}`}>
-                      {al.message}
+    <BottomSheet
+      icon="calendar"
+      locale={locale}
+      onClose={onClose}
+      sheetClass="info-sheet-scroll"
+      title={t.daysAdvisorTitle}
+    >
+      {!isOk ? (
+        <>
+          <p className="provenance-meta">{t.weatherUnavailable}</p>
+          <ProvenanceChip
+            locale={locale}
+            source={daysData?.source || t.weatherLiveSource}
+            unavailable
+          />
+        </>
+      ) : (
+        <>
+          <div className="days-sheet-list">
+            {days.map((day) => (
+              <article className="day-rule-card" key={day.date}>
+                <header>
+                  <strong>{day.date}</strong>
+                  <small>
+                    {day.precipitation_sum_mm ?? 0} mm · {day.temp_max_c ?? "--"} C ·{" "}
+                    {day.wind_speed_max_kmh ?? "--"} km/h
+                  </small>
+                </header>
+                <div className="day-actions-grid">
+                  {(day.activities ?? []).map((act) => (
+                    <div className="day-action-row" key={act.action}>
+                      <span>
+                        <strong>{t.dayActions[act.action]}:</strong> {act.reason}
+                      </span>
+                      <span className={`status-badge status-${act.status}`}>
+                        {t.dayStatuses[act.status]}
+                      </span>
                     </div>
                   ))}
-                </article>
-              ))}
-            </div>
-            <ProvenanceChip
-              cacheAgeSeconds={cacheAgeSeconds ?? daysData.cache_age_seconds}
-              cached={Boolean(fromCache || daysData.cached)}
-              fetchedAt={daysData.fetched_at || updatedAt}
-              locale={locale}
-              source={daysData.source || t.weatherLiveSource}
-            />
-            {daysData.thresholds_source && (
-              <p className="provenance-meta">
-                {t.thresholdsNote
-                  .replace("{verification}", daysData.thresholds_verification || t.todoVerifyBadge)
-                  .replace("{source}", daysData.thresholds_source)}
-              </p>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+                </div>
+                {(day.alerts ?? []).map((al) => (
+                  <div className="alert-pill" key={`${day.date}-${al.code}`}>
+                    {al.message}
+                  </div>
+                ))}
+              </article>
+            ))}
+          </div>
+          <ProvenanceChip
+            cacheAgeSeconds={cacheAgeSeconds ?? daysData.cache_age_seconds}
+            cached={Boolean(fromCache || daysData.cached)}
+            fetchedAt={daysData.fetched_at || updatedAt}
+            locale={locale}
+            source={daysData.source || t.weatherLiveSource}
+          />
+          {daysData.thresholds_source && (
+            <p className="provenance-meta">
+              {t.thresholdsNote
+                .replace("{verification}", daysData.thresholds_verification || t.todoVerifyBadge)
+                .replace("{source}", daysData.thresholds_source)}
+            </p>
+          )}
+        </>
+      )}
+    </BottomSheet>
   );
 }
 
@@ -497,7 +485,13 @@ export function MandiSheet({
   onClose: () => void;
 }) {
   const t = I18N_COPY[locale];
-  const crops = ["tur", "rice", "jowar", "ragi", "maize", "cotton", "groundnut", "sugarcane"];
+  const { data: apiCropIds } = useCachedQuery<string[]>(
+    "crops:list",
+    (signal) => fetchCropList(signal),
+    { staleTimeMs: 60 * 60 * 1000 },
+  );
+  const crops: readonly string[] =
+    apiCropIds && apiCropIds.length > 0 ? apiCropIds : DEFAULT_CROP_IDS;
   const [commodity, setCommodity] = useState(initialCommodity);
 
   const queryKey = `mandi:${location.state}:${location.district}:${commodity}:${locale}`;
@@ -522,101 +516,89 @@ export function MandiSheet({
   const records = data?.records ?? [];
 
   return (
-    <div className="sheet-backdrop" role="presentation">
-      <div aria-modal="true" className="bottom-sheet info-sheet-scroll" role="dialog">
-        <span className="drag-handle" />
-        <div className="sheet-heading">
-          <div>
-            <span className="sheet-icon">
-              <Icon name="sprout" size={26} />
-            </span>
-            <h2>{t.mandiTitle}</h2>
-          </div>
-          <button aria-label={t.close} onClick={onClose} type="button">
-            <Icon name="close" />
+    <BottomSheet
+      icon="sprout"
+      locale={locale}
+      onClose={onClose}
+      sheetClass="info-sheet-scroll"
+      title={t.mandiTitle}
+    >
+      <p className="provenance-meta">{t.mandiRankingNote}</p>
+      <div className="voice-confirm-chips">
+        {crops.map((c) => (
+          <button
+            aria-pressed={commodity === c}
+            className="voice-chip"
+            key={c}
+            onClick={() => setCommodity(c)}
+            type="button"
+          >
+            {c.toUpperCase()}
           </button>
+        ))}
+      </div>
+      {data?.msp && (
+        <div className="msp-banner">
+          <div>
+            {t.mspReference
+              .replace("{type}", data.msp.price_type || "MSP")
+              .replace("{year}", data.msp.year)
+              .replace("{price}", String(data.msp.msp))}
+          </div>
+          <small>
+            {data.msp.verification || t.todoVerifyBadge} · {data.msp.source_url}
+          </small>
         </div>
-        <p className="provenance-meta">{t.mandiRankingNote}</p>
-        <div className="voice-confirm-chips">
-          {crops.map((c) => (
-            <button
-              aria-pressed={commodity === c}
-              className="voice-chip"
-              key={c}
-              onClick={() => setCommodity(c)}
-              type="button"
-            >
-              {c.toUpperCase()}
-            </button>
+      )}
+      {isLoading && <p>{t.mandiLoading}</p>}
+      {!isLoading && (!data || data.status === "unavailable") && (
+        <>
+          <p className="provenance-meta">{t.mandiUnavailable}</p>
+          <ProvenanceChip locale={locale} source={data?.source || "Agmarknet"} unavailable />
+        </>
+      )}
+      {!isLoading && data?.status === "empty" && <p className="provenance-meta">{t.mandiEmpty}</p>}
+      {!isLoading && data?.status === "ok" && (
+        <div className="mandi-list">
+          {records.slice(0, 10).map((rec, idx) => (
+            <article className="mandi-card" key={`${rec.market}-${rec.variety ?? ""}-${idx}`}>
+              <header>
+                <strong>
+                  {rec.market} ({rec.district})
+                </strong>
+                <span className="status-badge status-good">{rec.price_label || "Latest"}</span>
+              </header>
+              <div>
+                <strong>{t.mandiModal.replace("{price}", String(rec.modal_price ?? "--"))}</strong>{" "}
+                ·{" "}
+                <span>
+                  {t.mandiRange
+                    .replace("{min}", String(rec.min_price ?? "--"))
+                    .replace("{max}", String(rec.max_price ?? "--"))}
+                </span>
+              </div>
+              <small className="provenance-meta">
+                {t.mandiArrival}: {rec.arrival_date} · {rec.commodity} ({rec.variety || "-"})
+                {rec.distance_km != null ? ` · ${rec.distance_km} km` : ""}
+              </small>
+            </article>
           ))}
         </div>
-        {data?.msp && (
-          <div className="msp-banner">
-            <div>
-              {t.mspReference
-                .replace("{type}", data.msp.price_type || "MSP")
-                .replace("{year}", data.msp.year)
-                .replace("{price}", String(data.msp.msp))}
-            </div>
-            <small>
-              {data.msp.verification || t.todoVerifyBadge} · {data.msp.source_url}
-            </small>
-          </div>
-        )}
-        {isLoading && <p>{t.mandiLoading}</p>}
-        {!isLoading && (!data || data.status === "unavailable") && (
-          <>
-            <p className="provenance-meta">{t.mandiUnavailable}</p>
-            <ProvenanceChip locale={locale} source={data?.source || "Agmarknet"} unavailable />
-          </>
-        )}
-        {!isLoading && data?.status === "empty" && (
-          <p className="provenance-meta">{t.mandiEmpty}</p>
-        )}
-        {!isLoading && data?.status === "ok" && (
-          <div className="mandi-list">
-            {records.slice(0, 10).map((rec, idx) => (
-              <article className="mandi-card" key={`${rec.market}-${rec.variety ?? ""}-${idx}`}>
-                <header>
-                  <strong>
-                    {rec.market} ({rec.district})
-                  </strong>
-                  <span className="status-badge status-good">{rec.price_label || "Latest"}</span>
-                </header>
-                <div>
-                  <strong>
-                    {t.mandiModal.replace("{price}", String(rec.modal_price ?? "--"))}
-                  </strong>{" "}
-                  ·{" "}
-                  <span>
-                    {t.mandiRange
-                      .replace("{min}", String(rec.min_price ?? "--"))
-                      .replace("{max}", String(rec.max_price ?? "--"))}
-                  </span>
-                </div>
-                <small className="provenance-meta">
-                  {t.mandiArrival}: {rec.arrival_date} · {rec.commodity} ({rec.variety || "-"})
-                  {rec.distance_km != null ? ` · ${rec.distance_km} km` : ""}
-                </small>
-              </article>
-            ))}
-          </div>
-        )}
-        {data && (
-          <>
-            <ProvenanceChip
-              cacheAgeSeconds={cacheAgeSeconds}
-              cached={fromCache || Boolean(data.cached)}
-              fetchedAt={data.fetched_at || updatedAt}
-              locale={locale}
-              source={data.source || "Agmarknet (data.gov.in)"}
-              unavailable={data.status === "unavailable"}
-            />
-            {data.trend_note && <p className="provenance-meta">{data.trend_note}</p>}
-          </>
-        )}
-      </div>
-    </div>
+      )}
+      {data && (
+        <>
+          <ProvenanceChip
+            cacheAgeSeconds={cacheAgeSeconds}
+            cached={fromCache || Boolean(data.cached)}
+            fetchedAt={data.fetched_at || updatedAt}
+            locale={locale}
+            source={data.source || "Agmarknet (data.gov.in)"}
+            unavailable={data.status === "unavailable"}
+          />
+          {data.trend_note && <p className="provenance-meta">{data.trend_note}</p>}
+        </>
+      )}
+    </BottomSheet>
   );
 }
 
@@ -634,7 +616,14 @@ export function PlannerSheet({
   onClose: () => void;
 }) {
   const t = I18N_COPY[locale];
-  const [selectedCrop, setSelectedCrop] = useState(cropId || "ragi");
+  const { data: apiCropIds } = useCachedQuery<string[]>(
+    "crops:list",
+    (signal) => fetchCropList(signal),
+    { staleTimeMs: 60 * 60 * 1000 },
+  );
+  const crops: readonly string[] =
+    apiCropIds && apiCropIds.length > 0 ? apiCropIds : DEFAULT_CROP_IDS;
+  const [selectedCrop, setSelectedCrop] = useState(cropId || crops[0] || "tur");
   const [downloading, setDownloading] = useState(false);
 
   const seasonEnum = SEASON_UI_TO_ENUM[season] || season.toLowerCase() || "kharif";
@@ -691,106 +680,317 @@ export function PlannerSheet({
   };
 
   return (
-    <div className="sheet-backdrop" role="presentation">
-      <div aria-modal="true" className="bottom-sheet days-sheet" role="dialog">
-        <span className="drag-handle" />
-        <div className="sheet-heading">
-          <div>
-            <span className="sheet-icon">
-              <Icon name="calendar" />
-            </span>
-            <h2>{t.plannerTitle}</h2>
-          </div>
-          <button aria-label={t.close} onClick={onClose} type="button">
-            <Icon name="close" />
+    <BottomSheet
+      icon="calendar"
+      locale={locale}
+      onClose={onClose}
+      sheetClass="days-sheet"
+      title={t.plannerTitle}
+    >
+      <div className="chip-row">
+        {crops.map((cid) => (
+          <button
+            className={`filter-chip ${selectedCrop === cid ? "is-active" : ""}`}
+            key={cid}
+            onClick={() => setSelectedCrop(cid)}
+            type="button"
+          >
+            {cid.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      {isLoading ? (
+        <p className="sheet-copy">{t.loadingResults}</p>
+      ) : !plan ? (
+        <>
+          <p className="sheet-copy">{t.plannerUnavailable}</p>
+          <ProvenanceChip locale={locale} source="Crop Advisor Planner" unavailable />
+        </>
+      ) : (
+        <div className="days-list">
+          <article className="day-rule-card">
+            <header>
+              <strong>
+                {plan.crop_name} · {plan.season}
+              </strong>
+              <span className="status-badge status-good">
+                {plan.verification || t.todoVerifyBadge}
+              </span>
+            </header>
+            <div className="day-actions-grid">
+              <div className="day-action-row">
+                <span>{t.sowingWindow}</span>
+                <strong>
+                  {plan.sowing_window_label} ({plan.sowing_date})
+                </strong>
+              </div>
+              <div className="day-action-row">
+                <span>{t.plannerHarvestWindow}</span>
+                <strong>
+                  {plan.expected_harvest_start} → {plan.expected_harvest_end} ({plan.duration_label}
+                  )
+                </strong>
+              </div>
+            </div>
+            {alerts.map((al) => (
+              <div className="alert-pill" key={`${al.code}-${al.message}`}>
+                <Icon name="alert" size={14} /> {al.message}
+              </div>
+            ))}
+          </article>
+          {plan.forecast_status === "ok" &&
+            forecastDays.slice(0, 3).map((d) => (
+              <article className="day-rule-card" key={d.date}>
+                <header>
+                  <strong>{d.date}</strong>
+                  <span>{d.precipitation_sum_mm ?? "--"} mm</span>
+                </header>
+                <div className="day-actions-grid">
+                  {(d.activities ?? []).slice(0, 2).map((act) => (
+                    <div className="day-action-row" key={act.action}>
+                      <span>{t.dayActions[act.action]}</span>
+                      <span className={`status-badge status-${act.status}`}>
+                        {t.dayStatuses[act.status]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ))}
+          <PrimaryButton disabled={downloading} icon="download" onClick={downloadIcs}>
+            {t.plannerDownloadIcs}
+          </PrimaryButton>
+          <ProvenanceChip
+            cacheAgeSeconds={cacheAgeSeconds}
+            cached={fromCache}
+            fetchedAt={plan.fetched_at || updatedAt}
+            locale={locale}
+            note={plan.verification}
+            source={plan.source}
+          />
+        </div>
+      )}
+    </BottomSheet>
+  );
+}
+
+export function FitBreakdownSheet({
+  locale,
+  crop,
+  answers,
+  soilCard,
+  rulesVersion,
+  sources,
+  fetchedAt,
+  fromCache,
+  onOpenScan,
+  onClose,
+}: {
+  locale: Locale;
+  crop: UiCropResult;
+  answers: Answers;
+  soilCard: SoilCardValues | null;
+  rulesVersion?: string;
+  sources?: SourceInfo[];
+  fetchedAt: string;
+  fromCache?: boolean;
+  onOpenScan?: () => void;
+  onClose: () => void;
+}) {
+  const t = I18N_COPY[locale];
+  const bd = crop.breakdown;
+  const factors = bd?.factors ?? [];
+  const finalScore = bd?.final_score ?? crop.score * 20;
+  const ruleScore = bd?.rule_score ?? finalScore;
+  const mlDelta = bd?.ml_delta ?? 0;
+  const cropDisplay = crop.local[locale] || crop.name;
+  const sourceLabel = sources?.length
+    ? sources.map((s) => s.name).join(", ")
+    : `Crop Advisor Rules ${rulesVersion || "v1"}`;
+  const hasTodoVerify = Boolean(sources?.some((s) => s.verification === "TODO-VERIFY"));
+
+  const [mode3d, setMode3d] = useState<"iso" | "front">("iso");
+  const [activeLayer, setActiveLayer] = useState<"canopy" | "soil" | "water" | "bedrock">("soil");
+
+  const soilEnum = SOIL_UI_TO_ENUM[answers.soil] || "black";
+  const byFactor = Object.fromEntries(factors.map((f) => [f.factor, f]));
+  const soilPts = byFactor.soil?.score_points ?? 0;
+  const seasonPts = byFactor.season?.score_points ?? 0;
+  const moisturePts = Number(
+    ((byFactor.rain?.score_points ?? 0) + (byFactor.water?.score_points ?? 0)).toFixed(1),
+  );
+
+  const layers: Array<{
+    id: "canopy" | "soil" | "water" | "bedrock";
+    className: string;
+    title: string;
+    scoreBadge: string;
+    detail: string;
+  }> = [
+    {
+      id: "canopy",
+      className: "layer-canopy",
+      title: `${cropDisplay} · ${answers.season || "Kharif"}`,
+      scoreBadge: `${seasonPts}/30`,
+      detail: `${t.fitFactorLabels.season}: ${seasonPts}/30 pts · ${crop.duration}`,
+    },
+    {
+      id: "soil",
+      className: `layer-soil soil-${soilEnum}`,
+      title: answers.soil || "Soil Horizon",
+      scoreBadge: `${soilPts}/35`,
+      detail: soilCard
+        ? `${t.fitFactorLabels.soil}: ${soilPts}/35 pts · N ${soilCard.n} · P ${soilCard.p} · K ${soilCard.k} · pH ${soilCard.ph}`
+        : `${t.fitFactorLabels.soil}: ${soilPts}/35 pts (${t.soilLabel})`,
+    },
+    {
+      id: "water",
+      className: "layer-water",
+      title: `${answers.rain || "Rain"} · ${answers.water || "Water"}`,
+      scoreBadge: `${moisturePts}/35`,
+      detail: `${t.fitFactorLabels.rain} (${byFactor.rain?.score_points ?? 0}/20) + ${t.fitFactorLabels.water} (${byFactor.water?.score_points ?? 0}/15)`,
+    },
+    {
+      id: "bedrock",
+      className: "layer-bedrock",
+      title: soilCard ? `Soil ML (±10)` : `Bedrock · Rules`,
+      scoreBadge: `${mlDelta >= 0 ? `+${mlDelta}` : mlDelta}`,
+      detail: soilCard
+        ? `${t.fitMlBoost}: ${mlDelta >= 0 ? `+${mlDelta}` : mlDelta} pts`
+        : t.fitNoSoilCardNote,
+    },
+  ];
+  const activeDetail = layers.find((l) => l.id === activeLayer) || layers[1];
+
+  return (
+    <BottomSheet
+      backdropClass="result-backdrop"
+      icon="sprout"
+      locale={locale}
+      onClose={onClose}
+      sheetClass="info-sheet-scroll"
+      title={t.fitBreakdownTitle}
+    >
+      <div className="breakdown-hero">
+        <div>
+          <strong style={{ fontSize: "20px", display: "block" }}>{cropDisplay}</strong>
+          <span>
+            {crop.fit} ({crop.score}/5)
+          </span>
+          <small style={{ display: "block", marginTop: "4px" }}>
+            {t.fitRuleScore}: {ruleScore}/100 · {t.fitMlBoost}:{" "}
+            {mlDelta >= 0 ? `+${mlDelta}` : mlDelta}
+          </small>
+        </div>
+        <div className="breakdown-score-pill">
+          <strong>{Math.round(finalScore)}%</strong>
+          <small>{t.fitTotalScore}</small>
+        </div>
+      </div>
+
+      <div className="soil-3d-card">
+        <div className="soil-3d-toolbar">
+          <strong>3D {t.fitBreakdownTitle}</strong>
+          <button
+            className="soil-3d-toggle"
+            onClick={() => setMode3d((m) => (m === "iso" ? "front" : "iso"))}
+            type="button"
+          >
+            {mode3d === "iso" ? "2D Cutaway" : "3D Stack"}
           </button>
         </div>
-        <div className="chip-row">
-          {["ragi", "rice", "maize", "tur", "cotton", "groundnut", "jowar", "sugarcane"].map(
-            (cid) => (
+        <div className="soil-3d-scene">
+          <div className={`soil-3d-stack mode-${mode3d}`}>
+            {layers.map((layer, idx) => (
               <button
-                className={`filter-chip ${selectedCrop === cid ? "is-active" : ""}`}
-                key={cid}
-                onClick={() => setSelectedCrop(cid)}
+                aria-pressed={activeLayer === layer.id}
+                className={`soil-3d-layer ${layer.className} ${activeLayer === layer.id ? "is-active" : ""}`}
+                key={layer.id}
+                onClick={() => setActiveLayer(layer.id)}
+                style={{ animationDelay: `${idx * 90}ms` }}
                 type="button"
               >
-                {cid.toUpperCase()}
+                <span>{layer.title}</span>
+                <b>{layer.scoreBadge}</b>
               </button>
-            ),
-          )}
+            ))}
+          </div>
         </div>
-        {isLoading ? (
-          <p className="sheet-copy">{t.loadingResults}</p>
-        ) : !plan ? (
-          <>
-            <p className="sheet-copy">{t.plannerUnavailable}</p>
-            <ProvenanceChip locale={locale} source="Crop Advisor Planner" unavailable />
-          </>
-        ) : (
-          <div className="days-list">
-            <article className="day-rule-card">
-              <header>
-                <strong>
-                  {plan.crop_name} · {plan.season}
-                </strong>
-                <span className="status-badge status-good">
-                  {plan.verification || t.todoVerifyBadge}
-                </span>
-              </header>
-              <div className="day-actions-grid">
-                <div className="day-action-row">
-                  <span>{t.sowingWindow}</span>
-                  <strong>
-                    {plan.sowing_window_label} ({plan.sowing_date})
-                  </strong>
-                </div>
-                <div className="day-action-row">
-                  <span>{t.plannerHarvestWindow}</span>
-                  <strong>
-                    {plan.expected_harvest_start} → {plan.expected_harvest_end} (
-                    {plan.duration_label})
-                  </strong>
+        <div className="soil-3d-detail" aria-live="polite">
+          <strong>{activeDetail.title}:</strong> {activeDetail.detail}
+        </div>
+      </div>
+
+      <div className="breakdown-bars">
+        {factors.map((item, idx) => {
+          const pct =
+            item.max_points > 0
+              ? Math.min(100, Math.round((item.score_points / item.max_points) * 100))
+              : 0;
+          const matchLabel =
+            item.match === "best"
+              ? t.fitMatchBest
+              : item.match === "ok"
+                ? t.fitMatchOk
+                : t.fitMatchMismatch;
+          const factorTitle = t.fitFactorLabels[item.factor] || item.factor;
+          return (
+            <div className="breakdown-bar-row" key={item.factor}>
+              <div className="breakdown-bar-head">
+                <strong>{factorTitle}</strong>
+                <div>
+                  <span>
+                    {item.score_points}/{item.max_points}
+                  </span>
+                  <span className={`nutrient-band-pill match-${item.match}`}>{matchLabel}</span>
                 </div>
               </div>
-              {alerts.map((al) => (
-                <div className="alert-pill" key={`${al.code}-${al.message}`}>
-                  <Icon name="alert" size={14} /> {al.message}
-                </div>
-              ))}
-            </article>
-            {plan.forecast_status === "ok" &&
-              forecastDays.slice(0, 3).map((d) => (
-                <article className="day-rule-card" key={d.date}>
-                  <header>
-                    <strong>{d.date}</strong>
-                    <span>{d.precipitation_sum_mm ?? "--"} mm</span>
-                  </header>
-                  <div className="day-actions-grid">
-                    {(d.activities ?? []).slice(0, 2).map((act) => (
-                      <div className="day-action-row" key={act.action}>
-                        <span>{t.dayActions[act.action]}</span>
-                        <span className={`status-badge status-${act.status}`}>
-                          {t.dayStatuses[act.status]}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </article>
-              ))}
-            <PrimaryButton disabled={downloading} icon="download" onClick={downloadIcs}>
-              {t.plannerDownloadIcs}
-            </PrimaryButton>
-            <ProvenanceChip
-              cacheAgeSeconds={cacheAgeSeconds}
-              cached={fromCache}
-              fetchedAt={plan.fetched_at || updatedAt}
-              locale={locale}
-              note={plan.verification}
-              source={plan.source}
-            />
-          </div>
+              <div className="breakdown-bar-track">
+                <div
+                  className={`breakdown-bar-fill match-${item.match}`}
+                  style={{
+                    width: `${pct}%`,
+                    animationDelay: `${idx * 90}ms`,
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="breakdown-ml-card">
+        <strong>{t.fitMlBoost}</strong>
+        {soilCard ? (
+          <p style={{ margin: 0, fontSize: "14px" }}>
+            N {soilCard.n} · P {soilCard.p} · K {soilCard.k} · pH {soilCard.ph} →{" "}
+            <b>{mlDelta >= 0 ? `+${mlDelta}` : mlDelta} pts</b>
+          </p>
+        ) : (
+          <>
+            <p style={{ margin: 0, fontSize: "14px" }}>{t.fitNoSoilCardNote}</p>
+            {onOpenScan && (
+              <PrimaryButton
+                icon="scan"
+                onClick={() => {
+                  onClose();
+                  onOpenScan();
+                }}
+              >
+                {t.fitScanSoilCardCta}
+              </PrimaryButton>
+            )}
+          </>
         )}
       </div>
-    </div>
+
+      <ProvenanceChip
+        cached={fromCache}
+        fetchedAt={fetchedAt}
+        locale={locale}
+        note={hasTodoVerify ? t.todoVerifyBadge : undefined}
+        source={sourceLabel}
+      />
+    </BottomSheet>
   );
 }

@@ -6,6 +6,7 @@ import type { IconName } from "../engine/advisor";
 import { Icon } from "../components/Icons";
 import { BigSwitch, InnerHeader, PrimaryButton, StickerToast } from "../components/Chrome";
 import { ProvenanceChip } from "../components/ProvenanceChip";
+import { BottomSheet } from "../components/BottomSheet";
 
 export function SettingsScreen({
   locale,
@@ -51,7 +52,7 @@ export function SettingsScreen({
 
   return (
     <section className="settings-screen screen">
-      <InnerHeader backLabel={t.back} onBack={onBack} title={t.settings} />
+      <InnerHeader asHeading backLabel={t.back} onBack={onBack} title={t.settings} />
       <div className="settings-content">
         <section className="settings-group">
           <h2>{t.languageAndAccess}</h2>
@@ -79,7 +80,7 @@ export function SettingsScreen({
             <div>
               {[0, 1, 2].map((size) => (
                 <button
-                  aria-label={`${t.textSize} ${size + 1}`}
+                  aria-label={`A (${t.textSize} ${size + 1})`}
                   aria-pressed={textSize === size}
                   key={size}
                   onClick={() => onTextSize(size)}
@@ -317,31 +318,23 @@ export function SystemStatesScreen({
         <StickerToast kind="cross" message={t.notSaved} />
       </div>
       {installOpen && (
-        <div className="sheet-backdrop">
-          <div aria-modal="true" className="bottom-sheet install-sheet" role="dialog">
-            <span className="drag-handle" />
-            <div className="sheet-heading">
-              <div>
-                <span className="sheet-icon">
-                  <Icon name="download" />
-                </span>
-                <h2>{t.installAppTitle}</h2>
-              </div>
-              <button aria-label={t.close} onClick={() => setInstallOpen(false)} type="button">
-                <Icon name="close" />
-              </button>
-            </div>
-            <div className="install-steps">
-              {t.installSteps.map((stepText, idx) => (
-                <p key={stepText}>
-                  <span>{idx + 1}</span>
-                  {stepText}
-                </p>
-              ))}
-            </div>
-            <PrimaryButton onClick={() => setInstallOpen(false)}>{t.gotIt}</PrimaryButton>
+        <BottomSheet
+          icon="download"
+          locale={locale}
+          onClose={() => setInstallOpen(false)}
+          sheetClass="install-sheet"
+          title={t.installAppTitle}
+        >
+          <div className="install-steps">
+            {t.installSteps.map((stepText, idx) => (
+              <p key={stepText}>
+                <span>{idx + 1}</span>
+                {stepText}
+              </p>
+            ))}
           </div>
-        </div>
+          <PrimaryButton onClick={() => setInstallOpen(false)}>{t.gotIt}</PrimaryButton>
+        </BottomSheet>
       )}
     </section>
   );

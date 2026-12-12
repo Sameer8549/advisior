@@ -34,6 +34,26 @@ export interface AdvisorDaysResponse {
   detail?: string;
 }
 
+export interface AskCropContext {
+  crop_id?: string | null;
+  crop_name?: string | null;
+  soil?: SoilType | null;
+  season?: Season | null;
+  rain?: RainLevel | null;
+  water?: WaterSource | null;
+}
+
+export interface AskDiagnosticsResponse {
+  debug_enabled?: boolean;
+  kb_chunks: number;
+  last_request_id?: string | null;
+  groq_configured: boolean;
+  sarvam_configured: boolean;
+  trends_tool_enabled: boolean;
+  stages?: Record<string, string>;
+  stage_timings_ms?: Record<string, number>;
+}
+
 export interface AskRequest {
   question: string;
   lang?: "en" | "kn" | "hi" | "te" | "ta" | null;
@@ -44,6 +64,7 @@ export interface AskRequest {
   district?: string;
   season?: Season;
   tts?: boolean;
+  context?: AskCropContext | null;
 }
 
 export interface Body_soil_card_parse_v1_soil_card_parse_post {
@@ -63,6 +84,14 @@ export interface CropFact {
   value: string;
 }
 
+export interface CropFactorBreakdown {
+  factor: "soil" | "season" | "rain" | "water";
+  weight_pct: number;
+  match: "best" | "ok" | "mismatch";
+  score_points: number;
+  max_points: number;
+}
+
 export interface CropResult {
   name: string;
   local: Record<string, string>;
@@ -77,6 +106,14 @@ export interface CropResult {
   water: string;
   duration: string;
   risk: string;
+  breakdown?: CropScoreBreakdown | null;
+}
+
+export interface CropScoreBreakdown {
+  rule_score: number;
+  ml_delta?: number;
+  final_score: number;
+  factors: CropFactorBreakdown[];
 }
 
 export interface DailyWeatherSummary {
@@ -489,6 +526,9 @@ export interface ApiOperations {
   };
   "/v1/ask": {
     post: { request: AskRequest; response: unknown };
+  };
+  "/v1/ask/diagnostics": {
+    get: { request: unknown; response: AskDiagnosticsResponse };
   };
   "/v1/crops": {
     get: { request: unknown; response: Record<string, unknown> };

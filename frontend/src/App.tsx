@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { I18N_COPY, type Locale, isReviewedLanguage } from "./i18n";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { I18N_COPY, type Locale, ensureLocaleLoaded, isReviewedLanguage } from "./i18n";
 import {
   type AdvisorDaysResponse,
   type OutlookResponse,
@@ -7,13 +7,17 @@ import {
   type WeatherResponse,
   fetchAdvisorDays,
   fetchOutlook,
+  fetchSavedFields,
   fetchWeather,
+  probeBackendHealth,
   saveFieldOnServer,
 } from "./api/client";
 import { useCachedQuery } from "./api/useCachedQuery";
 import {
   type Answers,
+  type AskCropContextInput,
   BCP47_BY_LOCALE,
+  DEFAULT_CROP_IDS,
   ENUM_TO_UI,
   type FieldLocation,
   RAIN_UI_TO_ENUM,
@@ -27,18 +31,70 @@ import {
 } from "./engine/advisor";
 import type { RainLevel, Season, SoilType, WaterSource } from "./api/types";
 import { ActionLoading, StickerToast } from "./components/Chrome";
-import { AdvisorDaysSheet, MandiSheet, PlannerSheet } from "./components/FieldSheets";
-import { LanguagePicker, LocationScreen, Splash } from "./screens/OnboardingScreens";
-import { HomeScreen } from "./screens/HomeScreen";
-import { AnswerReviewScreen, QuestionFlowScreen } from "./screens/QuestionFlowScreen";
-import { ResultsScreen } from "./screens/ResultsScreen";
-import { ScanFlowScreen, SoilCardReviewScreen } from "./screens/SoilCardScreens";
-import { MyFieldsScreen, SeasonCheckInScreen } from "./screens/FieldsScreens";
-import { AskAdvisorScreen } from "./screens/AskAdvisorScreen";
-import { HowItWorksScreen, SettingsScreen, SystemStatesScreen } from "./screens/SettingsScreens";
+import { Icon } from "./components/Icons";
+import {
+  LanguagePicker,
+  LocationScreen,
+  ServerUnreachableScreen,
+  Splash,
+} from "./screens/OnboardingScreens";
+
+const HomeScreen = lazy(() =>
+  import("./screens/HomeScreen").then((m) => ({ default: m.HomeScreen })),
+);
+const QuestionFlowScreen = lazy(() =>
+  import("./screens/QuestionFlowScreen").then((m) => ({ default: m.QuestionFlowScreen })),
+);
+const AnswerReviewScreen = lazy(() =>
+  import("./screens/QuestionFlowScreen").then((m) => ({ default: m.AnswerReviewScreen })),
+);
+const ResultsScreen = lazy(() =>
+  import("./screens/ResultsScreen").then((m) => ({ default: m.ResultsScreen })),
+);
+const ScanFlowScreen = lazy(() =>
+  import("./screens/SoilCardScreens").then((m) => ({ default: m.ScanFlowScreen })),
+);
+const SoilCardReviewScreen = lazy(() =>
+  import("./screens/SoilCardScreens").then((m) => ({ default: m.SoilCardReviewScreen })),
+);
+const MyFieldsScreen = lazy(() =>
+  import("./screens/FieldsScreens").then((m) => ({ default: m.MyFieldsScreen })),
+);
+const SeasonCheckInScreen = lazy(() =>
+  import("./screens/FieldsScreens").then((m) => ({ default: m.SeasonCheckInScreen })),
+);
+const AskAdvisorScreen = lazy(() =>
+  import("./screens/AskAdvisorScreen").then((m) => ({ default: m.AskAdvisorScreen })),
+);
+const SettingsScreen = lazy(() =>
+  import("./screens/SettingsScreens").then((m) => ({ default: m.SettingsScreen })),
+);
+const HowItWorksScreen = lazy(() =>
+  import("./screens/SettingsScreens").then((m) => ({ default: m.HowItWorksScreen })),
+);
+const SystemStatesScreen = lazy(() =>
+  import("./screens/SettingsScreens").then((m) => ({ default: m.SystemStatesScreen })),
+);
+const AdvisorDaysSheet = lazy(() =>
+  import("./components/FieldSheets").then((m) => ({ default: m.AdvisorDaysSheet })),
+);
+const MandiSheet = lazy(() =>
+  import("./components/FieldSheets").then((m) => ({ default: m.MandiSheet })),
+);
+const PlannerSheet = lazy(() =>
+  import("./components/FieldSheets").then((m) => ({ default: m.PlannerSheet })),
+);
+
+type NavHistoryState = {
+  advisiorScreen: Screen;
+  questionStep?: number;
+  scrollY?: number;
+};
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("splash");
+  const [screen, setScreen] = useState<Screen>("language");
+  const [offlineMode, setOfflineMode] = useState(false);
+  const [retryingServer, setRetryingServer] = useState(false);
   const [locale, setLocale] = useState<Locale>("en");
   const [languageLabel, setLanguageLabel] = useState("English");
   const [fieldColor, setFieldColor] = useState("marigold");
@@ -63,7 +119,10 @@ export default function App() {
   const [voiceOn, setVoiceOn] = useState(true);
   const [textSize, setTextSize] = useState(1);
   const [highContrast, setHighContrast] = useState(false);
-  const [dataSaver, setDataSaver] = useState(false);
+  const [dataSaver, setDataSaver] = useState<boolean>(() => {
+    const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
+    return Boolean(conn?.saveData);
+  });
   const [toast, setToast] = useState<{ message: string; kind: "tick" | "cross" } | null>(null);
   const [busy, setBusy] = useState("");
   const [location, setLocation] = useState<FieldLocation>({
@@ -79,14 +138,130 @@ export default function App() {
   );
   const [soilCard, setSoilCard] = useState<SoilCardValues | null>(null);
   const [soilScanResult, setSoilScanResult] = useState<SoilCardParseResponse | null>(null);
+  const [askContext, setAskContext] = useState<AskCropContextInput | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
+  const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const t = I18N_COPY[locale];
 
+  const isPoppingRef = useRef(false);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const startupStartedRef = useRef(false);
+
+  const navigate = useCallback(
+    (nextScreen: Screen, stepOverride?: number, replace = false) => {
+      if (typeof window !== "undefined") {
+        const currentState = (window.history.state as NavHistoryState | null) ?? {
+          advisiorScreen: screen,
+        };
+        if (!replace) {
+          window.history.replaceState(
+            { ...currentState, scrollY: window.scrollY },
+            "",
+            window.location.href,
+          );
+          const nextState: NavHistoryState = {
+            advisiorScreen: nextScreen,
+            questionStep: stepOverride,
+            scrollY: 0,
+          };
+          window.history.pushState(nextState, "", window.location.href);
+        } else {
+          window.history.replaceState(
+            { advisiorScreen: nextScreen, questionStep: stepOverride, scrollY: 0 },
+            "",
+            window.location.href,
+          );
+        }
+      }
+      if (typeof stepOverride === "number") {
+        setQuestionStart(stepOverride);
+      }
+      setScreen(nextScreen);
+    },
+    [screen],
+  );
+
+  // History popstate for Android hardware Back and iOS swipe-back
   useEffect(() => {
-    const goOnline = () => setIsOnline(true);
-    const goOffline = () => setIsOnline(false);
+    const onPopState = (ev: PopStateEvent) => {
+      const state = ev.state as NavHistoryState | null;
+      if (!state?.advisiorScreen) return;
+      isPoppingRef.current = true;
+      if (typeof state.questionStep === "number") {
+        setQuestionStart(state.questionStep);
+      }
+      setDaysSheetOpen(false);
+      setMandiSheetOpen(false);
+      setPlannerTarget(null);
+      setScreen(state.advisiorScreen);
+      const restoreY = state.scrollY ?? 0;
+      window.requestAnimationFrame(() => {
+        window.scrollTo(0, restoreY);
+        isPoppingRef.current = false;
+      });
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Scroll restoration / reset + focus management onto new screen heading
+  useEffect(() => {
+    if (!isPoppingRef.current) {
+      window.scrollTo(0, 0);
+    }
+    if (screen === "splash") return;
+    const raf = window.requestAnimationFrame(() => {
+      const container = mainRef.current;
+      if (!container) return;
+      const heading = container.querySelector<HTMLElement>(
+        "section h1, section .inner-header-title, section .scan-topbar-title",
+      );
+      if (heading) {
+        if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+        setLiveAnnouncement(heading.textContent || "");
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [screen]);
+
+  // visualViewport keyboard overlap clearance
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const updateKeyboardInset = () => {
+      const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      document.documentElement.style.setProperty("--kb-inset", `${inset}px`);
+    };
+    const onFocusIn = (ev: FocusEvent) => {
+      const target = ev.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+        window.setTimeout(() => {
+          target.scrollIntoView({ block: "center", behavior: "smooth" });
+        }, 120);
+      }
+    };
+    updateKeyboardInset();
+    vv.addEventListener("resize", updateKeyboardInset);
+    vv.addEventListener("scroll", updateKeyboardInset);
+    window.addEventListener("focusin", onFocusIn);
+    return () => {
+      vv.removeEventListener("resize", updateKeyboardInset);
+      vv.removeEventListener("scroll", updateKeyboardInset);
+      window.removeEventListener("focusin", onFocusIn);
+    };
+  }, []);
+
+  // Network connectivity listener & auto Data-Saver sync
+  useEffect(() => {
+    const goOnline = () => {
+      setIsOnline(true);
+    };
+    const goOffline = () => {
+      setIsOnline(false);
+    };
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
     return () => {
@@ -95,24 +270,68 @@ export default function App() {
     };
   }, []);
 
+  // Startup health probe replacing any artificial splash delay
+  const runStartupCheck = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!navigator.onLine) {
+        setOfflineMode(true);
+        navigate("language", undefined, true);
+        return;
+      }
+      const ok = await probeBackendHealth(signal);
+      if (signal?.aborted) return;
+      if (ok) {
+        setOfflineMode(false);
+        navigate("language", undefined, true);
+      } else {
+        navigate("server-unreachable", undefined, true);
+      }
+    },
+    [navigate],
+  );
+
+  useEffect(() => {
+    if (startupStartedRef.current) return;
+    startupStartedRef.current = true;
+    const controller = new AbortController();
+    void runStartupCheck(controller.signal);
+    return () => controller.abort();
+  }, [runStartupCheck]);
+
+  const retryServerCheck = async () => {
+    setRetryingServer(true);
+    const ok = await probeBackendHealth();
+    setRetryingServer(false);
+    if (ok) {
+      setOfflineMode(false);
+      navigate("language", undefined, true);
+    }
+  };
+
   const seasonEnum = SEASON_UI_TO_ENUM[answers.season] || "kharif";
+  const allowLiveBackgroundQueries =
+    screen === "home" ||
+    screen === "questions" ||
+    screen === "review" ||
+    screen === "results" ||
+    screen === "fields";
 
   const weatherQuery = useCachedQuery<WeatherResponse>(
-    `weather:${location.lat}:${location.lon}`,
+    allowLiveBackgroundQueries ? `weather:${location.lat}:${location.lon}` : null,
     (signal) => fetchWeather(location.lat, location.lon, signal),
-    { staleTimeMs: 15 * 60 * 1000 },
+    { staleTimeMs: 15 * 60 * 1000, revalidateOnMount: !offlineMode && isOnline },
   );
 
   const outlookQuery = useCachedQuery<OutlookResponse>(
-    `outlook:${location.lat}:${location.lon}:${seasonEnum}`,
+    allowLiveBackgroundQueries ? `outlook:${location.lat}:${location.lon}:${seasonEnum}` : null,
     (signal) => fetchOutlook(location.lat, location.lon, seasonEnum, signal),
-    { staleTimeMs: 60 * 60 * 1000 },
+    { staleTimeMs: 60 * 60 * 1000, revalidateOnMount: !offlineMode && isOnline },
   );
 
   const daysQuery = useCachedQuery<AdvisorDaysResponse>(
-    `advisor-days:${location.lat}:${location.lon}:${locale}`,
+    allowLiveBackgroundQueries ? `advisor-days:${location.lat}:${location.lon}:${locale}` : null,
     (signal) => fetchAdvisorDays(location.lat, location.lon, locale, signal),
-    { staleTimeMs: 15 * 60 * 1000 },
+    { staleTimeMs: 15 * 60 * 1000, revalidateOnMount: !offlineMode && isOnline },
   );
 
   useEffect(() => {
@@ -142,57 +361,61 @@ export default function App() {
   };
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setScreen("language"), 1250);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
     localStorage.setItem("crop-advisor-fields", JSON.stringify(fields));
   }, [fields]);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [screen]);
 
   const showToast = (message: string, kind: "tick" | "cross" = "tick") => {
     setToast({ message, kind });
     window.setTimeout(() => setToast(null), 1800);
   };
 
-  const addField = async () => {
+  const defaultCropId = DEFAULT_CROP_IDS[0] || "tur";
+
+  const createRealField = async (draft: {
+    name: string;
+    answers: Answers;
+    cropId: string;
+    cropLabel: string;
+    cropTone: string;
+  }) => {
     setBusy(t.savingField);
-    const soilChoice = answers.soil || t.options.soil[fields.length % 2 ? 1 : 0]?.value || "Red";
-    const soilEnum = (SOIL_UI_TO_ENUM[soilChoice] || "red") as SoilType;
-    const mappedSeason = seasonEnum as Season;
-    const rainEnum = (RAIN_UI_TO_ENUM[answers.rain] || "medium") as RainLevel;
-    const waterEnum = (WATER_UI_TO_ENUM[answers.water] || "rainfed") as WaterSource;
+    const soilChoice = draft.answers.soil || "Black / Regur";
+    const soilEnum = (SOIL_UI_TO_ENUM[soilChoice] || "black") as SoilType;
+    const mappedSeason = (SEASON_UI_TO_ENUM[draft.answers.season] || seasonEnum) as Season;
+    const rainEnum = (RAIN_UI_TO_ENUM[draft.answers.rain] || "medium") as RainLevel;
+    const waterEnum = (WATER_UI_TO_ENUM[draft.answers.water] || "rainfed") as WaterSource;
     const soilLabel = t.options.soil.find((s) => s.value === soilChoice)?.label || soilChoice;
-    const fieldName = `${t.myFields} #${fields.length + 1}`;
+    const seasonLabel =
+      t.options.season.find((s) => s.value === draft.answers.season)?.label ||
+      draft.answers.season ||
+      "Kharif";
     let savedId: number | string = `local_${Date.now()}`;
     try {
-      const body = await saveFieldOnServer({
-        anonymous_id: getAnonymousId(),
-        field_label: fieldName,
-        soil: soilEnum,
-        season: mappedSeason,
-        rain: rainEnum,
-        water: waterEnum,
-        crop_id: "ragi",
-        lat: location.lat,
-        lon: location.lon,
-      });
-      if (body.id) savedId = body.id;
+      if (!offlineMode && isOnline) {
+        const body = await saveFieldOnServer({
+          anonymous_id: getAnonymousId(),
+          field_label: draft.name,
+          soil: soilEnum,
+          season: mappedSeason,
+          rain: rainEnum,
+          water: waterEnum,
+          crop_id: draft.cropId,
+          lat: location.lat,
+          lon: location.lon,
+        });
+        if (body.id) savedId = body.id;
+      }
     } catch {
       // Keep local offline record when backend is unreachable.
     } finally {
       const nextField: SavedField = {
         id: savedId,
-        name: fieldName,
+        name: draft.name,
         soil: soilLabel,
-        tone: fields.length % 2 ? "soil-red" : "soil-black",
-        result: `${soilLabel} · ${answers.season || "Kharif"}`,
+        tone: draft.cropTone || `soil-${soilEnum}`,
+        result: `${draft.cropLabel} · ${seasonLabel}`,
         date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
-        cropId: "ragi",
+        cropId: draft.cropId,
         season: mappedSeason,
       };
       setFields((current) => [...current, nextField]);
@@ -201,23 +424,50 @@ export default function App() {
     }
   };
 
-  const chooseLanguage = (nextLocale: Locale, label: string, color: string) => {
+  useEffect(() => {
+    if (offlineMode || !isOnline) return;
+    const ac = new AbortController();
+    fetchSavedFields(getAnonymousId(), ac.signal)
+      .then((rows) => {
+        if (ac.signal.aborted || !rows?.length) return;
+        setFields((current) => {
+          if (current.length > 0) return current;
+          return rows.map((row) => ({
+            id: row.id,
+            name: row.field_label,
+            soil: ENUM_TO_UI.soil[row.soil] || row.soil,
+            tone: `soil-${row.soil}`,
+            result: `${row.crop_id || row.soil} · ${ENUM_TO_UI.season[row.season] || row.season}`,
+            date: new Date(row.created_at).toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
+            cropId: row.crop_id || undefined,
+            season: row.season,
+          }));
+        });
+      })
+      .catch(() => undefined);
+    return () => ac.abort();
+  }, [offlineMode, isOnline, locale]);
+
+  const chooseLanguage = async (nextLocale: Locale, label: string, color: string) => {
     setFieldColor(color);
     setFlooding(true);
-    window.setTimeout(() => {
-      setLocale(nextLocale);
-      setLanguageLabel(label);
-      setScreen("location");
-      setFlooding(false);
-    }, 450);
+    await ensureLocaleLoaded(nextLocale);
+    setLocale(nextLocale);
+    setLanguageLabel(label);
+    navigate("location");
   };
 
   const showAiNotice = !isReviewedLanguage(locale) && !isNoticeDismissed(locale);
+  const effectiveOffline = offlineMode || !isOnline;
 
   return (
     <main
       className={`app-shell text-size-${textSize} ${highContrast ? "high-contrast" : ""} ${dataSaver ? "data-saver" : ""} ${voiceOn ? "" : "voice-off"}`}
+      ref={mainRef}
     >
+      <div aria-live="polite" className="sr-only">
+        {liveAnnouncement}
+      </div>
       {showAiNotice && (
         <div className="ai-notice-banner" role="note">
           <span>{t.aiNotice}</span>
@@ -226,244 +476,288 @@ export default function App() {
           </button>
         </div>
       )}
+      {effectiveOffline && screen !== "splash" && screen !== "server-unreachable" && (
+        <div className="offline-mode-strip" role="status">
+          <Icon name="cloud" size={16} />
+          <span>{t.offlineBannerMode}</span>
+        </div>
+      )}
       {screen === "splash" && <Splash locale={locale} />}
+      {screen === "server-unreachable" && (
+        <ServerUnreachableScreen
+          locale={locale}
+          onContinueOffline={() => {
+            setOfflineMode(true);
+            navigate("language", undefined, true);
+          }}
+          onRetry={() => void retryServerCheck()}
+          retrying={retryingServer}
+        />
+      )}
       {screen === "language" && <LanguagePicker locale={locale} onChoose={chooseLanguage} />}
       {screen === "location" && (
         <LocationScreen
           listening={listening}
           locale={locale}
           location={location}
-          onContinue={() => setScreen("home")}
+          onContinue={() => navigate("home")}
           setListening={setListening}
           setLocation={setLocation}
         />
       )}
-      {screen === "home" && (
-        <HomeScreen
-          isOnline={isOnline}
-          languageLabel={languageLabel}
-          locale={locale}
-          location={location}
-          onFields={() => setScreen("fields")}
-          onLanguage={() => setScreen("language")}
-          onOpenAsk={() => setScreen("ask")}
-          onOpenDays={() => setDaysSheetOpen(true)}
-          onOpenMandi={() => setMandiSheetOpen(true)}
-          onOpenPlanner={() =>
-            setPlannerTarget({
-              cropId: "ragi",
-              season: seasonEnum,
-            })
-          }
-          onQuestions={() => {
-            setQuestionStart(0);
-            setScreen("questions");
-          }}
-          onScan={() => setScreen("scan")}
-          onSettings={() => setScreen("settings")}
-          outlookData={outlookQuery.data}
-          season={answers.season}
-          weatherCacheAgeSeconds={weatherQuery.cacheAgeSeconds}
-          weatherData={weatherQuery.data}
-          weatherFromCache={weatherQuery.fromCache}
-          weatherLoading={weatherQuery.isLoading}
-          weatherUpdatedAt={weatherQuery.updatedAt}
-        />
+      <Suspense fallback={<ActionLoading label={t.working} safeNote={t.loadingWorkSafe} />}>
+        {screen === "home" && (
+          <HomeScreen
+            isOnline={!effectiveOffline}
+            languageLabel={languageLabel}
+            locale={locale}
+            location={location}
+            onFields={() => navigate("fields")}
+            onLanguage={() => navigate("language")}
+            onOpenAsk={() => {
+              setAskContext(null);
+              navigate("ask");
+            }}
+            onOpenDays={() => setDaysSheetOpen(true)}
+            onOpenMandi={() => setMandiSheetOpen(true)}
+            onOpenPlanner={() =>
+              setPlannerTarget({
+                cropId: defaultCropId,
+                season: seasonEnum,
+              })
+            }
+            onQuestions={() => navigate("questions", 0)}
+            onScan={() => navigate("scan")}
+            onSettings={() => navigate("settings")}
+            outlookData={outlookQuery.data}
+            season={answers.season}
+            weatherCacheAgeSeconds={weatherQuery.cacheAgeSeconds}
+            weatherData={weatherQuery.data}
+            weatherFromCache={weatherQuery.fromCache}
+            weatherLoading={weatherQuery.isLoading}
+            weatherUpdatedAt={weatherQuery.updatedAt}
+          />
+        )}
+        {daysSheetOpen && (
+          <AdvisorDaysSheet
+            cacheAgeSeconds={daysQuery.cacheAgeSeconds}
+            daysData={daysQuery.data}
+            fromCache={daysQuery.fromCache}
+            locale={locale}
+            onClose={() => setDaysSheetOpen(false)}
+            updatedAt={daysQuery.updatedAt}
+          />
+        )}
+        {mandiSheetOpen && (
+          <MandiSheet
+            initialCommodity={defaultCropId}
+            locale={locale}
+            location={location}
+            onClose={() => setMandiSheetOpen(false)}
+          />
+        )}
+        {plannerTarget && (
+          <PlannerSheet
+            cropId={plannerTarget.cropId}
+            locale={locale}
+            location={location}
+            onClose={() => setPlannerTarget(null)}
+            season={plannerTarget.season}
+          />
+        )}
+        {screen === "questions" && (
+          <QuestionFlowScreen
+            answers={answers}
+            locale={locale}
+            onBack={() => navigate("home")}
+            onReview={() => navigate("review")}
+            onStepChange={(nextStep) => {
+              window.history.pushState(
+                { advisiorScreen: "questions", questionStep: nextStep, scrollY: 0 },
+                "",
+                window.location.href,
+              );
+              setQuestionStart(nextStep);
+            }}
+            setAnswers={setAnswers}
+            startStep={questionStart}
+          />
+        )}
+        {screen === "review" && (
+          <AnswerReviewScreen
+            answers={answers}
+            locale={locale}
+            onBack={() => navigate("questions", 3)}
+            onEdit={(step) => navigate("questions", step)}
+            onSubmit={() => navigate("results")}
+          />
+        )}
+        {screen === "results" && (
+          <ResultsScreen
+            answers={answers}
+            locale={locale}
+            location={location}
+            offlineMode={effectiveOffline}
+            onOpenAsk={(ctx) => {
+              setAskContext(ctx ?? null);
+              navigate("ask");
+            }}
+            onOpenPlanner={(cid) =>
+              setPlannerTarget({
+                cropId: cid,
+                season: seasonEnum,
+              })
+            }
+            onOpenScan={() => navigate("scan")}
+            onSaveToFields={(crop) =>
+              createRealField({
+                name: `${location.district} · ${crop.local[locale] || crop.name}`,
+                answers,
+                cropId: crop.name.toLowerCase(),
+                cropLabel: crop.local[locale] || crop.name,
+                cropTone: `soil-${SOIL_UI_TO_ENUM[answers.soil] || "black"}`,
+              })
+            }
+            soilCard={soilCard}
+          />
+        )}
+        {screen === "ask" && (
+          <AskAdvisorScreen
+            cropContext={askContext}
+            locale={locale}
+            location={location}
+            onBack={() => navigate(askContext ? "results" : "home")}
+            onClearContext={() => setAskContext(null)}
+            season={answers.season}
+          />
+        )}
+        {screen === "scan" && (
+          <ScanFlowScreen
+            locale={locale}
+            onBack={() => navigate("home")}
+            onManual={() => {
+              setSoilScanResult(null);
+              navigate("soil-review");
+            }}
+            onParsed={(payload) => {
+              setSoilScanResult(payload);
+              navigate("soil-review");
+            }}
+          />
+        )}
+        {screen === "soil-review" && (
+          <SoilCardReviewScreen
+            initialValues={soilCard}
+            locale={locale}
+            onBack={() => navigate("scan")}
+            onDone={(values) => {
+              setSoilCard(values);
+              if (values) showToast(t.saved);
+              navigate("home");
+            }}
+            parsed={soilScanResult}
+          />
+        )}
+        {screen === "fields" && (
+          <MyFieldsScreen
+            defaultAnswers={answers}
+            fields={fields}
+            locale={locale}
+            offlineMode={effectiveOffline}
+            onBack={() => navigate("home")}
+            onCheckIn={(field) => {
+              setActiveField(field);
+              navigate("check-in");
+            }}
+            onCreateField={createRealField}
+            onOpenPlanner={(cropId, seasonVal) =>
+              setPlannerTarget({
+                cropId,
+                season: seasonVal || seasonEnum,
+              })
+            }
+            soilCard={soilCard}
+          />
+        )}
+        {screen === "check-in" && activeField && (
+          <SeasonCheckInScreen
+            field={activeField}
+            locale={locale}
+            onBack={() => navigate("fields")}
+            onSaved={() => {
+              navigate("fields");
+            }}
+            onSubmit={(answer, note) => {
+              setFields((current) =>
+                current.map((field) =>
+                  field.id === activeField.id
+                    ? {
+                        ...field,
+                        checkIn: {
+                          answer,
+                          note,
+                          date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
+                        },
+                      }
+                    : field,
+                ),
+              );
+              showToast(t.saved);
+            }}
+          />
+        )}
+        {screen === "settings" && (
+          <SettingsScreen
+            dataSaver={dataSaver}
+            highContrast={highContrast}
+            locale={locale}
+            onBack={() => navigate("home")}
+            onClear={() => {
+              setFields([]);
+              setSoilCard(null);
+              showToast(t.cleared);
+            }}
+            onContrast={() => {
+              setHighContrast(!highContrast);
+              showToast(t.saved);
+            }}
+            onDataSaver={() => {
+              setDataSaver(!dataSaver);
+              showToast(t.saved);
+            }}
+            onHow={() => navigate("how-it-works")}
+            onLanguage={() => navigate("language")}
+            onStates={() => navigate("system-states")}
+            onTextSize={(value) => {
+              setTextSize(value);
+              showToast(t.saved);
+            }}
+            onVoice={() => {
+              setVoiceOn(!voiceOn);
+              showToast(t.saved);
+            }}
+            textSize={textSize}
+            voiceOn={voiceOn}
+          />
+        )}
+        {screen === "how-it-works" && (
+          <HowItWorksScreen locale={locale} onBack={() => navigate("settings")} />
+        )}
+        {screen === "system-states" && (
+          <SystemStatesScreen
+            locale={locale}
+            onBack={() => navigate("settings")}
+            onNotify={showToast}
+            onOpenFields={() => navigate("fields")}
+            onOpenLocation={() => navigate("location")}
+            onOpenQuestions={() => navigate("questions", 0)}
+            onOpenSoilReview={() => navigate("soil-review")}
+          />
+        )}
+      </Suspense>
+      {flooding && (
+        <div className={`screen-flood ${fieldColor}`} onAnimationEnd={() => setFlooding(false)} />
       )}
-      {daysSheetOpen && (
-        <AdvisorDaysSheet
-          cacheAgeSeconds={daysQuery.cacheAgeSeconds}
-          daysData={daysQuery.data}
-          fromCache={daysQuery.fromCache}
-          locale={locale}
-          onClose={() => setDaysSheetOpen(false)}
-          updatedAt={daysQuery.updatedAt}
-        />
-      )}
-      {mandiSheetOpen && (
-        <MandiSheet locale={locale} location={location} onClose={() => setMandiSheetOpen(false)} />
-      )}
-      {plannerTarget && (
-        <PlannerSheet
-          cropId={plannerTarget.cropId}
-          locale={locale}
-          location={location}
-          onClose={() => setPlannerTarget(null)}
-          season={plannerTarget.season}
-        />
-      )}
-      {screen === "questions" && (
-        <QuestionFlowScreen
-          answers={answers}
-          locale={locale}
-          onBack={() => setScreen("home")}
-          onReview={() => setScreen("review")}
-          setAnswers={setAnswers}
-          startStep={questionStart}
-        />
-      )}
-      {screen === "review" && (
-        <AnswerReviewScreen
-          answers={answers}
-          locale={locale}
-          onBack={() => {
-            setQuestionStart(3);
-            setScreen("questions");
-          }}
-          onEdit={(step) => {
-            setQuestionStart(step);
-            setScreen("questions");
-          }}
-          onSubmit={() => setScreen("results")}
-        />
-      )}
-      {screen === "results" && (
-        <ResultsScreen
-          answers={answers}
-          locale={locale}
-          location={location}
-          onOpenAsk={() => setScreen("ask")}
-          onOpenPlanner={(cid) =>
-            setPlannerTarget({
-              cropId: cid,
-              season: seasonEnum,
-            })
-          }
-          soilCard={soilCard}
-        />
-      )}
-      {screen === "ask" && (
-        <AskAdvisorScreen
-          locale={locale}
-          location={location}
-          onBack={() => setScreen("home")}
-          season={answers.season}
-        />
-      )}
-      {screen === "scan" && (
-        <ScanFlowScreen
-          locale={locale}
-          onBack={() => setScreen("home")}
-          onManual={() => {
-            setSoilScanResult(null);
-            setScreen("soil-review");
-          }}
-          onParsed={(payload) => {
-            setSoilScanResult(payload);
-            setScreen("soil-review");
-          }}
-        />
-      )}
-      {screen === "soil-review" && (
-        <SoilCardReviewScreen
-          initialValues={soilCard}
-          locale={locale}
-          onBack={() => setScreen("scan")}
-          onDone={(values) => {
-            setSoilCard(values);
-            if (values) showToast(t.saved);
-            setScreen("home");
-          }}
-          parsed={soilScanResult}
-        />
-      )}
-      {screen === "fields" && (
-        <MyFieldsScreen
-          fields={fields}
-          locale={locale}
-          onAdd={addField}
-          onBack={() => setScreen("home")}
-          onCheckIn={(field) => {
-            setActiveField(field);
-            setScreen("check-in");
-          }}
-          onOpenPlanner={(cropId, seasonVal) =>
-            setPlannerTarget({
-              cropId,
-              season: seasonVal || seasonEnum,
-            })
-          }
-        />
-      )}
-      {screen === "check-in" && activeField && (
-        <SeasonCheckInScreen
-          field={activeField}
-          locale={locale}
-          onBack={() => setScreen("fields")}
-          onSaved={() => {
-            setScreen("fields");
-          }}
-          onSubmit={(answer, note) => {
-            setFields((current) =>
-              current.map((field) =>
-                field.id === activeField.id
-                  ? {
-                      ...field,
-                      checkIn: {
-                        answer,
-                        note,
-                        date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
-                      },
-                    }
-                  : field,
-              ),
-            );
-            showToast(t.saved);
-          }}
-        />
-      )}
-      {screen === "settings" && (
-        <SettingsScreen
-          dataSaver={dataSaver}
-          highContrast={highContrast}
-          locale={locale}
-          onBack={() => setScreen("home")}
-          onClear={() => {
-            setFields([]);
-            setSoilCard(null);
-            showToast(t.cleared);
-          }}
-          onContrast={() => {
-            setHighContrast(!highContrast);
-            showToast(t.saved);
-          }}
-          onDataSaver={() => {
-            setDataSaver(!dataSaver);
-            showToast(t.saved);
-          }}
-          onHow={() => setScreen("how-it-works")}
-          onLanguage={() => setScreen("language")}
-          onStates={() => setScreen("system-states")}
-          onTextSize={(value) => {
-            setTextSize(value);
-            showToast(t.saved);
-          }}
-          onVoice={() => {
-            setVoiceOn(!voiceOn);
-            showToast(t.saved);
-          }}
-          textSize={textSize}
-          voiceOn={voiceOn}
-        />
-      )}
-      {screen === "how-it-works" && (
-        <HowItWorksScreen locale={locale} onBack={() => setScreen("settings")} />
-      )}
-      {screen === "system-states" && (
-        <SystemStatesScreen
-          locale={locale}
-          onBack={() => setScreen("settings")}
-          onNotify={showToast}
-          onOpenFields={() => setScreen("fields")}
-          onOpenLocation={() => setScreen("location")}
-          onOpenQuestions={() => {
-            setQuestionStart(0);
-            setScreen("questions");
-          }}
-          onOpenSoilReview={() => setScreen("soil-review")}
-        />
-      )}
-      {flooding && <div className={`screen-flood ${fieldColor}`} />}
       {toast && <StickerToast kind={toast.kind} message={toast.message} />}
       {busy && <ActionLoading label={busy} safeNote={t.loadingWorkSafe} />}
     </main>

@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
-import { fetchRecommend } from "../api/client";
-import type { RainLevel, Season, SoilType, WaterSource } from "../api/types";
+import { fetchRecommend, speakText } from "../api/client";
+import type { RainLevel, RecommendRequest, Season, SoilType, WaterSource } from "../api/types";
 import { useCachedQuery } from "../api/useCachedQuery";
+import { recommendCropsOffline } from "../engine/offlineRecommend";
 import {
   type Answers,
+  type AskCropContextInput,
   type FieldLocation,
   RAIN_UI_TO_ENUM,
   SEASON_UI_TO_ENUM,
@@ -14,15 +16,35 @@ import {
   type UiRecommendPayload,
   WATER_UI_TO_ENUM,
 } from "../engine/advisor";
-import { speakText } from "../api/client";
 import { CropIllustration, Icon } from "../components/Icons";
 import { ActionLoading, PrimaryButton } from "../components/Chrome";
-import { CompareSheet, MandiSheet, ShareSheet, WhySheet } from "../components/FieldSheets";
+import {
+  CompareSheet,
+  FitBreakdownSheet,
+  MandiSheet,
+  ShareSheet,
+  WhySheet,
+} from "../components/FieldSheets";
 import { ProvenanceChip } from "../components/ProvenanceChip";
 
-function ResultFit({ crop, active }: { crop: UiCropResult; active: boolean }) {
+function ResultFit({
+  crop,
+  active,
+  hintLabel,
+  onClick,
+}: {
+  crop: UiCropResult;
+  active: boolean;
+  hintLabel: string;
+  onClick: () => void;
+}) {
   return (
-    <div className="result-fit">
+    <button
+      aria-label={`${crop.fit} (${crop.score}/5) — ${hintLabel}`}
+      className="result-fit result-fit-button"
+      onClick={onClick}
+      type="button"
+    >
       <div>
         <strong>{crop.fit}</strong>
         <span>{crop.score}/5</span>
@@ -36,7 +58,11 @@ function ResultFit({ crop, active }: { crop: UiCropResult; active: boolean }) {
           </span>
         ))}
       </div>
-    </div>
+      <div className="result-fit-cue">
+        <span>{hintLabel}</span>
+        <Icon name="chevron" size={14} />
+      </div>
+    </button>
   );
 }
 
@@ -55,7 +81,7 @@ function NoStrongMatch({
       <span className="review-icon">
         <Icon name="field" />
       </span>
-      <h1>{t.noStrongMatchTitle}</h1>
+      <h1 tabIndex={-1}>{t.noStrongMatchTitle}</h1>
       <p>{t.noStrongMatchHint}</p>
       <div className="closest-crops">
         {crops.slice(0, 2).map((crop) => (
@@ -81,76 +107,99 @@ export function ResultsScreen({
   answers,
   location,
   soilCard,
+  offlineMode = false,
   onOpenPlanner,
   onOpenAsk,
+  onOpenScan,
+  onSaveToFields,
 }: {
   locale: Locale;
   answers: Answers;
   location: FieldLocation;
   soilCard: SoilCardValues | null;
+  offlineMode?: boolean;
   onOpenPlanner: (cropId: string) => void;
-  onOpenAsk: () => void;
+  onOpenAsk: (context?: AskCropContextInput) => void;
+  onOpenScan?: () => void;
+  onSaveToFields?: (crop: UiCropResult) => Promise<void> | void;
 }) {
   const t = I18N_COPY[locale];
   const [active, setActive] = useState(0);
   const [whyOpen, setWhyOpen] = useState(false);
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [mandiCrop, setMandiCrop] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [minSpinnerDone, setMinSpinnerDone] = useState(false);
 
   const soilEnum = (SOIL_UI_TO_ENUM[answers.soil] || "black") as SoilType;
   const seasonEnum = (SEASON_UI_TO_ENUM[answers.season] || "kharif") as Season;
   const rainEnum = (RAIN_UI_TO_ENUM[answers.rain] || "medium") as RainLevel;
   const waterEnum = (WATER_UI_TO_ENUM[answers.water] || "rainfed") as WaterSource;
   const soilSig = soilCard ? `${soilCard.n}-${soilCard.p}-${soilCard.k}-${soilCard.ph}` : "none";
-  const queryKey = `recommend:${soilEnum}:${seasonEnum}:${rainEnum}:${waterEnum}:${soilSig}:${locale}`;
+  const queryKey = offlineMode
+    ? null
+    : `recommend:${soilEnum}:${seasonEnum}:${rainEnum}:${waterEnum}:${soilSig}:${locale}`;
 
-  const { data, isLoading, error, fromCache, updatedAt, cacheAgeSeconds, refetch } =
-    useCachedQuery<UiRecommendPayload>(
-      queryKey,
-      (signal) =>
-        fetchRecommend(
-          {
-            soil: soilEnum,
-            season: seasonEnum,
-            rain: rainEnum,
-            water: waterEnum,
-            ...(soilCard ? { soil_card: soilCard } : {}),
-            locale,
-          },
-          signal,
-        ),
-      { staleTimeMs: 10 * 60 * 1000 },
-    );
+  const reqPayload: RecommendRequest = {
+    soil: soilEnum,
+    season: seasonEnum,
+    rain: rainEnum,
+    water: waterEnum,
+    ...(soilCard ? { soil_card: soilCard } : {}),
+    locale,
+  };
 
-  if (isLoading && !data) {
+  useEffect(() => {
+    if (offlineMode) {
+      setMinSpinnerDone(true);
+      return;
+    }
+    setMinSpinnerDone(false);
+    const id = window.setTimeout(() => setMinSpinnerDone(true), 300);
+    return () => window.clearTimeout(id);
+  }, [queryKey, offlineMode]);
+
+  const { data, isLoading, error, fromCache, updatedAt, cacheAgeSeconds } =
+    useCachedQuery<UiRecommendPayload>(queryKey, (signal) => fetchRecommend(reqPayload, signal), {
+      staleTimeMs: 10 * 60 * 1000,
+    });
+
+  const offlinePayload = useMemo<UiRecommendPayload | null>(() => {
+    if (!offlineMode && !(error && !data)) return null;
+    return recommendCropsOffline(reqPayload);
+  }, [offlineMode, error, data, soilEnum, seasonEnum, rainEnum, waterEnum, soilCard, locale]);
+
+  const resolvedData = data || offlinePayload;
+  const usingOfflineRules = Boolean(!data && offlinePayload);
+
+  if (!offlineMode && (isLoading || !minSpinnerDone) && !data && !error) {
     return <ActionLoading label={t.loadingResults} safeNote={t.loadingWorkSafe} />;
   }
 
-  if ((error && !data) || !data || data.recommendations.length === 0) {
+  if (!resolvedData || resolvedData.recommendations.length === 0) {
     return (
       <section className="no-match-screen screen">
         <span className="review-icon">
           <Icon name="alert" />
         </span>
-        <h1>{t.resultsUnavailable}</h1>
-        <PrimaryButton onClick={refetch}>{t.retry}</PrimaryButton>
+        <h1 tabIndex={-1}>{t.resultsUnavailable}</h1>
       </section>
     );
   }
 
-  const crops = data.recommendations;
-  if (data.no_strong_match) {
-    return <NoStrongMatch crops={crops} improve={data.improve} locale={locale} />;
+  const crops = resolvedData.recommendations;
+  if (resolvedData.no_strong_match) {
+    return <NoStrongMatch crops={crops} improve={resolvedData.improve} locale={locale} />;
   }
 
   const crop = crops[Math.min(active, crops.length - 1)];
-  const rulesSource = data.sources.length
-    ? `${data.sources.map((s) => s.name).join(", ")} (${data.rules_version})`
-    : `Crop Advisor Rules ${data.rules_version}`;
+  const rulesSource = resolvedData.sources.length
+    ? `${resolvedData.sources.map((s) => s.name).join(", ")} (${resolvedData.rules_version})`
+    : `Crop Advisor Rules ${resolvedData.rules_version}`;
 
   const move = (direction: number) => {
     setActive((current) => Math.max(0, Math.min(crops.length - 1, current + direction)));
@@ -191,28 +240,54 @@ export function ResultsScreen({
           <button
             aria-label={saved ? t.saved : t.save}
             className={saved ? "is-saved" : ""}
-            onClick={() => setSaved(!saved)}
+            onClick={() => {
+              if (!saved) {
+                setSaved(true);
+                void onSaveToFields?.(crop);
+              }
+            }}
             type="button"
           >
             <Icon name={saved ? "check" : "save"} />
             <span>{saved ? t.saved : t.save}</span>
           </button>
-          <button aria-label={t.share} onClick={() => setShareOpen(true)} type="button">
+          <button
+            aria-label={t.share}
+            onClick={() => {
+              setWhyOpen(false);
+              setShareOpen(true);
+            }}
+            type="button"
+          >
             <Icon name="share" />
             <span>{t.share}</span>
           </button>
         </div>
       </header>
 
+      <div aria-live="polite" className="sr-only">
+        {t.resultsUpdatedAnnouncement
+          .replace("{count}", String(crops.length))
+          .replace("{top}", crop.local[locale] || crop.name)}
+      </div>
+
       <div className="poster-stage" key={crop.name}>
         <div className="crop-title">
           <span>{crop.local[locale] || crop.name}</span>
-          <h1>{crop.name}</h1>
+          <h1 tabIndex={-1}>{crop.name}</h1>
           {locale !== "en" && <small>{crop.local.en}</small>}
         </div>
         <CropIllustration crop={crop} />
         <div className="poster-info">
-          <ResultFit active crop={crop} />
+          <ResultFit
+            active
+            crop={crop}
+            hintLabel={t.fitTapHint}
+            onClick={() => {
+              setWhyOpen(false);
+              setBreakdownOpen(true);
+            }}
+          />
           <p>{crop.reason}</p>
           <div className="fact-row">
             {crop.facts.map((fact) => (
@@ -224,20 +299,45 @@ export function ResultsScreen({
             ))}
           </div>
           <ProvenanceChip
-            cacheAgeSeconds={cacheAgeSeconds}
+            cacheAgeSeconds={usingOfflineRules ? 0 : cacheAgeSeconds}
             cached={fromCache}
             compact
-            fetchedAt={updatedAt}
+            fetchedAt={updatedAt || new Date().toISOString()}
             locale={locale}
-            note={data.ml_used ? "Rules + Soil ML" : undefined}
+            note={resolvedData.ml_used ? "Rules + Soil ML" : undefined}
+            offlineResult={usingOfflineRules}
             source={rulesSource}
           />
         </div>
       </div>
 
       <div className="result-navigation">
-        <button className="compare-button" onClick={() => setCompareOpen(true)} type="button">
+        <button
+          className="compare-button"
+          onClick={() => {
+            setWhyOpen(false);
+            setCompareOpen(true);
+          }}
+          type="button"
+        >
           {t.compareAll3}
+        </button>
+        <button
+          className="ask-crop-button"
+          onClick={() => {
+            setWhyOpen(false);
+            onOpenAsk({
+              crop_id: crop.name.toLowerCase(),
+              crop_name: crop.local[locale] || crop.name,
+              soil: soilEnum,
+              season: seasonEnum,
+              rain: rainEnum,
+              water: waterEnum,
+            });
+          }}
+          type="button"
+        >
+          {t.askAboutCrop}
         </button>
         <div className="crop-pager" aria-label={t.appTitle}>
           {crops.map((item, index) => (
@@ -257,17 +357,47 @@ export function ResultsScreen({
 
       <WhySheet
         crop={crop}
-        fetchedAt={updatedAt}
-        fromCache={fromCache}
+        fetchedAt={updatedAt || new Date().toISOString()}
+        fromCache={fromCache || usingOfflineRules}
         locale={locale}
-        onOpenAsk={onOpenAsk}
-        onOpenMandi={() => setMandiCrop(crop.name.toLowerCase())}
-        onOpenPlanner={() => onOpenPlanner(crop.name.toLowerCase())}
+        onOpenAsk={() => {
+          setWhyOpen(false);
+          onOpenAsk({
+            crop_id: crop.name.toLowerCase(),
+            crop_name: crop.local[locale] || crop.name,
+            soil: soilEnum,
+            season: seasonEnum,
+            rain: rainEnum,
+            water: waterEnum,
+          });
+        }}
+        onOpenMandi={() => {
+          setWhyOpen(false);
+          setMandiCrop(crop.name.toLowerCase());
+        }}
+        onOpenPlanner={() => {
+          setWhyOpen(false);
+          onOpenPlanner(crop.name.toLowerCase());
+        }}
         onToggle={() => setWhyOpen(!whyOpen)}
         open={whyOpen}
-        rulesVersion={data.rules_version}
-        sources={data.sources}
+        rulesVersion={resolvedData.rules_version}
+        sources={resolvedData.sources}
       />
+      {breakdownOpen && (
+        <FitBreakdownSheet
+          answers={answers}
+          crop={crop}
+          fetchedAt={updatedAt || new Date().toISOString()}
+          fromCache={fromCache || usingOfflineRules}
+          locale={locale}
+          onClose={() => setBreakdownOpen(false)}
+          onOpenScan={onOpenScan}
+          rulesVersion={resolvedData.rules_version}
+          soilCard={soilCard}
+          sources={resolvedData.sources}
+        />
+      )}
       {mandiCrop && (
         <MandiSheet
           initialCommodity={mandiCrop}

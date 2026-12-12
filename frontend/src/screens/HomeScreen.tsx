@@ -76,7 +76,11 @@ export function HomeScreen({
         <header className="home-topbar">
           <Logo label={t.appTitle} light />
           <div className="utility-chips">
-            <button aria-label={t.changeLanguage} onClick={onLanguage} type="button">
+            <button
+              aria-label={`${languageLabel} (${t.changeLanguage})`}
+              onClick={onLanguage}
+              type="button"
+            >
               <Icon name="language" size={18} />
               <span>{languageLabel}</span>
             </button>
@@ -87,7 +91,7 @@ export function HomeScreen({
         </header>
         <div className="field-greeting">
           <span>{t.homeGreeting}</span>
-          <h1>{location.district}</h1>
+          <h1 tabIndex={-1}>{location.district}</h1>
           <div className="season-chip">
             <Icon name="sprout" size={19} />
             {season}

@@ -116,6 +116,7 @@ export function QuestionFlowScreen({
   answers,
   setAnswers,
   startStep,
+  onStepChange,
   onBack,
   onReview,
 }: {
@@ -123,10 +124,14 @@ export function QuestionFlowScreen({
   answers: Answers;
   setAnswers: (answers: Answers) => void;
   startStep: number;
+  onStepChange?: (step: number) => void;
   onBack: () => void;
   onReview: () => void;
 }) {
   const [step, setStep] = useState(startStep);
+  useEffect(() => {
+    setStep(startStep);
+  }, [startStep]);
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [speaking, setSpeaking] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -291,7 +296,9 @@ export function QuestionFlowScreen({
   const next = () => {
     if (step === 3) onReview();
     else {
-      setStep(step + 1);
+      const nextStep = step + 1;
+      setStep(nextStep);
+      onStepChange?.(nextStep);
       setTranscript("");
       setVoiceNotice("");
       setPendingConfirm(null);
@@ -301,7 +308,11 @@ export function QuestionFlowScreen({
 
   const back = () => {
     if (step === 0) onBack();
-    else setStep(step - 1);
+    else {
+      const prevStep = step - 1;
+      setStep(prevStep);
+      onStepChange?.(prevStep);
+    }
   };
 
   const fieldTone =

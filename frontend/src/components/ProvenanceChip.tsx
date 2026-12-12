@@ -13,6 +13,15 @@ export function formatClockTime(isoOrDate?: string | null): string {
   return `${hh}:${mm}`;
 }
 
+export function formatAgeDuration(seconds: number): string {
+  if (seconds < 60) return `${Math.max(0, Math.round(seconds))}s`;
+  const mins = Math.floor(seconds / 60);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.floor(hrs / 24)}d`;
+}
+
 export function ProvenanceChip({
   locale,
   source,
@@ -20,6 +29,7 @@ export function ProvenanceChip({
   cached = false,
   cacheAgeSeconds,
   unavailable = false,
+  offlineResult = false,
   note,
   compact = false,
 }: {
@@ -29,29 +39,31 @@ export function ProvenanceChip({
   cached?: boolean;
   cacheAgeSeconds?: number;
   unavailable?: boolean;
+  offlineResult?: boolean;
   note?: string | null;
   compact?: boolean;
 }) {
   const t = I18N_COPY[locale];
   const src = source?.trim() || "Crop Advisor";
   const timeStr = formatClockTime(fetchedAt);
+  const ageStr =
+    typeof cacheAgeSeconds === "number" && cacheAgeSeconds >= 0
+      ? formatAgeDuration(cacheAgeSeconds)
+      : "0s";
 
   const label = unavailable
     ? t.freshnessUnavailable.replace("{source}", src)
-    : cached
-      ? t.freshnessOfflineCache.replace("{time}", timeStr).replace("{source}", src)
-      : t.freshnessUpdated.replace("{time}", timeStr).replace("{source}", src);
+    : offlineResult
+      ? `${t.offlineResultLabel.replace("{source}", src)} · ${t.offlineLastUpdated.replace("{age}", ageStr)}`
+      : cached
+        ? `${t.freshnessOfflineCache.replace("{time}", timeStr).replace("{source}", src)} (${t.offlineLastUpdated.replace("{age}", ageStr)})`
+        : t.freshnessUpdated.replace("{time}", timeStr).replace("{source}", src);
 
-  const ageBadge =
-    !unavailable && cached && typeof cacheAgeSeconds === "number" && cacheAgeSeconds > 0
-      ? t.cacheAgeNote.replace("{age}", String(cacheAgeSeconds))
-      : !unavailable && fetchedAt
-        ? t.liveNote
-        : null;
+  const ageBadge = !unavailable && !offlineResult && !cached && fetchedAt ? t.liveNote : null;
 
   return (
     <div
-      className={`provenance-chip ${unavailable ? "is-unavailable" : cached ? "is-cached" : ""} ${compact ? "is-compact" : ""}`}
+      className={`provenance-chip ${unavailable ? "is-unavailable" : cached || offlineResult ? "is-cached" : ""} ${compact ? "is-compact" : ""}`}
       role="note"
     >
       <Icon name={unavailable ? "alert" : "clock"} size={14} />

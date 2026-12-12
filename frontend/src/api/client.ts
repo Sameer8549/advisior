@@ -1,5 +1,10 @@
 import type { Locale } from "../i18n";
-import { type AskStreamResult, BCP47_BY_LOCALE, type UiRecommendPayload } from "../engine/advisor";
+import {
+  type AskCropContextInput,
+  type AskStreamResult,
+  BCP47_BY_LOCALE,
+  type UiRecommendPayload,
+} from "../engine/advisor";
 import { MAX_AUDIO_BYTES } from "../utils/audio";
 import type {
   AdvisorDaysResponse,
@@ -32,9 +37,27 @@ export type {
   WeatherResponse,
 };
 
+const envMap = (import.meta as unknown as { env?: Record<string, string> }).env;
+const runtimeHost =
+  typeof window !== "undefined" && window.location?.hostname
+    ? window.location.hostname
+    : "127.0.0.1";
 export const API_BASE =
-  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ||
-  "http://127.0.0.1:8000";
+  envMap?.VITE_API_URL || envMap?.VITE_API_BASE || `http://${runtimeHost}:8000`;
+
+export async function probeBackendHealth(signal?: AbortSignal): Promise<boolean> {
+  try {
+    const resp = await fetch(`${API_BASE}/health`, { signal, cache: "no-store" });
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchCropList(signal?: AbortSignal): Promise<string[]> {
+  const body = await fetchJson<{ crops?: Array<{ id?: string }> }>("/v1/crops", { signal });
+  return (body.crops ?? []).map((c) => c.id || "").filter(Boolean);
+}
 
 export async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(`${API_BASE}${path}`, init);
@@ -145,6 +168,15 @@ export function saveFieldOnServer(
   });
 }
 
+export function fetchSavedFields(
+  anonymousId: string,
+  signal?: AbortSignal,
+): Promise<SavedFieldOut[]> {
+  return fetchJson<SavedFieldOut[]>(`/v1/fields?anonymous_id=${encodeURIComponent(anonymousId)}`, {
+    signal,
+  });
+}
+
 export function submitFeedback(payload: FeedbackRequest, signal?: AbortSignal): Promise<void> {
   return fetchJson<unknown>("/v1/feedback", {
     method: "POST",
@@ -245,6 +277,7 @@ export function understandVoiceTranscript(
 }
 
 let activeAudioEl: HTMLAudioElement | null = null;
+const ttsBlobCache = new Map<string, string>();
 
 export function speakBrowserFallback(text: string, locale: Locale, onEnd?: () => void): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -261,6 +294,20 @@ export function speakBrowserFallback(text: string, locale: Locale, onEnd?: () =>
   return true;
 }
 
+async function playUrlAudio(src: string, text: string, locale: Locale, onEnd?: () => void) {
+  const audio = new Audio(src);
+  activeAudioEl = audio;
+  audio.onended = () => {
+    activeAudioEl = null;
+    onEnd?.();
+  };
+  audio.onerror = () => {
+    activeAudioEl = null;
+    speakBrowserFallback(text, locale, onEnd);
+  };
+  await audio.play();
+}
+
 export async function speakText(
   text: string,
   locale: Locale,
@@ -270,34 +317,58 @@ export async function speakText(
     activeAudioEl.pause();
     activeAudioEl = null;
   }
+  const cacheKey = `${locale}:${text}`;
+  const cachedUrl = ttsBlobCache.get(cacheKey);
+  if (cachedUrl) {
+    try {
+      await playUrlAudio(cachedUrl, text, locale, onEnd);
+      return true;
+    } catch {
+      ttsBlobCache.delete(cacheKey);
+    }
+  }
+  const canStreamMpeg =
+    typeof MediaSource !== "undefined" &&
+    typeof MediaSource.isTypeSupported === "function" &&
+    MediaSource.isTypeSupported("audio/mpeg");
   try {
     const resp = await fetch(`${API_BASE}/v1/voice/speak`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, lang: locale, stream: false }),
+      body: JSON.stringify({ text, lang: locale, stream: canStreamMpeg }),
     });
     if (resp.ok) {
-      const data = (await resp.json()) as VoiceSpeakResponse;
-      if (data.audio_base64) {
-        const mime = data.content_type || "audio/wav";
-        const audio = new Audio(`data:${mime};base64,${data.audio_base64}`);
-        activeAudioEl = audio;
-        audio.onended = () => {
-          activeAudioEl = null;
-          onEnd?.();
-        };
-        audio.onerror = () => {
-          activeAudioEl = null;
-          speakBrowserFallback(text, locale, onEnd);
-        };
-        await audio.play();
-        return true;
+      const ctype = (resp.headers.get("content-type") || "").toLowerCase();
+      if (ctype.includes("audio/")) {
+        const blob = await resp.blob();
+        if (blob.size > 0) {
+          const objUrl = URL.createObjectURL(blob);
+          ttsBlobCache.set(cacheKey, objUrl);
+          await playUrlAudio(objUrl, text, locale, onEnd);
+          return true;
+        }
+      } else {
+        const data = (await resp.json()) as VoiceSpeakResponse;
+        if (data.audio_base64) {
+          const mime = data.content_type || "audio/wav";
+          const dataUrl = `data:${mime};base64,${data.audio_base64}`;
+          ttsBlobCache.set(cacheKey, dataUrl);
+          await playUrlAudio(dataUrl, text, locale, onEnd);
+          return true;
+        }
       }
     }
   } catch {
     // Fall back to browser SpeechSynthesis below.
   }
   return speakBrowserFallback(text, locale, onEnd);
+}
+
+export class AskTimeoutError extends Error {
+  constructor(message = "Ask request exceeded 20s timeout") {
+    super(message);
+    this.name = "AskTimeoutError";
+  }
 }
 
 export async function streamAskAdvisor(
@@ -309,49 +380,64 @@ export async function streamAskAdvisor(
     state: string;
     district: string;
     season: string;
+    context?: AskCropContextInput | null;
   },
   onStage: (stage: string) => void,
   signal?: AbortSignal,
-): Promise<AskStreamResult | null> {
-  const resp = await fetch(`${API_BASE}/v1/ask`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      question: payload.question,
-      lang: payload.locale,
-      ui_lang: payload.locale,
-      lat: payload.lat,
-      lon: payload.lon,
-      state: payload.state,
-      district: payload.district,
-      season: payload.season,
-      tts: false,
-    }),
-    signal,
-  });
-  if (!resp.ok || !resp.body) throw new Error(`HTTP ${resp.status}`);
-  const reader = resp.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let currentEvent = "message";
-  let doneResult: AskStreamResult | null = null;
+  onToken?: (text: string) => void,
+): Promise<AskStreamResult> {
+  const internalController = new AbortController();
+  let timedOut = false;
+  const timeoutId = window.setTimeout(() => {
+    timedOut = true;
+    internalController.abort();
+  }, 20_000);
+  const onParentAbort = () => internalController.abort();
+  signal?.addEventListener("abort", onParentAbort, { once: true });
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split(/\r?\n/);
-    buffer = lines.pop() ?? "";
-    for (const line of lines) {
+  try {
+    const resp = await fetch(`${API_BASE}/v1/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: payload.question,
+        ui_lang: payload.locale,
+        lat: payload.lat,
+        lon: payload.lon,
+        state: payload.state,
+        district: payload.district,
+        season: payload.season,
+        tts: false,
+        ...(payload.context ? { context: payload.context } : {}),
+      }),
+      signal: internalController.signal,
+    });
+    if (!resp.ok || !resp.body) throw new Error(`HTTP ${resp.status}`);
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let currentEvent = "message";
+    let doneResult: AskStreamResult | null = null;
+    let streamErrorDetail: string | null = null;
+
+    const processLine = (line: string) => {
       if (line.startsWith("event:")) {
         currentEvent = line.slice(6).trim();
       } else if (line.startsWith("data:")) {
         const raw = line.slice(5).trim();
-        if (!raw) continue;
+        if (!raw) return;
         try {
           const parsed = JSON.parse(raw) as Record<string, unknown>;
           if (currentEvent === "status" && typeof parsed.stage === "string") {
             onStage(parsed.stage);
+          } else if (currentEvent === "token" && typeof parsed.text === "string") {
+            onToken?.(parsed.text);
+          } else if (currentEvent === "error") {
+            if (parsed.code === "timeout") {
+              timedOut = true;
+            }
+            streamErrorDetail =
+              typeof parsed.detail === "string" ? parsed.detail : "Advisor stream failed";
           } else if (currentEvent === "done" && typeof parsed.answer === "string") {
             doneResult = {
               ...(parsed as unknown as AskStreamResult),
@@ -363,7 +449,30 @@ export async function streamAskAdvisor(
           // Ignore non-JSON heartbeat chunks.
         }
       }
+    };
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        processLine(line);
+      }
     }
+    if (buffer.trim()) {
+      processLine(buffer);
+    }
+    if (timedOut) throw new AskTimeoutError();
+    if (streamErrorDetail) throw new Error(streamErrorDetail);
+    if (!doneResult) throw new Error("Advisor stream ended without a completed response.");
+    return doneResult;
+  } catch (err) {
+    if (timedOut) throw new AskTimeoutError();
+    throw err;
+  } finally {
+    window.clearTimeout(timeoutId);
+    signal?.removeEventListener("abort", onParentAbort);
   }
-  return doneResult;
 }

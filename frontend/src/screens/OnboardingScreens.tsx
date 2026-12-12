@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { I18N_COPY, LANGUAGE_TILES, type Locale } from "../i18n";
+import { API_BASE } from "../api/client";
 import { type FieldLocation, KARNATAKA_DISTRICTS } from "../engine/advisor";
 import { BrandMark, Icon, Logo } from "../components/Icons";
 import { PrimaryButton, VoiceButton } from "../components/Chrome";
+import { BottomSheet } from "../components/BottomSheet";
 
 export function Splash({ locale }: { locale: Locale }) {
   const t = I18N_COPY[locale];
@@ -16,6 +18,42 @@ export function Splash({ locale }: { locale: Locale }) {
       </div>
       <div className="growing-seedling">
         <Icon name="sprout" size={46} />
+      </div>
+    </section>
+  );
+}
+
+export function ServerUnreachableScreen({
+  locale,
+  retrying,
+  onRetry,
+  onContinueOffline,
+}: {
+  locale: Locale;
+  retrying: boolean;
+  onRetry: () => void;
+  onContinueOffline: () => void;
+}) {
+  const t = I18N_COPY[locale];
+  return (
+    <section className="no-match-screen screen" aria-labelledby="server-unreachable-heading">
+      <header className="simple-header">
+        <Logo label={t.appTitle} />
+      </header>
+      <span className="review-icon">
+        <Icon name="wifi" size={32} />
+      </span>
+      <h1 id="server-unreachable-heading" tabIndex={-1}>
+        {t.serverUnreachableTitle}
+      </h1>
+      <p>{t.serverUnreachableBody.replace("{url}", API_BASE)}</p>
+      <div className="server-unreachable-actions">
+        <PrimaryButton disabled={retrying} icon="update" onClick={onRetry}>
+          {retrying ? t.working : t.retry}
+        </PrimaryButton>
+        <button className="manual-button" onClick={onContinueOffline} type="button">
+          {t.continueOffline} <Icon name="arrow" size={20} />
+        </button>
       </div>
     </section>
   );
@@ -38,7 +76,7 @@ export function LanguagePicker({
         <span className="step-mark">
           <Icon name="language" size={20} />
         </span>
-        <h1>{t.chooseLanguage}</h1>
+        <h1 tabIndex={-1}>{t.chooseLanguage}</h1>
         <p>{t.chooseLanguageHint}</p>
       </div>
       <div className="language-grid">
@@ -130,7 +168,7 @@ export function LocationScreen({
         </span>
       </div>
       <div className="location-content">
-        <h1>{t.locationTitle}</h1>
+        <h1 tabIndex={-1}>{t.locationTitle}</h1>
         <p className="privacy-line">
           <Icon name="cloud" size={21} />
           {t.locationHint}
@@ -144,35 +182,27 @@ export function LocationScreen({
       </div>
 
       {sheetOpen && (
-        <div className="sheet-backdrop" role="presentation">
-          <div aria-modal="true" className="bottom-sheet" role="dialog">
-            <span className="drag-handle" />
-            <div className="sheet-heading">
-              <div>
-                <span className="sheet-icon">
-                  <Icon name="location" size={26} />
-                </span>
-                <h2>{t.manualTitle}</h2>
-              </div>
-              <button aria-label={t.close} onClick={() => setSheetOpen(false)} type="button">
-                <Icon name="close" />
-              </button>
-            </div>
-            <div className="picker-list">
-              <button onClick={cycleDistrict} type="button">
-                <span>{t.state}</span>
-                <strong>{location.state}</strong>
-                <Icon name="chevron" size={20} />
-              </button>
-              <button onClick={cycleDistrict} type="button">
-                <span>{t.district}</span>
-                <strong>{location.district}</strong>
-                <Icon name="chevron" size={20} />
-              </button>
-            </div>
-            <PrimaryButton onClick={onContinue}>{t.saveLocation}</PrimaryButton>
+        <BottomSheet
+          icon="location"
+          locale={locale}
+          onClose={() => setSheetOpen(false)}
+          title={t.manualTitle}
+        >
+          <div className="picker-list">
+            <button onClick={cycleDistrict} type="button">
+              <span>{t.state}</span>
+              <strong>{location.state}</strong>
+              <Icon name="chevron" size={20} />
+            </button>
+            <button onClick={cycleDistrict} type="button">
+              <span>{t.district}</span>
+              <strong>{location.district}</strong>
+              <Icon name="chevron" size={20} />
+            </button>
           </div>
-        </div>
+          <p className="provenance-meta">{t.districtReferenceNote}</p>
+          <PrimaryButton onClick={onContinue}>{t.saveLocation}</PrimaryButton>
+        </BottomSheet>
       )}
       <VoiceButton
         label={listening ? t.listening : t.voicePrompt}

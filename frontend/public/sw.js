@@ -1,4 +1,4 @@
-const CACHE_NAME = "crop-advisor-v1";
+const CACHE_NAME = "crop-advisor-v2";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.png"];
 const CACHEABLE_API_PREFIXES = [
   "/v1/weather",

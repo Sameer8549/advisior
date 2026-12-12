@@ -1,0 +1,7 @@
+{
+  "name": "advisior-root",
+  "private": true,
+  "scripts": {
+    "dev:all": "pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/dev.ps1"
+  }
+}

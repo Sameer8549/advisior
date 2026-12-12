@@ -1,8 +1,20 @@
 import type { Locale } from "../i18n";
 import type { CropResult as ApiCropResult, RecommendResponse } from "../api/types";
 
+export const DEFAULT_CROP_IDS = [
+  "rice",
+  "maize",
+  "ragi",
+  "jowar",
+  "cotton",
+  "tur",
+  "groundnut",
+  "sugarcane",
+] as const;
+
 export type Screen =
   | "splash"
+  | "server-unreachable"
   | "language"
   | "location"
   | "home"
@@ -104,6 +116,15 @@ export type AskCitationItem = {
   url: string;
 };
 
+export type AskCropContextInput = {
+  crop_id?: string;
+  crop_name?: string;
+  soil?: string;
+  season?: string;
+  rain?: string;
+  water?: string;
+};
+
 export type AskStreamResult = {
   answer: string;
   language: Locale;
@@ -118,6 +139,8 @@ export type AskStreamResult = {
   tools_used: string[];
   helpline: string;
   latency_ms: number;
+  request_id?: string;
+  stage_timings_ms?: Record<string, number>;
   fetched_at?: string;
   source?: string;
 };
@@ -181,10 +204,15 @@ export function getAnonymousId(): string {
   try {
     const existing = localStorage.getItem("advisior-anon-id");
     if (existing && existing.length >= 6) return existing;
-    const generated =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? `anon_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`
-        : `anon_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    let generated: string;
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      generated = `anon_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    } else {
+      const bytes = new Uint8Array(8);
+      crypto.getRandomValues(bytes);
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      generated = `anon_${hex}`;
+    }
     localStorage.setItem("advisior-anon-id", generated);
     return generated;
   } catch {
