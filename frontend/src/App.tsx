@@ -627,6 +627,7 @@ export default function App() {
         {screen === "results" && (
           <ResultsScreen
             answers={answers}
+            dataSaver={dataSaver}
             locale={locale}
             location={location}
             offlineMode={effectiveOffline}

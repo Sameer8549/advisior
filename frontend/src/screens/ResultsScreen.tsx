@@ -121,6 +121,7 @@ export function ResultsScreen({
   soilTest,
   cardRecommendations,
   offlineMode = false,
+  dataSaver = false,
   onOpenPlanner,
   onOpenAsk,
   onOpenScan,
@@ -133,6 +134,7 @@ export function ResultsScreen({
   soilTest?: SoilTest | null;
   cardRecommendations?: string[];
   offlineMode?: boolean;
+  dataSaver?: boolean;
   onOpenPlanner: (cropId: string) => void;
   onOpenAsk: (context?: AskCropContextInput) => void;
   onOpenScan?: () => void;
@@ -508,14 +510,18 @@ export function ResultsScreen({
         <FitBreakdownSheet
           answers={answers}
           crop={crop}
+          dataSaver={dataSaver}
           fetchedAt={updatedAt || new Date().toISOString()}
           fromCache={fromCache || usingOfflineRules}
           locale={locale}
+          location={location}
           onClose={() => setBreakdownOpen(false)}
           onOpenScan={onOpenScan}
           plantDay={scrubDay}
           rulesVersion={resolvedData.rules_version}
+          seasonEnum={seasonEnum}
           soilCard={soilCard}
+          soilTest={soilTest}
           sources={resolvedData.sources}
         />
       )}

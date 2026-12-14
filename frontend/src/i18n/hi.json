@@ -583,5 +583,61 @@
   "growthDayReadout": "दिन {day} / {max}",
   "sowingToHarvestHint": "दिन {day} ({month})",
   "plantAriaTemplate": "{crop} का पौधा {stage} चरण में, दिन {day}",
-  "soilHorizonRootNote": "जमीन के नीचे जड़ें ({soil} मिट्टी)"
+  "soilHorizonRootNote": "जमीन के नीचे जड़ें ({soil} मिट्टी)",
+  "crossSection": {
+    "title": "खेत की मिट्टी का क्रॉस-सेक्शन",
+    "honestyCaption": "चित्रण। आकार आपकी मिट्टी के प्रकार को दिखाते हैं; मापा गया या पूर्वानुमान चिह्नित संख्याएँ वास्तविक डेटा हैं।",
+    "typicalNotMeasured": "इस मिट्टी के लिए सामान्य, मापा नहीं गया",
+    "measuredTag": "मापा गया",
+    "forecastTag": "पूर्वानुमान",
+    "typicalTag": "सामान्य",
+    "unavailableTag": "उपलब्ध नहीं",
+    "overlays": {
+      "moisture": "नमी",
+      "temperature": "तापमान",
+      "soilTest": "मिट्टी जांच",
+      "roots": "जड़ें"
+    },
+    "controls": {
+      "rotateLeft": "बाएं घुमाएं",
+      "rotateRight": "दाएं घुमाएं",
+      "tiltUp": "ऊपर झुकाएं",
+      "tiltDown": "नीचे झुकाएं",
+      "zoomIn": "ज़ूम इन",
+      "zoomOut": "ज़ूम आउट",
+      "resetView": "व्यू रीसेट करें",
+      "view2d": "2D दृश्य",
+      "view3d": "3D दृश्य",
+      "showTable": "डेटा तालिका",
+      "hideTable": "तालिका छिपाएं"
+    },
+    "layerPanel": {
+      "depth": "गहराई",
+      "texture": "बनावट",
+      "drainage": "जल निकासी",
+      "moisture": "मिट्टी की नमी",
+      "temperature": "मिट्टी का तापमान",
+      "rootMeaning": "{crop} के लिए",
+      "rootZoneActive": "जड़ें इस परत में {typical} सेमी (सामान्य {min}–{max} सेमी) तक जाती हैं।",
+      "belowRootZone": "सामान्य {crop} जड़ गहराई ({typical} सेमी) से नीचे।"
+    },
+    "table": {
+      "caption": "मिट्टी की परतें, नमी, तापमान और जड़ की गहराई",
+      "horizon": "परत",
+      "depthCm": "गहराई (सेमी)",
+      "texture": "बनावट",
+      "moisture": "नमी (अभी / 7दिन)",
+      "temperature": "तापमान (अभी / 7दिन)",
+      "status": "डेटा प्रकार"
+    },
+    "fallbackReason": {
+      "noWebgl": "2D दृश्य दिखाया गया (WebGL उपलब्ध नहीं)",
+      "saveData": "2D दृश्य दिखाया गया (डेटा सेवर चालू)",
+      "lowMemory": "2D दृश्य दिखाया गया (कम मेमोरी डिवाइस)",
+      "reducedMotion": "2D दृश्य दिखाया गया (कम गति मोड)",
+      "manual": "2D क्रॉस-सेक्शन दृश्य"
+    },
+    "canvasAria": "{soil} मिट्टी में {crop} और {rootCm} सेमी जड़ क्षेत्र का खेत क्रॉस-सेक्शन।",
+    "loading": "खेत का क्रॉस-सेक्शन लोड हो रहा है…"
+  }
 }

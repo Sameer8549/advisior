@@ -10,7 +10,7 @@ import {
   fetchPlanner,
   fetchShareText,
 } from "../api/client";
-import type { AdvisorDay, DayAlert, SoilType, SourceInfo } from "../api/types";
+import type { AdvisorDay, DayAlert, Season, SoilTest, SoilType, SourceInfo } from "../api/types";
 import { useCachedQuery } from "../api/useCachedQuery";
 import {
   type Answers,
@@ -24,6 +24,7 @@ import {
 import { BottomSheet } from "./BottomSheet";
 import { CropIcon } from "./plants/CropIcon";
 import { CropPlant } from "./plants/CropPlant";
+import { FieldCrossSection } from "./soil/FieldCrossSection";
 import { getDefaultShowcaseDay, getStageForDay, normalizeCropId } from "../engine/growthStages";
 import { Icon, Logo } from "./Icons";
 import { PrimaryButton } from "./Chrome";
@@ -789,7 +790,11 @@ export function FitBreakdownSheet({
   locale,
   crop,
   answers,
+  location,
+  seasonEnum = "kharif",
   soilCard,
+  soilTest,
+  dataSaver = false,
   plantDay,
   rulesVersion,
   sources,
@@ -801,7 +806,11 @@ export function FitBreakdownSheet({
   locale: Locale;
   crop: UiCropResult;
   answers: Answers;
+  location?: FieldLocation;
+  seasonEnum?: Season;
   soilCard: SoilCardValues | null;
+  soilTest?: SoilTest | null;
+  dataSaver?: boolean;
   plantDay?: number;
   rulesVersion?: string;
   sources?: SourceInfo[];
@@ -952,6 +961,25 @@ export function FitBreakdownSheet({
           <strong>{activeDetail.title}:</strong> {activeDetail.detail}
         </div>
       </div>
+
+      <FieldCrossSection
+        cropDisplayName={cropDisplay}
+        cropName={crop.name}
+        dataSaver={dataSaver}
+        locale={locale}
+        location={
+          location ?? {
+            state: "Karnataka",
+            district: "Bengaluru",
+            lat: 12.9716,
+            lon: 77.5946,
+          }
+        }
+        seasonEnum={seasonEnum}
+        soilCard={soilCard}
+        soilTest={soilTest}
+        soilType={soilEnum}
+      />
 
       <div className="breakdown-bars">
         {factors.map((item, idx) => {

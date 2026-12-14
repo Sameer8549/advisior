@@ -569,5 +569,61 @@
   "growthDayReadout": "Day {day} of {max}",
   "sowingToHarvestHint": "Drag day {day} ({month})",
   "plantAriaTemplate": "{crop} plant at {stage} stage, day {day}",
-  "soilHorizonRootNote": "Roots below ground ({soil} horizon)"
+  "soilHorizonRootNote": "Roots below ground ({soil} horizon)",
+  "crossSection": {
+    "title": "Field cross-section",
+    "honestyCaption": "Illustration. Shapes show your soil type; numbers marked as measured or forecast are real data.",
+    "typicalNotMeasured": "Typical for this soil, not measured",
+    "measuredTag": "Measured",
+    "forecastTag": "Forecast",
+    "typicalTag": "Typical",
+    "unavailableTag": "Unavailable",
+    "overlays": {
+      "moisture": "Moisture",
+      "temperature": "Temperature",
+      "soilTest": "Soil test",
+      "roots": "Roots"
+    },
+    "controls": {
+      "rotateLeft": "Rotate left",
+      "rotateRight": "Rotate right",
+      "tiltUp": "Tilt up",
+      "tiltDown": "Tilt down",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetView": "Reset view",
+      "view2d": "2D fallback",
+      "view3d": "3D view",
+      "showTable": "Data table",
+      "hideTable": "Hide table"
+    },
+    "layerPanel": {
+      "depth": "Depth",
+      "texture": "Texture",
+      "drainage": "Drainage",
+      "moisture": "Soil moisture",
+      "temperature": "Soil temperature",
+      "rootMeaning": "For {crop}",
+      "rootZoneActive": "Roots reach {typical} cm (typical {min}–{max} cm) into this horizon.",
+      "belowRootZone": "Mostly below typical {crop} root depth ({typical} cm)."
+    },
+    "table": {
+      "caption": "Soil horizons, moisture, temperature, and root depth",
+      "horizon": "Horizon",
+      "depthCm": "Depth (cm)",
+      "texture": "Texture",
+      "moisture": "Moisture (now / 7d)",
+      "temperature": "Temp (now / 7d)",
+      "status": "Data type"
+    },
+    "fallbackReason": {
+      "noWebgl": "2D cutaway shown (WebGL unavailable)",
+      "saveData": "2D cutaway shown (Data Saver active)",
+      "lowMemory": "2D cutaway shown (Low memory device)",
+      "reducedMotion": "2D cutaway shown (Reduced motion active)",
+      "manual": "2D cutaway view"
+    },
+    "canvasAria": "Field cross-section for {crop} in {soil} soil with {rootCm} cm root zone. Tap horizon chips or open the data table for exact numbers.",
+    "loading": "Loading field cross-section…"
+  }
 }

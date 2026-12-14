@@ -583,5 +583,61 @@
   "growthDayReadout": "நாள் {day} / {max}",
   "sowingToHarvestHint": "நாள் {day} ({month})",
   "plantAriaTemplate": "{crop} செடி {stage} நிலையில், நாள் {day}",
-  "soilHorizonRootNote": "மண்ணுக்கு அடியில் வேர்கள் ({soil} மண்)"
+  "soilHorizonRootNote": "மண்ணுக்கு அடியில் வேர்கள் ({soil} மண்)",
+  "crossSection": {
+    "title": "வயல் மண் குறுக்குவெட்டு",
+    "honestyCaption": "விளக்கப்படம். வடிவங்கள் உங்கள் மண் வகையைக் காட்டுகின்றன; அளவிடப்பட்டது அல்லது முன்னறிவிப்பு எனக் குறிக்கப்பட்ட எண்கள் உண்மையான தரவு.",
+    "typicalNotMeasured": "இந்த மண்ணிற்கு வழக்கமானது, அளவிடப்படவில்லை",
+    "measuredTag": "அளவிடப்பட்டது",
+    "forecastTag": "முன்னறிவிப்பு",
+    "typicalTag": "வழக்கமானது",
+    "unavailableTag": "கிடைக்கவில்லை",
+    "overlays": {
+      "moisture": "ஈரப்பதம்",
+      "temperature": "வெப்பநிலை",
+      "soilTest": "மண் பரிசோதனை",
+      "roots": "வேர்கள்"
+    },
+    "controls": {
+      "rotateLeft": "இடது சுழற்று",
+      "rotateRight": "வலது சுழற்று",
+      "tiltUp": "மேலே சாய்த்து",
+      "tiltDown": "கீழே சாய்த்து",
+      "zoomIn": "பெரிதாக்கு",
+      "zoomOut": "சிறிதாக்கு",
+      "resetView": "மீட்டமை",
+      "view2d": "2D காட்சி",
+      "view3d": "3D காட்சி",
+      "showTable": "தரவு அட்டவணை",
+      "hideTable": "அட்டவணையை மறை"
+    },
+    "layerPanel": {
+      "depth": "ஆழம்",
+      "texture": "மண் தன்மை",
+      "drainage": "வடிகால்",
+      "moisture": "மண் ஈரப்பதம்",
+      "temperature": "மண் வெப்பநிலை",
+      "rootMeaning": "{crop} பயிருக்கு",
+      "rootZoneActive": "வேர்கள் இந்த அடுக்கில் {typical} செ.மீ (வழக்கமான {min}–{max} செ.மீ) வரை செல்லும்.",
+      "belowRootZone": "வழக்கமான {crop} வேர் ஆழம் ({typical} செ.மீ) கீழ்."
+    },
+    "table": {
+      "caption": "மண் அடுக்குகள், ஈரப்பதம், வெப்பநிலை மற்றும் வேர் ஆழம்",
+      "horizon": "அடுக்கு",
+      "depthCm": "ஆழம் (செ.மீ)",
+      "texture": "தன்மை",
+      "moisture": "ஈரப்பதம் (தற்போது / 7நாள்)",
+      "temperature": "வெப்பநிலை (தற்போது / 7நாள்)",
+      "status": "தரவு வகை"
+    },
+    "fallbackReason": {
+      "noWebgl": "2D காட்சி (WebGL இல்லை)",
+      "saveData": "2D காட்சி (தரவு சேமிப்பு இயக்கத்தில்)",
+      "lowMemory": "2D காட்சி (குறைந்த நினைவக சாதனம்)",
+      "reducedMotion": "2D காட்சி (குறைந்த அசைவு)",
+      "manual": "2D குறுக்குவெட்டு காட்சி"
+    },
+    "canvasAria": "{soil} மண்ணில் {crop} மற்றும் {rootCm} செ.மீ வேர் மண்டலத்துடன் வயல் குறுக்குவெட்டு.",
+    "loading": "வயல் குறுக்குவெட்டு ஏற்றப்படுகிறது…"
+  }
 }

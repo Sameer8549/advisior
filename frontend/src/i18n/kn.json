@@ -583,5 +583,61 @@
   "growthDayReadout": "ದಿನ {day} / {max}",
   "sowingToHarvestHint": "ದಿನ {day} ({month})",
   "plantAriaTemplate": "{crop} ಸಸಿ {stage} ಹಂತದಲ್ಲಿ, ದಿನ {day}",
-  "soilHorizonRootNote": "ಭೂಮಿಯೊಳಗಿನ ಬೇರುಗಳು ({soil} ಮಣ್ಣು)"
+  "soilHorizonRootNote": "ಭೂಮಿಯೊಳಗಿನ ಬೇರುಗಳು ({soil} ಮಣ್ಣು)",
+  "crossSection": {
+    "title": "ಜಮೀನು ಮಣ್ಣಿನ ಅಡ್ಡ-ಕೊಯ್ತ",
+    "honestyCaption": "ಚಿತ್ರಣ. ಆಕಾರಗಳು ನಿಮ್ಮ ಮಣ್ಣಿನ ಪ್ರಕಾರವನ್ನು ತೋರಿಸುತ್ತವೆ; ಅಳತೆ ಮಾಡಿದ ಅಥವಾ ಮುನ್ಸೂಚನೆ ಎಂದು ಗುರುತಿಸಿದ ಸಂಖ್ಯೆಗಳು ನೈಜ ಡೇಟಾ.",
+    "typicalNotMeasured": "ಈ ಮಣ್ಣಿಗೆ ಸಾಮಾನ್ಯ ವಿವರ, ಅಳತೆ ಮಾಡಿಲ್ಲ",
+    "measuredTag": "ಅಳತೆ ಮಾಡಿದ",
+    "forecastTag": "ಮುನ್ಸೂಚನೆ",
+    "typicalTag": "ಸಾಮಾನ್ಯ",
+    "unavailableTag": "ಲಭ್ಯವಿಲ್ಲ",
+    "overlays": {
+      "moisture": "ತೇವಾಂಶ",
+      "temperature": "ತಾಪಮಾನ",
+      "soilTest": "ಮಣ್ಣು ಪರೀಕ್ಷೆ",
+      "roots": "ಬೇರುಗಳು"
+    },
+    "controls": {
+      "rotateLeft": "ಎಡಕ್ಕೆ ತಿರುಗಿಸಿ",
+      "rotateRight": "ಬಲಕ್ಕೆ ತಿರುಗಿಸಿ",
+      "tiltUp": "ಮೇಲಕ್ಕೆ ಓರೆ",
+      "tiltDown": "ಕೆಳಕ್ಕೆ ಓರೆ",
+      "zoomIn": "ಜೂಮ್ ಇನ್",
+      "zoomOut": "ಜೂಮ್ ಔಟ್",
+      "resetView": "ನೋಟ ಮರುಹೊಂದಿಸಿ",
+      "view2d": "2D ನೋಟ",
+      "view3d": "3D ನೋಟ",
+      "showTable": "ಡೇಟಾ ಪಟ್ಟಿ",
+      "hideTable": "ಪಟ್ಟಿ ಮುಚ್ಚಿ"
+    },
+    "layerPanel": {
+      "depth": "ಆಳ",
+      "texture": "ರಚನೆ",
+      "drainage": "ನೀರು ಹರಿವು",
+      "moisture": "ಮಣ್ಣಿನ ತೇವಾಂಶ",
+      "temperature": "ಮಣ್ಣಿನ ತಾಪಮಾನ",
+      "rootMeaning": "{crop} ಬೆಳೆಗೆ",
+      "rootZoneActive": "ಬೇರುಗಳು ಈ ಪದರದೊಳಗೆ {typical} ಸೆಂ.ಮೀ (ಸಾಮಾನ್ಯ {min}–{max} ಸೆಂ.ಮೀ) ವರೆಗೆ ಇಳಿಯುತ್ತವೆ.",
+      "belowRootZone": "ಸಾಮಾನ್ಯ {crop} ಬೇರಿನ ಆಳ ({typical} ಸೆಂ.ಮೀ)ಕ್ಕಿಂತ ಕೆಳಗಿದೆ."
+    },
+    "table": {
+      "caption": "ಮಣ್ಣಿನ ಪದರಗಳು, ತೇವಾಂಶ, ತಾಪಮಾನ ಮತ್ತು ಬೇರಿನ ಆಳ",
+      "horizon": "ಪದರ",
+      "depthCm": "ಆಳ (ಸೆಂ.ಮೀ)",
+      "texture": "ರಚನೆ",
+      "moisture": "ತೇವಾಂಶ (ಈಗ / 7ದಿನ)",
+      "temperature": "ತಾಪಮಾನ (ಈಗ / 7ದಿನ)",
+      "status": "ಡೇಟಾ ಪ್ರಕಾರ"
+    },
+    "fallbackReason": {
+      "noWebgl": "2D ನೋಟ (WebGL ಲಭ್ಯವಿಲ್ಲ)",
+      "saveData": "2D ನೋಟ (ಡೇಟಾ ಸೇವರ್ ಸಕ್ರಿಯವಾಗಿದೆ)",
+      "lowMemory": "2D ನೋಟ (ಕಡಿಮೆ ಮೆಮೊರಿ ಸಾಧನ)",
+      "reducedMotion": "2D ನೋಟ (ಕಡಿಮೆ ಚಲನೆ ಸಕ್ರಿಯವಾಗಿದೆ)",
+      "manual": "2D ಅಡ್ಡ-ಕೊಯ್ತ ನೋಟ"
+    },
+    "canvasAria": "{soil} ಮಣ್ಣಿನಲ್ಲಿ {crop} ಬೆಳೆ ಮತ್ತು {rootCm} ಸೆಂ.ಮೀ ಬೇರು ವಲಯದ ಜಮೀನು ಅಡ್ಡ-ಕೊಯ್ತ.",
+    "loading": "ಜಮೀನು ಅಡ್ಡ-ಕೊಯ್ತ ಲೋಡ್ ಆಗುತ್ತಿದೆ…"
+  }
 }

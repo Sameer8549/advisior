@@ -9,6 +9,8 @@ import { MAX_AUDIO_BYTES } from "../utils/audio";
 import type {
   AdvisorDaysResponse,
   FeedbackRequest,
+  InsightsRequest,
+  InsightsResponse,
   MandiPricesResponse,
   OutlookResponse,
   PlannerIcsRequest,
@@ -27,6 +29,8 @@ import type {
 
 export type {
   AdvisorDaysResponse,
+  InsightsRequest,
+  InsightsResponse,
   MandiPricesResponse,
   OutlookResponse,
   PlannerResponse,
@@ -145,6 +149,18 @@ export function fetchRecommend(
   signal?: AbortSignal,
 ): Promise<UiRecommendPayload> {
   return fetchJson<UiRecommendPayload>("/v1/recommend", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal,
+  });
+}
+
+export function fetchInsights(
+  payload: InsightsRequest,
+  signal?: AbortSignal,
+): Promise<InsightsResponse> {
+  return fetchJson<InsightsResponse>("/v1/insights", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

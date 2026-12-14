@@ -1,24 +1,24 @@
 # Verification Results
 
-- **Generated at**: `2026-12-14T19:06:02+05:30`
+- **Generated at**: `2026-12-14T22:24:28+05:30`
 - **Overall**: **NOT READY**
 - **Python**: `3.11.9`
 
 | Check | Status | Duration (s) | Details |
 | --- | --- | ---: | --- |
-| language scope | PASS | 0.31 | OK: strict 5-language scope (en, kn, hi, te, ta) verified. |
-| openapi types | PASS | 8.16 | Using SQLiteStorageAdapter without verified persistent store (ephemeral disk risk on AppSail). |
-| no simulation | PASS | 0.44 | OK: no simulation patterns found; synced crops/reasons verified; API paths verified against 28 OpenAPI endpoints. |
-| ruff check | FAIL | 0.16 | E501 Line too long (116 > 110) |
-| ruff format | FAIL | 0.14 | unformatted: File would be reformatted |
-| pip-audit | PASS | 150.11 | No known vulnerabilities found |
-| backend pytest (unit) | PASS | 43.22 | 111 passed, 19 deselected, 1 warning in 40.75s |
-| backend pytest (live) | PASS | 100.30 | 19 passed, 111 deselected, 1 warning in 98.44s (0:01:38) |
-| pnpm audit | PASS | 2.61 | No known vulnerabilities found |
-| frontend tsc | PASS | 11.20 | Typecheck passed (0 errors) |
-| frontend vitest | PASS | 15.56 | [2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m |
-| frontend build | PASS | 3.22 | vite build succeeded |
-| playwright (chromium) | PASS | 448.19 | 34 passed (7.4m) |
-| playwright (firefox) | FAIL | 478.16 | 31 passed (7.9m) |
-| playwright (webkit) | FAIL | 615.89 | 30 passed (10.2m) |
-| lighthouse | PASS | 28.39 | performance=91, accessibility=100, best-practices=100, seo=91 |
+| language scope | PASS | 0.58 | OK: strict 5-language scope (en, kn, hi, te, ta) verified. |
+| openapi types | PASS | 24.88 | Using SQLiteStorageAdapter without verified persistent store (ephemeral disk risk on AppSail). |
+| no simulation | PASS | 0.61 | OK: no simulation patterns found; synced crops/reasons verified; API paths verified against 29 OpenAPI endpoints. |
+| ruff check | PASS | 0.31 | All checks passed! |
+| ruff format | PASS | 0.11 | 72 files already formatted |
+| pip-audit | PASS | 119.45 | No known vulnerabilities found |
+| backend pytest (unit) | PASS | 64.81 | 117 passed, 20 deselected, 1 warning in 62.21s (0:01:02) |
+| backend pytest (live) | FAIL | 161.53 | 1 failed, 19 passed, 117 deselected, 1 warning in 158.76s (0:02:38) |
+| pnpm audit | PASS | 2.97 | No known vulnerabilities found |
+| frontend tsc | PASS | 15.86 | Typecheck passed (0 errors) |
+| frontend vitest | PASS | 21.33 | Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package |
+| frontend build | PASS | 4.48 | vite build succeeded |
+| playwright (chromium) | FAIL | 1187.64 | Timed out after 720s |
+| playwright (firefox) | FAIL | 476.26 | 29 passed (7.9m) |
+| playwright (webkit) | FAIL | 513.06 | 29 passed (8.5m) |
+| lighthouse | PASS | 23.20 | performance=91, accessibility=100, best-practices=100, seo=91 |

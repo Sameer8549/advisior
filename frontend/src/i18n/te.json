@@ -583,5 +583,61 @@
   "growthDayReadout": "రోజు {day} / {max}",
   "sowingToHarvestHint": "రోజు {day} ({month})",
   "plantAriaTemplate": "{crop} మొక్క {stage} దశలో, రోజు {day}",
-  "soilHorizonRootNote": "భూమి లోపల వేర్లు ({soil} నేల)"
+  "soilHorizonRootNote": "భూమి లోపల వేర్లు ({soil} నేల)",
+  "crossSection": {
+    "title": "పొలం మట్టి అడ్డుకోత",
+    "honestyCaption": "చిత్రణ. ఆకారాలు మీ నేల రకాన్ని చూపుతాయి; కొలిచిన లేదా అంచనాగా గుర్తించిన సంఖ్యలు నిజమైన డేటా.",
+    "typicalNotMeasured": "ఈ నేలకు సాధారణ విలువ, కొలవలేదు",
+    "measuredTag": "కొలిచినది",
+    "forecastTag": "అంచనా",
+    "typicalTag": "సాధారణ",
+    "unavailableTag": "అందుబాటులో లేదు",
+    "overlays": {
+      "moisture": "తేమ",
+      "temperature": "ఉష్ణోగ్రత",
+      "soilTest": "నేల పరీక్ష",
+      "roots": "వేర్లు"
+    },
+    "controls": {
+      "rotateLeft": "ఎడమకు తిప్పండి",
+      "rotateRight": "కుడికి తిప్పండి",
+      "tiltUp": "పైకి వంచండి",
+      "tiltDown": "కిందికి వంచండి",
+      "zoomIn": "జూమ్ ఇన్",
+      "zoomOut": "జూమ్ అవుట్",
+      "resetView": "రీసెట్ వ్యూ",
+      "view2d": "2D వ్యూ",
+      "view3d": "3D వ్యూ",
+      "showTable": "డేటా పట్టిక",
+      "hideTable": "పట్టిక దాచు"
+    },
+    "layerPanel": {
+      "depth": "లోతు",
+      "texture": "ఆకృతి",
+      "drainage": "నీటి పారుదల",
+      "moisture": "నేల తేమ",
+      "temperature": "నేల ఉష్ణోగ్రత",
+      "rootMeaning": "{crop} కోసం",
+      "rootZoneActive": "వేర్లు ఈ పొరలో {typical} సెం.మీ (సాధారణ {min}–{max} సెం.మీ) వరకు వెళ్తాయి.",
+      "belowRootZone": "సాధారణ {crop} వేర్ల లోతు ({typical} సెం.మీ) కంటే దిగువన."
+    },
+    "table": {
+      "caption": "నేల పొరలు, తేమ, ఉష్ణోగ్రత మరియు వేర్ల లోతు",
+      "horizon": "పొర",
+      "depthCm": "లోతు (సెం.మీ)",
+      "texture": "ఆకృతి",
+      "moisture": "తేమ (ప్రస్తుతం / 7రోజులు)",
+      "temperature": "ఉష్ణోగ్రత (ప్రస్తుతం / 7రోజులు)",
+      "status": "డేటా రకం"
+    },
+    "fallbackReason": {
+      "noWebgl": "2D వ్యూ (WebGL అందుబాటులో లేదు)",
+      "saveData": "2D వ్యూ (డేటా సేవర్ ఆన్)",
+      "lowMemory": "2D వ్యూ (తక్కువ మెమరీ పరికరం)",
+      "reducedMotion": "2D వ్యూ (తగ్గిన చలనం మోడ్)",
+      "manual": "2D అడ్డుకోత వ్యూ"
+    },
+    "canvasAria": "{soil} నేలలో {crop} మరియు {rootCm} సెం.మీ వేర్ల ప్రాంతంతో పొలం అడ్డుకోత.",
+    "loading": "పొలం అడ్డుకోత లోడ్ అవుతోంది…"
+  }
 }
