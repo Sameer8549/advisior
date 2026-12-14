@@ -97,6 +97,8 @@ test.describe("Ask-the-Advisor Live Streaming, Context & Failure Drills", () => 
 
     await enterHome(page, "en");
     await page.locator(".find-crop-button").click();
+    await expect(page.locator(".soil-test-step-screen")).toBeVisible();
+    await page.locator(".tile-skip").click();
     await expect(page.locator(".question-screen")).toBeVisible();
     await page.locator(".question-options button", { hasText: t.options.soil[0].label }).click();
     await page.locator(".question-primary button").click();

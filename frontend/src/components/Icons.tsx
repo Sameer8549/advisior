@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { IconName, UiCropResult } from "../engine/advisor";
+import type { IconName } from "../engine/advisor";
 
 export function Icon({ name, size = 24 }: { name: IconName; size?: number }) {
   const attrs = {
@@ -238,40 +238,5 @@ export function Logo({
       <BrandMark size={44} />
       <strong>{label}</strong>
     </div>
-  );
-}
-
-export function CropIllustration({ crop }: { crop: UiCropResult }) {
-  return (
-    <svg
-      className={`result-crop-art art-${crop.name.toLowerCase()}`}
-      viewBox="0 0 240 280"
-      aria-hidden="true"
-    >
-      <path
-        className="plant-stem"
-        d="M118 262V72M116 128 69 98M120 163l55-40M117 200l-58-35M121 226l53-34"
-      />
-      <path className="plant-leaf" d="M111 129C76 131 62 116 62 92c31-2 48 11 49 37Z" />
-      <path className="plant-leaf" d="M125 164c37 1 54-17 56-47-34 0-54 16-56 47Z" />
-      <path className="plant-leaf" d="M110 202c-36 1-51-14-53-42 31-1 49 13 53 42Z" />
-      <path className="plant-leaf" d="M126 228c34 1 50-15 52-42-31 0-49 14-52 42Z" />
-      {crop.name === "Cotton" ? (
-        <>
-          <circle className="crop-fruit light-fruit" cx="117" cy="58" r="28" />
-          <path className="fruit-line" d="M117 31v54M90 58h54M98 39l39 38M137 39 98 77" />
-        </>
-      ) : crop.name === "Jowar" ? (
-        <path className="crop-fruit grain-head" d="M115 18c-30 12-31 47 2 65 32-19 31-54-2-65Z" />
-      ) : (
-        <>
-          <path className="crop-fruit pod" d="M86 72c-20 7-26 26-13 42 20-6 29-25 13-42Z" />
-          <path className="crop-fruit pod" d="M161 85c20 7 26 26 13 42-20-6-29-25-13-42Z" />
-          <circle className="seed-dot" cx="80" cy="94" r="4" />
-          <circle className="seed-dot" cx="168" cy="106" r="4" />
-        </>
-      )}
-      <path className="ground-line" d="M54 263h128" />
-    </svg>
   );
 }

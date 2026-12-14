@@ -151,6 +151,27 @@
         "season_switch": "In {season_label} season, {extra} more {crop_word} fit ({best_crop}).",
         "soil_card_tip": "Add soil card N, P, K, and pH readings to refine covered crops.",
         "drainage_tip": "Check local sowing windows and drainage before planting."
+      },
+      "soil_test_reasons": {
+        "ph_optimal": "pH {ph} is within the preferred {min}–{max} range for {crop}.",
+        "ph_low": "pH {ph} is below the preferred {min}–{max} range for {crop}.",
+        "ph_high": "pH {ph} is above the preferred {min}–{max} range for {crop}.",
+        "salinity_ok": "EC {ec} dS/m is within the salinity tolerance limit ({max} dS/m) for {crop}.",
+        "salinity_high": "EC {ec} dS/m exceeds the salinity tolerance limit ({max} dS/m) for {crop}.",
+        "nutrient_demand_met": "{nutrient} availability ({rating}) meets {crop}'s {demand} demand.",
+        "nutrient_deficient": "Soil {nutrient} is {rating}, but {crop} requires {demand} availability."
+      },
+      "insight_takeaways": {
+        "rain_adequacy": "Rain was adequate in {adequate} of {total} past {season} seasons (mean {mean_mm} mm vs {min_mm}–{max_mm} mm crop need).",
+        "dry_spell_risk": "Dry spells below 2.5 mm/day exceeded {tolerance} days in {exceeded} of {total} past seasons (median longest run {p50_days} days).",
+        "yield_trend_up": "{scope_label} {crop} yield averaged {avg_5y} kg/ha over recent years, trending +{trend}%/year across {n} seasons.",
+        "yield_trend_down": "{scope_label} {crop} yield averaged {avg_5y} kg/ha over recent years, trending {trend}%/year across {n} seasons.",
+        "yield_trend_flat": "{scope_label} {crop} yield averaged {avg_5y} kg/ha across {n} recorded seasons with no strong upward or downward trend.",
+        "yield_rain_corr": "Over {n} overlapping seasons, yield and seasonal rainfall showed Spearman correlation {rho} (association, not cause).",
+        "yield_unavailable": "No official district or state yield series was reported for {crop} in {district}, {state}.",
+        "soil_moisture_root": "Current topsoil moisture (0–9 cm) averages {surface_m3} m³/m³; typical {soil} profiles support ~{root_cm} cm {crop} root depth.",
+        "price_msp_latest": "Official {price_type} rose to ₹{latest_msp}/q ({latest_year}); latest nearby mandi modal price is ₹{mandi_modal}/q ({mandi_date}).",
+        "price_msp_only": "Official {price_type} rose to ₹{latest_msp}/q ({latest_year}); no recent mandi arrivals matched locally."
       }
     },
     "kn": {
@@ -231,6 +252,27 @@
         "season_switch": "{season_label} ಸೀಸನ್‌ನಲ್ಲಿ, {extra} ಹೆಚ್ಚು {crop_word} ಫಿಟ್ ({best_crop}).",
         "soil_card_tip": "ಮಣ್ಣಿನ ಕಾರ್ಡ್ N, P, K, ಮತ್ತು pH ವಾಚನಗೋಷ್ಠಿಯನ್ನು ಸೇರಿಸಿ ಮುಚ್ಚಿದ ಬೆಳೆಗಳನ್ನು ಉತ್ತಮಗೊಳಿಸಿ.",
         "drainage_tip": "ನೆಡುವ ಮೊದಲು ಸ್ಥಳೀಯ ಬಿತ್ತನೆ ಸಮಯ ಮತ್ತು ನೀರು ಬಸಿದು ಹೋಗುವ ವ್ಯವಸ್ಥೆಯನ್ನು ಪರೀಕ್ಷಿಸಿ."
+      },
+      "soil_test_reasons": {
+        "ph_optimal": "ಪಿಎಚ್ {ph} {crop} ಬೆಳೆ ಬಯಸುವ {min}–{max} ವ್ಯಾಪ್ತಿಯಲ್ಲಿದೆ.",
+        "ph_low": "ಪಿಎಚ್ {ph} {crop} ಬೆಳೆ ಬಯಸುವ {min}–{max} ವ್ಯಾಪ್ತಿಗಿಂತ ಕಡಿಮೆಯಿದೆ.",
+        "ph_high": "ಪಿಎಚ್ {ph} {crop} ಬೆಳೆ ಬಯಸುವ {min}–{max} ವ್ಯಾಪ್ತಿಗಿಂತ ಹೆಚ್ಚಾಗಿದೆ.",
+        "salinity_ok": "ಇಸಿ {ec} dS/m {crop} ಬೆಳೆಯ ಲವಣಾಂಶ ಮಿತಿ ({max} dS/m) ಒಳಗಿದೆ.",
+        "salinity_high": "ಇಸಿ {ec} dS/m {crop} ಬೆಳೆಯ ಲವಣಾಂಶ ಸಹಿಷ್ಣುತೆ ({max} dS/m) ಮೀರಿದೆ.",
+        "nutrient_demand_met": "{nutrient} ಲಭ್ಯತೆ ({rating}) {crop} ಬೆಳೆಯ {demand} ಬೇಡಿಕೆಯನ್ನು ಪೂರೈಸುತ್ತದೆ.",
+        "nutrient_deficient": "ಮಣ್ಣಿನಲ್ಲಿ {nutrient} {rating} ಇದೆ, ಆದರೆ {crop} ಬೆಳೆಗೆ {demand} ಬೇಡಿಕೆಯಿದೆ."
+      },
+      "insight_takeaways": {
+        "rain_adequacy": "ಕಳೆದ {total} {season} ಹಂಗಾಮುಗಳಲ್ಲಿ {adequate} ಹಂಗಾಮುಗಳಲ್ಲಿ ಮಳೆ ಸಾಕಷ್ಟಿತ್ತು (ಸರಾಸರಿ {mean_mm} ಮಿ.ಮೀ., ಬೆಳೆ ಅಗತ್ಯ {min_mm}–{max_mm} ಮಿ.ಮೀ.).",
+        "dry_spell_risk": "ಕಳೆದ {total} ಹಂಗಾಮುಗಳಲ್ಲಿ {exceeded} ಬಾರಿ 2.5 ಮಿ.ಮೀ./ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಮಳೆಯ ಒಣ ಅವಧಿ {tolerance} ದಿನಗಳನ್ನು ಮೀರಿದೆ (ಮಧ್ಯಸ್ಥ {p50_days} ದಿನಗಳು).",
+        "yield_trend_up": "{scope_label} {crop} ಇಳುವರಿ ಇತ್ತೀಚಿನ ವರ್ಷಗಳಲ್ಲಿ ಸರಾಸರಿ {avg_5y} ಕೆಜಿ/ಹೆಕ್ಟೇರ್ ಆಗಿದ್ದು, {n} ಹಂಗಾಮುಗಳಲ್ಲಿ +{trend}%/ವರ್ಷ ಏರಿಕೆಯಲ್ಲಿದೆ.",
+        "yield_trend_down": "{scope_label} {crop} ಇಳುವರಿ ಇತ್ತೀಚಿನ ವರ್ಷಗಳಲ್ಲಿ ಸರಾಸರಿ {avg_5y} ಕೆಜಿ/ಹೆಕ್ಟೇರ್ ಆಗಿದ್ದು, {n} ಹಂಗಾಮುಗಳಲ್ಲಿ {trend}%/ವರ್ಷ ಇಳಿಕೆಯಲ್ಲಿದೆ.",
+        "yield_trend_flat": "{scope_label} {crop} ಇಳುವರಿ {n} ಹಂಗಾಮುಗಳಲ್ಲಿ ಸರಾಸರಿ {avg_5y} ಕೆಜಿ/ಹೆಕ್ಟೇರ್ ಇದ್ದು ಸ್ಥಿರವಾಗಿದೆ.",
+        "yield_rain_corr": "{n} ಹಂಗಾಮುಗಳಲ್ಲಿ ಇಳುವರಿ ಮತ್ತು ಮಳೆಯ ಸ್ಪಿಯರ್‌ಮನ್ ಸಹಸಂಬಂಧ {rho} ಆಗಿದೆ (ಇದು ಸಂಬಂಧ ಮಾತ್ರ, ಕಾರಣವಲ್ಲ).",
+        "yield_unavailable": "{district}, {state} ನಲ್ಲಿ {crop} ಬೆಳೆಗೆ ಅಧಿಕೃತ ಇಳುವರಿ ಅಂಕಿಅಂಶ ಲಭ್ಯವಿಲ್ಲ.",
+        "soil_moisture_root": "ಪ್ರಸ್ತುತ ಮೇಲ್ಮಣ್ಣಿನ ತೇವಾಂಶ (0–9 ಸೆಂ.ಮೀ.) ಸರಾಸರಿ {surface_m3} m³/m³; ಮಾದರಿ {soil} ಮಣ್ಣು ~{root_cm} ಸೆಂ.ಮೀ. ಬೇರಿನ ಆಳಕ್ಕೆ ಪೂರಕವಾಗಿದೆ.",
+        "price_msp_latest": "ಅಧಿಕೃತ {price_type} ₹{latest_msp}/ಕ್ವಿಂಟಾಲ್ ({latest_year}); ಸಮೀಪದ ಮಂಡಿ ಬೆಲೆ ₹{mandi_modal}/ಕ್ವಿಂಟಾಲ್ ({mandi_date}).",
+        "price_msp_only": "ಅಧಿಕೃತ {price_type} ₹{latest_msp}/ಕ್ವಿಂಟಾಲ್ ({latest_year}); ಸ್ಥಳೀಯವಾಗಿ ಇತ್ತೀಚಿನ ಮಂಡಿ ದರ ಲಭ್ಯವಿಲ್ಲ."
       }
     },
     "hi": {
@@ -311,6 +353,27 @@
         "season_switch": "सीज़न {season_label} में, {extra} से {crop_word} अधिक {best_crop} फिट हैं।",
         "soil_card_tip": "ढकी हुई फसलों को बेहतर बनाने के लिए मिट्टी कार्ड N, P, K और pH रीडिंग जोड़ें।",
         "drainage_tip": "रोपण से पहले स्थानीय बुवाई की अवधि और जल निकासी की जाँच करें।"
+      },
+      "soil_test_reasons": {
+        "ph_optimal": "पीएच {ph} {crop} की पसंदीदा {min}–{max} सीमा के भीतर है।",
+        "ph_low": "पीएच {ph} {crop} की पसंदीदा {min}–{max} सीमा से कम है।",
+        "ph_high": "पीएच {ph} {crop} की पसंदीदा {min}–{max} सीमा से अधिक है।",
+        "salinity_ok": "ईसी {ec} dS/m {crop} की लवणता सहनशीलता सीमा ({max} dS/m) के भीतर है।",
+        "salinity_high": "ईसी {ec} dS/m {crop} की लवणता सहनशीलता सीमा ({max} dS/m) से अधिक है।",
+        "nutrient_demand_met": "{nutrient} उपलब्धता ({rating}) {crop} की {demand} मांग को पूरा करती है।",
+        "nutrient_deficient": "मिट्टी में {nutrient} {rating} है, लेकिन {crop} को {demand} मांग की आवश्यकता है।"
+      },
+      "insight_takeaways": {
+        "rain_adequacy": "पिछले {total} {season} मौसमों में से {adequate} में वर्षा पर्याप्त थी (औसत {mean_mm} मिमी, फसल आवश्यकता {min_mm}–{max_mm} मिमी)।",
+        "dry_spell_risk": "पिछले {total} मौसमों में से {exceeded} में 2.5 मिमी/दिन से कम वर्षा का सूखा दौर {tolerance} दिनों से अधिक रहा (माध्यिका {p50_days} दिन)।",
+        "yield_trend_up": "{scope_label} {crop} उपज हाल के वर्षों में औसतन {avg_5y} किग्रा/हेक्टेयर रही, जो {n} मौसमों में +{trend}%/वर्ष बढ़ी है।",
+        "yield_trend_down": "{scope_label} {crop} उपज हाल के वर्षों में औसतन {avg_5y} किग्रा/हेक्टेयर रही, जो {n} मौसमों में {trend}%/वर्ष घटी है।",
+        "yield_trend_flat": "{scope_label} {crop} उपज {n} दर्ज मौसमों में औसतन {avg_5y} किग्रा/हेक्टेयर के साथ स्थिर रही है।",
+        "yield_rain_corr": "{n} ओवरलैपिंग मौसमों में उपज और वर्षा का स्पीयरमैन सहसंबंध {rho} रहा (यह केवल संबंध है, कारण नहीं)।",
+        "yield_unavailable": "{district}, {state} में {crop} के लिए आधिकारिक उपज श्रृंखला उपलब्ध नहीं है।",
+        "soil_moisture_root": "वर्तमान ऊपरी मिट्टी की नमी (0–9 सेमी) औसतन {surface_m3} m³/m³ है; सामान्य {soil} प्रोफ़ाइल ~{root_cm} सेमी जड़ गहराई के अनुकूल है।",
+        "price_msp_latest": "आधिकारिक {price_type} ₹{latest_msp}/क्विंटल ({latest_year}); नवीनतम मंडी मॉडल भाव ₹{mandi_modal}/क्विंटल ({mandi_date})।",
+        "price_msp_only": "आधिकारिक {price_type} ₹{latest_msp}/क्विंटल ({latest_year}); स्थानीय स्तर पर हाल की मंडी आवक उपलब्ध नहीं है।"
       }
     },
     "te": {
@@ -391,6 +454,27 @@
         "season_switch": "{season_label} సీజన్‌లో, {extra} కంటే {crop_word} ఎక్కువ ఫిట్ ({best_crop}).",
         "soil_card_tip": "కప్పబడిన పంటలను మెరుగుపరచడానికి మట్టి కార్డు N, P, K మరియు pH రీడింగ్‌లను జోడించండి.",
         "drainage_tip": "నాటడానికి ముందు స్థానిక విత్తనాలు నాటే సమయాలను, నీటి పారుదలని తనిఖీ చేయండి."
+      },
+      "soil_test_reasons": {
+        "ph_optimal": "pH {ph} {crop} ఇష్టపడే {min}–{max} పరిధిలోనే ఉంది.",
+        "ph_low": "pH {ph} {crop} ఇష్టపడే {min}–{max} పరిధి కంటే తక్కువగా ఉంది.",
+        "ph_high": "pH {ph} {crop} ఇష్టపడే {min}–{max} పరిధి కంటే ఎక్కువగా ఉంది.",
+        "salinity_ok": "EC {ec} dS/m {crop} లవణీయత పరిమితి ({max} dS/m) లోపలే ఉంది.",
+        "salinity_high": "EC {ec} dS/m {crop} లవణీయత సహనశీలతను ({max} dS/m) మించిపోయింది.",
+        "nutrient_demand_met": "{nutrient} లభ్యత ({rating}) {crop} యొక్క {demand} డిమాండ్‌ను తీరుస్తుంది.",
+        "nutrient_deficient": "నేలలో {nutrient} {rating} ఉంది, కానీ {crop}కు {demand} డిమాండ్ అవసరం."
+      },
+      "insight_takeaways": {
+        "rain_adequacy": "గత {total} {season} సీజన్లలో {adequate} సీజన్లలో వర్షపాతం సరిపడా ఉంది (సగటు {mean_mm} మి.మీ., పంట అవసరం {min_mm}–{max_mm} మి.మీ.).",
+        "dry_spell_risk": "గత {total} సీజన్లలో {exceeded} సార్లు 2.5 మి.మీ./రోజు కంటే తక్కువ వర్షపు ఎండిపోయిన కాలం {tolerance} రోజులు దాటింది (మధ్యస్థం {p50_days} రోజులు).",
+        "yield_trend_up": "{scope_label} {crop} దిగుబడి ఇటీవల సగటున {avg_5y} కిలో/హెక్టారు కాగా, {n} సీజన్లలో +{trend}%/సంవత్సరం పెరిగింది.",
+        "yield_trend_down": "{scope_label} {crop} దిగుబడి ఇటీవల సగటున {avg_5y} కిలో/హెక్టారు కాగా, {n} సీజన్లలో {trend}%/సంవత్సరం తగ్గింది.",
+        "yield_trend_flat": "{scope_label} {crop} దిగుబడి {n} సీజన్లలో సగటున {avg_5y} కిలో/హెక్టారు వద్ద స్థిరంగా ఉంది.",
+        "yield_rain_corr": "{n} ఉమ్మడి సీజన్లలో దిగుబడి మరియు వర్షపాతం మధ్య స్పియర్‌మన్ సహసంబంధం {rho} ఉంది (ఇది అనుబంధం మాత్రమే, కారణం కాదు).",
+        "yield_unavailable": "{district}, {state} లో {crop} కు అధికారిక దిగుబడి గణాంకాలు అందుబాటులో లేవు.",
+        "soil_moisture_root": "ప్రస్తుత పైమట్టి తేమ (0–9 సెం.మీ.) సగటు {surface_m3} m³/m³; సాధారణ {soil} ప్రొఫైల్ ~{root_cm} సెం.మీ. వేరు లోతుకు సరిపోతుంది.",
+        "price_msp_latest": "అధికారిక {price_type} ₹{latest_msp}/క్వింటాల్ ({latest_year}); సమీప మార్కెట్ మోడల్ ధర ₹{mandi_modal}/క్వింటాల్ ({mandi_date}).",
+        "price_msp_only": "అధికారిక {price_type} ₹{latest_msp}/క్వింటాల్ ({latest_year}); స్థానికంగా ఇటీవలి మార్కెట్ ధరలు లభించలేదు."
       }
     },
     "ta": {
@@ -471,11 +555,41 @@
         "season_switch": "{season_label} சீசனில், {extra} ஆனது {crop_word} ஃபிட் ({best_crop}).",
         "soil_card_tip": "மண் அட்டை N, P, K மற்றும் pH அளவீடுகளைச் சேர்த்து மூடப்பட்ட பயிர்களைச் செம்மைப்படுத்தவும்.",
         "drainage_tip": "நடவு செய்வதற்கு முன் உள்ளூர் விதைப்பு காலங்கள் மற்றும் வடிகால்களை சரிபார்க்கவும்."
+      },
+      "soil_test_reasons": {
+        "ph_optimal": "pH {ph} என்பது {crop} விரும்பும் {min}–{max} வரம்பிற்குள் உள்ளது.",
+        "ph_low": "pH {ph} என்பது {crop} விரும்பும் {min}–{max} வரம்பை விடக் குறைவாக உள்ளது.",
+        "ph_high": "pH {ph} என்பது {crop} விரும்பும் {min}–{max} வரம்பை விட அதிகமாக உள்ளது.",
+        "salinity_ok": "EC {ec} dS/m என்பது {crop} பயிரின் உவர்ப்பு வரம்பிற்குள் ({max} dS/m) உள்ளது.",
+        "salinity_high": "EC {ec} dS/m என்பது {crop} பயிரின் உவர்ப்புத் தாங்கும் திறனை விட ({max} dS/m) அதிகமாக உள்ளது.",
+        "nutrient_demand_met": "{nutrient} கிடைக்கும் தன்மை ({rating}) {crop} பயிரின் {demand} தேவையை பூர்த்தி செய்கிறது.",
+        "nutrient_deficient": "மண்ணில் {nutrient} {rating} ஆக உள்ளது, ஆனால் {crop} பயிருக்கு {demand} தேவை உள்ளது."
+      },
+      "insight_takeaways": {
+        "rain_adequacy": "கடந்த {total} {season} பருவங்களில் {adequate} பருவங்களில் மழை போதுமானதாக இருந்தது (சராசரி {mean_mm} மி.மீ., பயிர் தேவை {min_mm}–{max_mm} மி.மீ.).",
+        "dry_spell_risk": "கடந்த {total} பருவங்களில் {exceeded} முறை 2.5 மி.மீ./நாள் கீழ் வறட்சி காலம் {tolerance} நாட்களை தாண்டியது (நடுநிலை {p50_days} நாட்கள்).",
+        "yield_trend_up": "{scope_label} {crop} மகசூல் சமீபத்தில் சராசரியாக {avg_5y} கிலோ/எக்டேர்; {n} பருவங்களில் +{trend}%/ஆண்டு உயர்ந்துள்ளது.",
+        "yield_trend_down": "{scope_label} {crop} மகசூல் சமீபத்தில் சராசரியாக {avg_5y} கிலோ/எக்டேர்; {n} பருவங்களில் {trend}%/ஆண்டு குறைந்துள்ளது.",
+        "yield_trend_flat": "{scope_label} {crop} மகசூல் {n} பருவங்களில் சராசரியாக {avg_5y} கிலோ/எக்டேர் என நிலையாக உள்ளது.",
+        "yield_rain_corr": "{n} பருவங்களில் மகசூல் மற்றும் மழைக்கான ஸ்பியர்மன் தொடர்பு {rho} ஆகும் (இது தொடர்பு மட்டுமே, காரணம் அல்ல).",
+        "yield_unavailable": "{district}, {state} பகுதியில் {crop} பயிருக்கு அதிகாரப்பூர்வ மகசூல் தரவு இல்லை.",
+        "soil_moisture_root": "தற்போதைய மேல்மண் ஈரப்பதம் (0–9 செ.மீ.) சராசரி {surface_m3} m³/m³; வழக்கமான {soil} மண் ~{root_cm} செ.மீ. வேர் ஆழத்திற்கு உகந்தது.",
+        "price_msp_latest": "அதிகாரப்பூர்வ {price_type} ₹{latest_msp}/குவிண்டால் ({latest_year}); சமீபத்திய சந்தை மாதிரி விலை ₹{mandi_modal}/குவிண்டால் ({mandi_date}).",
+        "price_msp_only": "அதிகாரப்பூர்வ {price_type} ₹{latest_msp}/குவிண்டால் ({latest_year}); உள்ளூர் சந்தை வரத்துகள் இல்லை."
       }
     }
   },
   "locales_meta": {
     "verification": "TODO-VERIFY",
     "source": "sarvam-translate:v1 from English templates"
+  },
+  "soil_test_reasons": {
+    "ph_optimal": "pH {ph} is within the preferred {min}–{max} range for {crop}.",
+    "ph_low": "pH {ph} is below the preferred {min}–{max} range for {crop}.",
+    "ph_high": "pH {ph} is above the preferred {min}–{max} range for {crop}.",
+    "salinity_ok": "EC {ec} dS/m is within the salinity tolerance limit ({max} dS/m) for {crop}.",
+    "salinity_high": "EC {ec} dS/m exceeds the salinity tolerance limit ({max} dS/m) for {crop}.",
+    "nutrient_demand_met": "{nutrient} availability ({rating}) meets {crop}'s {demand} demand.",
+    "nutrient_deficient": "Soil {nutrient} is {rating}, but {crop} requires {demand} availability."
   }
 }

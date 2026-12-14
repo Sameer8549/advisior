@@ -29,9 +29,12 @@ export type Screen =
   | "check-in"
   | "how-it-works"
   | "settings"
-  | "system-states";
+  | "system-states"
+  | "dev-plants";
 
 export type VoiceState = "idle" | "listening" | "denied";
+
+import type { SoilTest } from "../api/types";
 
 export type IconName =
   | "sprout"
@@ -97,6 +100,7 @@ export type SavedField = {
   cropId?: string;
   season?: string;
   checkIn?: { answer: string; note: string; date: string };
+  soilTest?: SoilTest | null;
 };
 
 export type UiCropResult = Omit<ApiCropResult, "sowing" | "local" | "facts"> & {

@@ -190,9 +190,18 @@
   "addField": "Add field",
   "savingField": "Saving your field…",
   "howDiagram": [
-    { "title": "Your field", "detail": "Soil · season · rain · water" },
-    { "title": "Rules + model", "detail": "Checked combinations" },
-    { "title": "Three crops", "detail": "Ranked with reasons" }
+    {
+      "title": "Your field",
+      "detail": "Soil · season · rain · water"
+    },
+    {
+      "title": "Rules + model",
+      "detail": "Checked combinations"
+    },
+    {
+      "title": "Three crops",
+      "detail": "Ranked with reasons"
+    }
   ],
   "howSections": [
     {
@@ -213,9 +222,21 @@
     }
   ],
   "checkInChoices": [
-    { "key": "great", "label": "Great", "detail": "I would grow it again" },
-    { "key": "okay", "label": "Okay", "detail": "Some things worked" },
-    { "key": "bad", "label": "Not good", "detail": "It did not work for me" }
+    {
+      "key": "great",
+      "label": "Great",
+      "detail": "I would grow it again"
+    },
+    {
+      "key": "okay",
+      "label": "Okay",
+      "detail": "Some things worked"
+    },
+    {
+      "key": "bad",
+      "label": "Not good",
+      "detail": "It did not work for me"
+    }
   ],
   "checkingRainfallTitle": "Checking rainfall…",
   "checkingRainfallDetail": "Comparing the latest forecast with your saved location.",
@@ -375,28 +396,92 @@
   "resultsUpdatedAnnouncement": "Showing {count} crop recommendations led by {top}.",
   "options": {
     "soil": [
-      { "value": "Black / Regur", "label": "Black / Regur", "detail": "Regur / black cotton" },
-      { "value": "Red", "label": "Red", "detail": "Red loam soil" },
-      { "value": "Alluvial", "label": "Alluvial", "detail": "River silt soil" },
-      { "value": "Sandy", "label": "Sandy", "detail": "Light sandy soil" },
-      { "value": "Laterite", "label": "Laterite", "detail": "Iron-rich laterite" },
-      { "value": "Clay", "label": "Clay", "detail": "Heavy clay soil" }
+      {
+        "value": "Black / Regur",
+        "label": "Black / Regur",
+        "detail": "Regur / black cotton"
+      },
+      {
+        "value": "Red",
+        "label": "Red",
+        "detail": "Red loam soil"
+      },
+      {
+        "value": "Alluvial",
+        "label": "Alluvial",
+        "detail": "River silt soil"
+      },
+      {
+        "value": "Sandy",
+        "label": "Sandy",
+        "detail": "Light sandy soil"
+      },
+      {
+        "value": "Laterite",
+        "label": "Laterite",
+        "detail": "Iron-rich laterite"
+      },
+      {
+        "value": "Clay",
+        "label": "Clay",
+        "detail": "Heavy clay soil"
+      }
     ],
     "season": [
-      { "value": "Kharif", "label": "Kharif", "detail": "June – October" },
-      { "value": "Rabi", "label": "Rabi", "detail": "November – March" },
-      { "value": "Zaid", "label": "Zaid", "detail": "March – June" }
+      {
+        "value": "Kharif",
+        "label": "Kharif",
+        "detail": "June – October"
+      },
+      {
+        "value": "Rabi",
+        "label": "Rabi",
+        "detail": "November – March"
+      },
+      {
+        "value": "Zaid",
+        "label": "Zaid",
+        "detail": "March – June"
+      }
     ],
     "rain": [
-      { "value": "Low", "label": "Low", "detail": "Below 400 mm" },
-      { "value": "Medium", "label": "Medium", "detail": "400 – 800 mm" },
-      { "value": "High", "label": "High", "detail": "Above 800 mm" }
+      {
+        "value": "Low",
+        "label": "Low",
+        "detail": "Below 400 mm"
+      },
+      {
+        "value": "Medium",
+        "label": "Medium",
+        "detail": "400 – 800 mm"
+      },
+      {
+        "value": "High",
+        "label": "High",
+        "detail": "Above 800 mm"
+      }
     ],
     "water": [
-      { "value": "Rainfed only", "label": "Rainfed only", "detail": "No irrigation" },
-      { "value": "Borewell", "label": "Borewell", "detail": "Groundwater" },
-      { "value": "Canal", "label": "Canal", "detail": "Flow irrigation" },
-      { "value": "Tank or pond", "label": "Tank or pond", "detail": "Stored water" },
+      {
+        "value": "Rainfed only",
+        "label": "Rainfed only",
+        "detail": "No irrigation"
+      },
+      {
+        "value": "Borewell",
+        "label": "Borewell",
+        "detail": "Groundwater"
+      },
+      {
+        "value": "Canal",
+        "label": "Canal",
+        "detail": "Flow irrigation"
+      },
+      {
+        "value": "Tank or pond",
+        "label": "Tank or pond",
+        "detail": "Stored water"
+      },
       {
         "value": "Drip or sprinkler",
         "label": "Drip or sprinkler",
@@ -418,7 +503,8 @@
     "soil": "Soil match (35%)",
     "season": "Season fit (30%)",
     "rain": "Rainfall match (20%)",
-    "water": "Irrigation match (15%)"
+    "water": "Irrigation match (15%)",
+    "soil_test": "Soil test match (30%)"
   },
   "soilBreakdownTitle": "Live nutrient & pH breakdown",
   "soilBreakdownRefNote": "Reference scale: ICAR Soil Health Card guidelines (TODO-VERIFY)",
@@ -435,5 +521,53 @@
   "fieldNamePlaceholder": "e.g. North black plot",
   "addFieldPreviewLabel": "Live recommended top crop",
   "addFieldSaveBtn": "Save field with top crop",
-  "saveToMyFields": "Save to My fields"
+  "saveToMyFields": "Save to My fields",
+  "haveSoilTestQuestion": "Do you have a soil test?",
+  "haveSoilTestSubtitle": "Optional: Soil test values help tailor crop matching to your exact field.",
+  "tileScanCard": "Scan my Soil Health Card",
+  "tileScanCardDesc": "Photo upload & AI reading",
+  "tileEnterValues": "Enter values",
+  "tileEnterValuesDesc": "pH, EC, N-P-K & nutrients",
+  "tileSkip": "Skip",
+  "tileSkipDesc": "Continue without soil test",
+  "soilTestAddedChip": "Soil test added",
+  "soilTestChangedTitle": "What your soil test changed",
+  "soilTestEffectSummary": "Soil test score: {score}% suitability adjustment",
+  "soilTestEntryTitle": "Soil Health Card values",
+  "soilTestEntryDesc": "Enter values printed on your card. All fields are optional.",
+  "phLabel": "pH",
+  "ecLabel": "EC (Salinity)",
+  "ocLabel": "Organic Carbon (OC)",
+  "nLabel": "Nitrogen (N)",
+  "pLabel": "Phosphorus (P)",
+  "kLabel": "Potassium (K)",
+  "ratingLow": "Low",
+  "ratingMedium": "Medium",
+  "ratingHigh": "High",
+  "micronutrientsMore": "More from my card",
+  "znLabel": "Zinc (Zn)",
+  "feLabel": "Iron (Fe)",
+  "mnLabel": "Manganese (Mn)",
+  "cuLabel": "Copper (Cu)",
+  "bLabel": "Boron (B)",
+  "sLabel": "Sulphur (S)",
+  "saveSoilTest": "Save soil test",
+  "clearSoilTest": "Clear values",
+  "removeSoilTest": "Remove soil test",
+  "soilTestRangeError": "Valid range for {field}: {min} – {max}",
+  "growthStages": {
+    "germination": "Germination",
+    "vegetative": "Vegetative",
+    "flowering": "Flowering",
+    "grainFill": "Grain fill",
+    "podFill": "Pod fill",
+    "bollFill": "Boll fill",
+    "caneFill": "Sugar fill",
+    "maturity": "Maturity"
+  },
+  "growthScrubberLabel": "Growth stage scrubber (sowing to harvest)",
+  "growthDayReadout": "Day {day} of {max}",
+  "sowingToHarvestHint": "Drag day {day} ({month})",
+  "plantAriaTemplate": "{crop} plant at {stage} stage, day {day}",
+  "soilHorizonRootNote": "Roots below ground ({soil} horizon)"
 }

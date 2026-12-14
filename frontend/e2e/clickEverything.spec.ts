@@ -126,8 +126,10 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await page.locator(".inner-header button").first().click();
       await page.locator(".inner-header button").first().click();
 
-      // 8. Full Question Flow -> Review -> Results -> WhySheet -> Compare -> Share
+      // 8. Full Question Flow -> Soil test step (Skip) -> Review -> Results -> WhySheet -> Compare -> Share
       await page.getByRole("button", { name: t.findCrop, exact: true }).click();
+      await expect(page.locator(".soil-test-step-screen")).toBeVisible();
+      await page.locator(".tile-skip").click();
       await expect(page.locator(".question-screen")).toBeVisible();
       // Open & close SoilTestSheet on step 0
       await page.locator(".not-sure-button").click();

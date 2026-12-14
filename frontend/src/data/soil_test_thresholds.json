@@ -1,0 +1,101 @@
+{
+  "source_name": "Department of Agriculture & Farmers Welfare, Ministry of Agriculture, Government of India - Soil Health Card Scheme",
+  "source_url": "https://soilhealth.dac.gov.in/",
+  "verification": "TODO-VERIFY",
+  "note": "Standard ICAR / SHC rating parameters for 12 soil health indicators. Mark TODO-VERIFY until verified by state agricultural university agronomy panel.",
+  "ph": {
+    "acidic_critical": 5.5,
+    "acidic_mild": 6.5,
+    "neutral_min": 6.5,
+    "neutral_max": 7.5,
+    "alkaline_mild": 8.5,
+    "unit": "pH",
+    "verification": "TODO-VERIFY",
+    "source": "https://soilhealth.dac.gov.in/"
+  },
+  "ec": {
+    "normal_max": 1.0,
+    "critical_salt_sensitive": 2.0,
+    "critical_salt_tolerant": 3.0,
+    "unit": "dS/m",
+    "verification": "TODO-VERIFY",
+    "source": "https://soilhealth.dac.gov.in/"
+  },
+  "oc": {
+    "low_max": 0.5,
+    "medium_max": 0.75,
+    "unit": "%",
+    "verification": "TODO-VERIFY",
+    "source": "https://soilhealth.dac.gov.in/"
+  },
+  "primary_nutrients": {
+    "n": {
+      "name": "Available Nitrogen (N)",
+      "unit": "kg/ha",
+      "low_max": 280.0,
+      "medium_max": 560.0,
+      "verification": "TODO-VERIFY",
+      "source": "https://soilhealth.dac.gov.in/"
+    },
+    "p": {
+      "name": "Available Phosphorus (P2O5)",
+      "unit": "kg/ha",
+      "low_max": 23.0,
+      "medium_max": 56.0,
+      "verification": "TODO-VERIFY",
+      "source": "https://soilhealth.dac.gov.in/"
+    },
+    "k": {
+      "name": "Available Potassium (K2O)",
+      "unit": "kg/ha",
+      "low_max": 140.0,
+      "medium_max": 280.0,
+      "verification": "TODO-VERIFY",
+      "source": "https://soilhealth.dac.gov.in/"
+    }
+  },
+  "micronutrients": {
+    "zn": {
+      "name": "Zinc (Zn)",
+      "unit": "ppm",
+      "critical_limit": 0.6,
+      "verification": "TODO-VERIFY",
+      "source": "https://soilhealth.dac.gov.in/"
+    },
+    "fe": {
+      "name": "Iron (Fe)",
+      "unit": "ppm",
+      "critical_limit": 4.5,
+      "verification": "TODO-VERIFY",
+      "source": "https://soilhealth.dac.gov.in/"
+    },
+    "cu": {
+      "name": "Copper (Cu)",
+      "unit": "ppm",
+      "critical_limit": 0.2,
+      "verification": "TODO-VERIFY",
+      "source": "https://soilhealth.dac.gov.in/"
+    },
+    "mn": {
+      "name": "Manganese (Mn)",
+      "unit": "ppm",
+      "critical_limit": 2.0,
+      "verification": "TODO-VERIFY",
+      "source": "https://soilhealth.dac.gov.in/"
+    },
+    "b": {
+      "name": "Boron (B)",
+      "unit": "ppm",
+      "critical_limit": 0.5,
+      "verification": "TODO-VERIFY",
+      "source": "https://soilhealth.dac.gov.in/"
+    },
+    "s": {
+      "name": "Sulphur (S)",
+      "unit": "ppm",
+      "critical_limit": 10.0,
+      "verification": "TODO-VERIFY",
+      "source": "https://soilhealth.dac.gov.in/"
+    }
+  }
+}

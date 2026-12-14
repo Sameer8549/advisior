@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
-import { speakText, understandVoiceTranscript, uploadAudioForTranscript } from "../api/client";
+import {
+  parseSoilCard,
+  speakText,
+  understandVoiceTranscript,
+  uploadAudioForTranscript,
+} from "../api/client";
+import type { SoilTest } from "../api/types";
 import { type Answers, ENUM_TO_UI, type IconName, type VoiceState } from "../engine/advisor";
 import {
   MAX_AUDIO_BYTES,
@@ -9,8 +15,9 @@ import {
   pickRecorderMimeType,
 } from "../utils/audio";
 import { Icon } from "../components/Icons";
-import { PrimaryButton } from "../components/Chrome";
+import { ActionLoading, PrimaryButton } from "../components/Chrome";
 import { SoilTestSheet } from "../components/FieldSheets";
+import { SoilTestEntrySheet } from "../components/SoilTestEntrySheet";
 
 const OPTION_TONES: Record<keyof Answers, Record<string, string>> = {
   soil: {
@@ -116,6 +123,10 @@ export function QuestionFlowScreen({
   answers,
   setAnswers,
   startStep,
+  soilTest,
+  setSoilTest,
+  cardRecommendations,
+  setCardRecommendations,
   onStepChange,
   onBack,
   onReview,
@@ -124,6 +135,10 @@ export function QuestionFlowScreen({
   answers: Answers;
   setAnswers: (answers: Answers) => void;
   startStep: number;
+  soilTest?: SoilTest | null;
+  setSoilTest?: (test: SoilTest | null) => void;
+  cardRecommendations?: string[];
+  setCardRecommendations?: (lines: string[]) => void;
   onStepChange?: (step: number) => void;
   onBack: () => void;
   onReview: () => void;
@@ -139,18 +154,28 @@ export function QuestionFlowScreen({
   const [pendingConfirm, setPendingConfirm] = useState<PendingVoiceConfirm | null>(null);
   const [soilHelp, setSoilHelp] = useState(false);
   const [morphKey, setMorphKey] = useState(0);
+
+  // Soil test entry sheet & parsing state
+  const [soilTestEntryOpen, setSoilTestEntryOpen] = useState(false);
+  const [pendingScannedTest, setPendingScannedTest] = useState<SoilTest | null>(null);
+  const [parsingCard, setParsingCard] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordTimerRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const t = I18N_COPY[locale];
   const keys: Array<keyof Answers> = ["soil", "season", "rain", "water"];
-  const key = keys[step];
-  const selected = answers[key];
-  const currentOptions = t.options[key].map((opt) => ({
-    ...opt,
-    tone: OPTION_TONES[key][opt.value] ?? "indigo",
-  }));
+  const key = step >= 0 ? keys[step] : "soil";
+  const selected = step >= 0 ? answers[key] : "";
+  const currentOptions =
+    step >= 0
+      ? t.options[key].map((opt) => ({
+          ...opt,
+          tone: OPTION_TONES[key][opt.value] ?? "indigo",
+        }))
+      : [];
 
   useEffect(() => {
     return () => {
@@ -307,13 +332,185 @@ export function QuestionFlowScreen({
   };
 
   const back = () => {
-    if (step === 0) onBack();
-    else {
+    if (step === 0) {
+      setStep(-1);
+      onStepChange?.(-1);
+    } else if (step === -1) {
+      onBack();
+    } else {
       const prevStep = step - 1;
       setStep(prevStep);
       onStepChange?.(prevStep);
     }
   };
+
+  if (parsingCard) {
+    return <ActionLoading label={t.readingCard || "Reading card…"} safeNote={t.loadingWorkSafe} />;
+  }
+
+  if (step === -1) {
+    return (
+      <section className="soil-test-step-screen screen">
+        <header className="soil-test-step-header">
+          <button aria-label={t.back} onClick={onBack} type="button">
+            <Icon name="back" />
+          </button>
+        </header>
+        <div className="soil-test-step-body">
+          <div className="soil-test-step-title">
+            <h1>{t.haveSoilTestQuestion}</h1>
+            <p>{t.haveSoilTestSubtitle}</p>
+          </div>
+
+          {soilTest && (
+            <div className="soil-test-status-chip">
+              <button
+                type="button"
+                className="soil-test-chip-btn"
+                onClick={() => {
+                  setPendingScannedTest(soilTest);
+                  setSoilTestEntryOpen(true);
+                }}
+              >
+                <Icon name="check" size={16} />
+                <span>{t.soilTestAddedChip}</span>
+                <Icon name="edit" size={14} />
+              </button>
+              <button
+                type="button"
+                className="soil-test-chip-remove"
+                aria-label={t.removeSoilTest}
+                onClick={() => {
+                  setSoilTest?.(null);
+                  setCardRecommendations?.([]);
+                }}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+          )}
+
+          <div className="soil-test-step-tiles">
+            <button
+              type="button"
+              className="soil-test-tile tile-scan"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <div className="tile-icon-badge">
+                <Icon name="scan" size={28} />
+              </div>
+              <div className="tile-copy">
+                <strong>{t.tileScanCard}</strong>
+                <small>{t.tileScanCardDesc}</small>
+              </div>
+              <div className="tile-arrow">
+                <Icon name="chevron" size={20} />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className="soil-test-tile tile-enter"
+              onClick={() => {
+                setPendingScannedTest(soilTest || null);
+                setSoilTestEntryOpen(true);
+              }}
+            >
+              <div className="tile-icon-badge">
+                <Icon name="edit" size={26} />
+              </div>
+              <div className="tile-copy">
+                <strong>{t.tileEnterValues}</strong>
+                <small>{t.tileEnterValuesDesc}</small>
+              </div>
+              <div className="tile-arrow">
+                <Icon name="chevron" size={20} />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className="soil-test-tile tile-skip"
+              onClick={() => {
+                setStep(0);
+                onStepChange?.(0);
+              }}
+            >
+              <div className="tile-icon-badge">
+                <Icon name="chevron" size={24} />
+              </div>
+              <div className="tile-copy">
+                <strong>{t.tileSkip}</strong>
+                <small>{t.tileSkipDesc}</small>
+              </div>
+              <div className="tile-arrow">
+                <Icon name="chevron" size={20} />
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*,.pdf"
+          style={{ display: "none" }}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            e.target.value = "";
+            setParsingCard(true);
+            try {
+              const res = await parseSoilCard(file, locale);
+              if (res.soil_type && ENUM_TO_UI.soil[res.soil_type]) {
+                setAnswers({ ...answers, soil: ENUM_TO_UI.soil[res.soil_type] });
+              }
+              setCardRecommendations?.(res.card_recommendations ?? []);
+              const parsed: SoilTest = {
+                ph: res.ph ?? null,
+                ec: res.ec ?? null,
+                oc: res.organic_carbon ?? null,
+                n: res.n ?? null,
+                p: res.p ?? null,
+                k: res.k ?? null,
+                n_rating: null,
+                p_rating: null,
+                k_rating: null,
+                micronutrients: null,
+              };
+              setPendingScannedTest(parsed);
+              setSoilTestEntryOpen(true);
+            } catch {
+              setPendingScannedTest(soilTest || null);
+              setSoilTestEntryOpen(true);
+            } finally {
+              setParsingCard(false);
+            }
+          }}
+        />
+
+        {soilTestEntryOpen && (
+          <SoilTestEntrySheet
+            cardRecommendations={cardRecommendations}
+            locale={locale}
+            initialValues={pendingScannedTest}
+            onClose={() => setSoilTestEntryOpen(false)}
+            onSave={(test) => {
+              setSoilTest?.(test);
+              setSoilTestEntryOpen(false);
+              setStep(0);
+              onStepChange?.(0);
+            }}
+            onRemove={() => {
+              setSoilTest?.(null);
+              setCardRecommendations?.([]);
+              setSoilTestEntryOpen(false);
+            }}
+          />
+        )}
+      </section>
+    );
+  }
 
   const fieldTone =
     step === 0
@@ -371,6 +568,32 @@ export function QuestionFlowScreen({
 
       <div className="answer-sheet">
         <ProgressFurrow locale={locale} step={step} />
+        {soilTest && (
+          <div className="soil-test-status-chip">
+            <button
+              type="button"
+              className="soil-test-chip-btn"
+              onClick={() => {
+                setPendingScannedTest(soilTest);
+                setSoilTestEntryOpen(true);
+              }}
+            >
+              <Icon name="check" size={16} />
+              <span>{t.soilTestAddedChip}</span>
+              <Icon name="edit" size={14} />
+            </button>
+            <button
+              type="button"
+              className="soil-test-chip-remove"
+              aria-label={t.removeSoilTest}
+              onClick={() => {
+                setSoilTest?.(null);
+              }}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+        )}
         <h1>{t.questions[step]}</h1>
         {step === 2 && <p className="forecast-note">{t.forecast}</p>}
         {step === 2 && !navigator.onLine && (
@@ -459,6 +682,23 @@ export function QuestionFlowScreen({
           </PrimaryButton>
         </div>
       </div>
+      {soilTestEntryOpen && (
+        <SoilTestEntrySheet
+          cardRecommendations={cardRecommendations}
+          locale={locale}
+          initialValues={pendingScannedTest || soilTest}
+          onClose={() => setSoilTestEntryOpen(false)}
+          onSave={(test) => {
+            setSoilTest?.(test);
+            setSoilTestEntryOpen(false);
+          }}
+          onRemove={() => {
+            setSoilTest?.(null);
+            setCardRecommendations?.([]);
+            setSoilTestEntryOpen(false);
+          }}
+        />
+      )}
       {soilHelp && <SoilTestSheet locale={locale} onClose={() => setSoilHelp(false)} />}
     </section>
   );
@@ -467,16 +707,21 @@ export function QuestionFlowScreen({
 export function AnswerReviewScreen({
   locale,
   answers,
+  soilTest,
+  setSoilTest,
   onBack,
   onEdit,
   onSubmit,
 }: {
   locale: Locale;
   answers: Answers;
+  soilTest?: SoilTest | null;
+  setSoilTest?: (test: SoilTest | null) => void;
   onBack: () => void;
   onEdit: (step: number) => void;
   onSubmit: () => void;
 }) {
+  const [soilTestEntryOpen, setSoilTestEntryOpen] = useState(false);
   const t = I18N_COPY[locale];
   const labelFor = (k: keyof Answers, v: string) =>
     t.options[k].find((o) => o.value === v)?.label || v;
@@ -498,6 +743,31 @@ export function AnswerReviewScreen({
         <h1>{t.checkYourField}</h1>
         <p>{t.tapAnswerToChange}</p>
       </div>
+      {soilTest && (
+        <div className="soil-test-review-card">
+          <div className="soil-test-status-chip">
+            <button
+              type="button"
+              className="soil-test-chip-btn"
+              onClick={() => setSoilTestEntryOpen(true)}
+            >
+              <Icon name="check" size={16} />
+              <span>{t.soilTestAddedChip}</span>
+              <Icon name="edit" size={14} />
+            </button>
+            <button
+              type="button"
+              className="soil-test-chip-remove"
+              aria-label={t.removeSoilTest}
+              onClick={() => {
+                setSoilTest?.(null);
+              }}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
+        </div>
+      )}
       <div className="answer-stack">
         {rows.map(([label, value, tone, icon], index) => (
           <button className={tone} key={label} onClick={() => onEdit(index)} type="button">
@@ -515,6 +785,21 @@ export function AnswerReviewScreen({
       <div className="review-primary">
         <PrimaryButton onClick={onSubmit}>{t.showMyCrops}</PrimaryButton>
       </div>
+      {soilTestEntryOpen && (
+        <SoilTestEntrySheet
+          locale={locale}
+          initialValues={soilTest}
+          onClose={() => setSoilTestEntryOpen(false)}
+          onSave={(test) => {
+            setSoilTest?.(test);
+            setSoilTestEntryOpen(false);
+          }}
+          onRemove={() => {
+            setSoilTest?.(null);
+            setSoilTestEntryOpen(false);
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
 import { fetchRecommend, submitFeedback, uploadAudioForTranscript } from "../api/client";
-import type { RainLevel, Season, SoilType, WaterSource } from "../api/types";
+import type { RainLevel, Season, SoilTest, SoilType, WaterSource } from "../api/types";
 import {
   type Answers,
   RAIN_UI_TO_ENUM,
@@ -41,6 +41,7 @@ function AddFieldSheet({
   locale,
   defaultAnswers,
   soilCard,
+  soilTest,
   offlineMode,
   onClose,
   onSave,
@@ -48,6 +49,7 @@ function AddFieldSheet({
   locale: Locale;
   defaultAnswers: Answers;
   soilCard: SoilCardValues | null;
+  soilTest?: SoilTest | null;
   offlineMode: boolean;
   onClose: () => void;
   onSave: (draft: {
@@ -56,6 +58,7 @@ function AddFieldSheet({
     cropId: string;
     cropLabel: string;
     cropTone: string;
+    soilTest?: SoilTest | null;
   }) => Promise<void> | void;
 }) {
   const t = I18N_COPY[locale];
@@ -86,8 +89,9 @@ function AddFieldSheet({
         water: waterEnum,
         locale,
         ...(soilCard ? { soil_card: soilCard } : {}),
+        ...(soilTest ? { soil_test: soilTest } : {}),
       }),
-    [soilEnum, seasonEnum, rainEnum, waterEnum, locale, soilCard],
+    [soilEnum, seasonEnum, rainEnum, waterEnum, locale, soilCard, soilTest],
   );
   const [livePreview, setLivePreview] = useState(offlinePreview);
   const [usingLiveApi, setUsingLiveApi] = useState(false);
@@ -107,6 +111,7 @@ function AddFieldSheet({
         water: waterEnum,
         locale,
         ...(soilCard ? { soil_card: soilCard } : {}),
+        ...(soilTest ? { soil_test: soilTest } : {}),
       },
       ac.signal,
     )
@@ -120,7 +125,17 @@ function AddFieldSheet({
         if (!ac.signal.aborted) setUsingLiveApi(false);
       });
     return () => ac.abort();
-  }, [offlinePreview, offlineMode, soilEnum, seasonEnum, rainEnum, waterEnum, locale, soilCard]);
+  }, [
+    offlinePreview,
+    offlineMode,
+    soilEnum,
+    seasonEnum,
+    rainEnum,
+    waterEnum,
+    locale,
+    soilCard,
+    soilTest,
+  ]);
 
   const topCrop = livePreview.recommendations[0];
   const topCropDisplay = topCrop ? topCrop.local[locale] || topCrop.name : "Ragi";
@@ -138,6 +153,7 @@ function AddFieldSheet({
         cropId: topCropId,
         cropLabel: topCropDisplay,
         cropTone: `soil-${soilEnum}`,
+        soilTest: soilTest ?? null,
       });
       onClose();
     } finally {
@@ -267,6 +283,7 @@ export function MyFieldsScreen({
   fields,
   defaultAnswers,
   soilCard,
+  soilTest,
   offlineMode = false,
   onBack,
   onCreateField,
@@ -277,6 +294,7 @@ export function MyFieldsScreen({
   fields: SavedField[];
   defaultAnswers: Answers;
   soilCard: SoilCardValues | null;
+  soilTest?: SoilTest | null;
   offlineMode?: boolean;
   onBack: () => void;
   onCreateField: (draft: {
@@ -285,6 +303,7 @@ export function MyFieldsScreen({
     cropId: string;
     cropLabel: string;
     cropTone: string;
+    soilTest?: SoilTest | null;
   }) => Promise<void> | void;
   onCheckIn: (field: SavedField) => void;
   onOpenPlanner: (cropId: string, season?: string) => void;
@@ -334,6 +353,12 @@ export function MyFieldsScreen({
                   <strong>{field.result}</strong>
                   <small>{field.date}</small>
                 </div>
+                {field.soilTest && (
+                  <div className="check-in-saved field-soil-test-badge">
+                    <Icon name="sprout" size={16} /> {t.soilTestAddedChip}
+                    {field.soilTest.ph != null ? ` · pH ${field.soilTest.ph}` : ""}
+                  </div>
+                )}
                 {field.checkIn && (
                   <div className="check-in-saved">
                     <Icon name="check" size={17} /> {t.lastCheckIn}: {field.checkIn.answer}
@@ -361,6 +386,7 @@ export function MyFieldsScreen({
           onClose={() => setAddOpen(false)}
           onSave={onCreateField}
           soilCard={soilCard}
+          soilTest={soilTest}
         />
       )}
     </section>

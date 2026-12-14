@@ -13,6 +13,7 @@ import {
   saveFieldOnServer,
 } from "./api/client";
 import { useCachedQuery } from "./api/useCachedQuery";
+import type { SoilTest } from "./api/types";
 import {
   type Answers,
   type AskCropContextInput,
@@ -75,6 +76,20 @@ const HowItWorksScreen = lazy(() =>
 const SystemStatesScreen = lazy(() =>
   import("./screens/SettingsScreens").then((m) => ({ default: m.SystemStatesScreen })),
 );
+const DevPlantsScreen = lazy(() =>
+  import("./screens/DevPlantsScreen").then((m) => ({ default: m.DevPlantsScreen })),
+);
+
+function isDevPlantsRoute(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.location.pathname !== "/dev/plants") return false;
+  return (
+    import.meta.env.DEV ||
+    import.meta.env.VITE_ENABLE_DEV_ROUTES === "1" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname === "localhost"
+  );
+}
 const AdvisorDaysSheet = lazy(() =>
   import("./components/FieldSheets").then((m) => ({ default: m.AdvisorDaysSheet })),
 );
@@ -92,7 +107,8 @@ type NavHistoryState = {
 };
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("language");
+  const devPlantsInitial = isDevPlantsRoute();
+  const [screen, setScreen] = useState<Screen>(devPlantsInitial ? "dev-plants" : "language");
   const [offlineMode, setOfflineMode] = useState(false);
   const [retryingServer, setRetryingServer] = useState(false);
   const [locale, setLocale] = useState<Locale>("en");
@@ -137,6 +153,8 @@ export default function App() {
     null,
   );
   const [soilCard, setSoilCard] = useState<SoilCardValues | null>(null);
+  const [soilTest, setSoilTest] = useState<SoilTest | null>(null);
+  const [cardRecommendations, setCardRecommendations] = useState<string[]>([]);
   const [soilScanResult, setSoilScanResult] = useState<SoilCardParseResponse | null>(null);
   const [askContext, setAskContext] = useState<AskCropContextInput | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(
@@ -291,12 +309,13 @@ export default function App() {
   );
 
   useEffect(() => {
+    if (devPlantsInitial) return;
     if (startupStartedRef.current) return;
     startupStartedRef.current = true;
     const controller = new AbortController();
     void runStartupCheck(controller.signal);
     return () => controller.abort();
-  }, [runStartupCheck]);
+  }, [devPlantsInitial, runStartupCheck]);
 
   const retryServerCheck = async () => {
     setRetryingServer(true);
@@ -377,6 +396,7 @@ export default function App() {
     cropId: string;
     cropLabel: string;
     cropTone: string;
+    soilTest?: SoilTest | null;
   }) => {
     setBusy(t.savingField);
     const soilChoice = draft.answers.soil || "Black / Regur";
@@ -402,6 +422,7 @@ export default function App() {
           crop_id: draft.cropId,
           lat: location.lat,
           lon: location.lon,
+          soil_test: draft.soilTest ?? undefined,
         });
         if (body.id) savedId = body.id;
       }
@@ -417,6 +438,7 @@ export default function App() {
         date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
         cropId: draft.cropId,
         season: mappedSeason,
+        soilTest: draft.soilTest ?? null,
       };
       setFields((current) => [...current, nextField]);
       setBusy("");
@@ -441,6 +463,7 @@ export default function App() {
             date: new Date(row.created_at).toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
             cropId: row.crop_id || undefined,
             season: row.season,
+            soilTest: row.soil_test ?? null,
           }));
         });
       })
@@ -526,7 +549,7 @@ export default function App() {
                 season: seasonEnum,
               })
             }
-            onQuestions={() => navigate("questions", 0)}
+            onQuestions={() => navigate("questions", -1)}
             onScan={() => navigate("scan")}
             onSettings={() => navigate("settings")}
             outlookData={outlookQuery.data}
@@ -580,6 +603,10 @@ export default function App() {
               setQuestionStart(nextStep);
             }}
             setAnswers={setAnswers}
+            setCardRecommendations={setCardRecommendations}
+            setSoilTest={setSoilTest}
+            soilTest={soilTest}
+            cardRecommendations={cardRecommendations}
             startStep={questionStart}
           />
         )}
@@ -590,6 +617,11 @@ export default function App() {
             onBack={() => navigate("questions", 3)}
             onEdit={(step) => navigate("questions", step)}
             onSubmit={() => navigate("results")}
+            setSoilTest={(test) => {
+              setSoilTest(test);
+              if (!test) setCardRecommendations([]);
+            }}
+            soilTest={soilTest}
           />
         )}
         {screen === "results" && (
@@ -616,9 +648,12 @@ export default function App() {
                 cropId: crop.name.toLowerCase(),
                 cropLabel: crop.local[locale] || crop.name,
                 cropTone: `soil-${SOIL_UI_TO_ENUM[answers.soil] || "black"}`,
+                soilTest,
               })
             }
             soilCard={soilCard}
+            soilTest={soilTest}
+            cardRecommendations={cardRecommendations}
           />
         )}
         {screen === "ask" && (
@@ -677,6 +712,7 @@ export default function App() {
               })
             }
             soilCard={soilCard}
+            soilTest={soilTest}
           />
         )}
         {screen === "check-in" && activeField && (
@@ -715,6 +751,8 @@ export default function App() {
             onClear={() => {
               setFields([]);
               setSoilCard(null);
+              setSoilTest(null);
+              setCardRecommendations([]);
               showToast(t.cleared);
             }}
             onContrast={() => {
@@ -752,6 +790,15 @@ export default function App() {
             onOpenLocation={() => navigate("location")}
             onOpenQuestions={() => navigate("questions", 0)}
             onOpenSoilReview={() => navigate("soil-review")}
+          />
+        )}
+        {screen === "dev-plants" && isDevPlantsRoute() && (
+          <DevPlantsScreen
+            locale={locale}
+            onBack={() => {
+              window.history.replaceState(null, "", "/");
+              navigate("language", undefined, true);
+            }}
           />
         )}
       </Suspense>

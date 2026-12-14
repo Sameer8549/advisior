@@ -85,11 +85,18 @@ export interface CropFact {
 }
 
 export interface CropFactorBreakdown {
-  factor: "soil" | "season" | "rain" | "water";
+  factor: "soil" | "season" | "rain" | "water" | "soil_test";
   weight_pct: number;
   match: "best" | "ok" | "mismatch";
   score_points: number;
   max_points: number;
+}
+
+export interface CropRainfallNeed {
+  min_mm: number;
+  max_mm: number;
+  verification?: string;
+  source?: string;
 }
 
 export interface CropResult {
@@ -107,6 +114,14 @@ export interface CropResult {
   duration: string;
   risk: string;
   breakdown?: CropScoreBreakdown | null;
+}
+
+export interface CropRootDepth {
+  min: number;
+  max: number;
+  typical: number;
+  verification?: string;
+  source?: string;
 }
 
 export interface CropScoreBreakdown {
@@ -132,6 +147,19 @@ export interface DayAlert {
   severity: "warning" | "watch";
   reason_key: string;
   message: string;
+}
+
+export interface DrySpellsBlock {
+  status: "ok" | "empty" | "partial" | "unavailable";
+  detail?: string;
+  threshold_mm?: number;
+  tolerance_days?: number | null;
+  tolerance_verification?: string;
+  tolerance_source?: string;
+  exceeded_seasons?: number;
+  total_seasons?: number;
+  distribution_days?: Record<string, number>;
+  seasons?: SeasonalDrySpellPoint[];
 }
 
 export interface ExcludedCrop {
@@ -170,6 +198,54 @@ export interface HourlyWeatherPoint {
   et0_mm?: number | null;
 }
 
+export interface InsightProvenance {
+  id: string;
+  label_key: string;
+  url: string;
+  period: string;
+  fetched_at: string;
+  licence: string;
+  status: "live" | "cached" | "static" | "expert_review_pending";
+}
+
+export interface InsightTakeaway {
+  key: string;
+  params?: Record<string, string | number>;
+  severity?: "positive" | "info" | "warning" | "caution";
+  text?: string;
+}
+
+export interface InsightsRequest {
+  crop_id: string;
+  lat?: number;
+  lon?: number;
+  state?: string;
+  district?: string;
+  season?: Season;
+  soil?: SoilType;
+  soil_test?: SoilTest | null;
+  locale?: "en" | "kn" | "hi" | "te" | "ta";
+}
+
+export interface InsightsResponse {
+  crop_id: string;
+  crop_name: string;
+  state: string;
+  district: string;
+  season: Season;
+  soil: SoilType;
+  locale?: "en" | "kn" | "hi" | "te" | "ta";
+  rain_history: RainHistoryBlock;
+  dry_spells: DrySpellsBlock;
+  yield: YieldInsightsBlock;
+  price: PriceInsightsBlock;
+  soil_profile: SoilProfileBlock;
+  takeaways?: InsightTakeaway[];
+  provenance?: InsightProvenance[];
+  latency_ms?: number;
+  fetched_at: string;
+}
+
 export interface KvkDirectoryResponse {
   status?: "directory_only";
   open_dataset_available?: boolean;
@@ -178,6 +254,21 @@ export interface KvkDirectoryResponse {
   language: "en" | "kn" | "hi" | "te" | "ta";
   message: string;
   source?: string;
+}
+
+export interface LatestMandiSnapshot {
+  status: "ok" | "empty" | "unavailable";
+  market?: string;
+  district?: string;
+  commodity?: string;
+  arrival_date?: string;
+  modal_price?: number | null;
+  min_price?: number | null;
+  max_price?: number | null;
+  unit?: string;
+  source?: string;
+  fetched_at?: string;
+  detail?: string;
 }
 
 export interface MandiMarketsResponse {
@@ -224,6 +315,14 @@ export interface MandiPricesResponse {
   cache_age_seconds?: number;
   source?: string;
   detail?: string;
+}
+
+export interface MspHistoryPoint {
+  year: string;
+  price: number;
+  grade?: string;
+  price_type?: string;
+  unit?: string;
 }
 
 export interface MspInfo {
@@ -293,6 +392,16 @@ export interface PlannerResponse {
   source: string;
 }
 
+export interface PriceInsightsBlock {
+  status: "ok" | "empty" | "partial" | "unavailable";
+  detail?: string;
+  forecast_supported?: boolean;
+  msp_verification?: string;
+  msp_source_url?: string;
+  msp_history?: MspHistoryPoint[];
+  latest_mandi?: LatestMandiSnapshot | null;
+}
+
 export interface PushKeys {
   p256dh: string;
   auth: string;
@@ -325,6 +434,32 @@ export interface PushUnsubscribeRequest {
   endpoint: string;
 }
 
+export interface RainAdequacyCounts {
+  adequate_seasons?: number;
+  short_seasons?: number;
+  excess_seasons?: number;
+  total_seasons?: number;
+}
+
+export interface RainHistoryBlock {
+  status: "ok" | "empty" | "partial" | "unavailable";
+  detail?: string;
+  grid_resolution?: string;
+  archive_lat?: number | null;
+  archive_lon?: number | null;
+  season: Season;
+  season_months?: number[];
+  year_range?: string;
+  years_total?: number;
+  mean_mm?: number | null;
+  percentiles_mm?: Record<string, number>;
+  crop_need_mm?: CropRainfallNeed | null;
+  adequacy?: RainAdequacyCounts;
+  seasons?: SeasonalRainPoint[];
+  cached?: boolean;
+  cache_age_seconds?: number;
+}
+
 export type RainLevel = "low" | "medium" | "high";
 
 export interface RecommendRequest {
@@ -334,6 +469,7 @@ export interface RecommendRequest {
   water: WaterSource;
   locale?: "en" | "kn" | "hi" | "te" | "ta";
   soil_card?: SoilCardInput | null;
+  soil_test?: SoilTest | null;
 }
 
 export interface RecommendResponse {
@@ -344,6 +480,7 @@ export interface RecommendResponse {
   ml_used: boolean;
   rules_version: string;
   sources: SourceInfo[];
+  soil_test_effect?: SoilTestEffect[] | null;
 }
 
 export interface SavedFieldCreate {
@@ -357,6 +494,7 @@ export interface SavedFieldCreate {
   lat?: number;
   lon?: number;
   sowing_date?: string | null;
+  soil_test?: SoilTest | null;
 }
 
 export interface SavedFieldOut {
@@ -371,10 +509,23 @@ export interface SavedFieldOut {
   lat_round: number;
   lon_round: number;
   sowing_date?: string | null;
+  soil_test?: SoilTest | null;
   created_at: string;
 }
 
 export type Season = "kharif" | "rabi" | "zaid";
+
+export interface SeasonalDrySpellPoint {
+  year: number;
+  max_consecutive_dry_days: number;
+  exceeded_tolerance?: boolean;
+}
+
+export interface SeasonalRainPoint {
+  year: number;
+  total_mm: number;
+  adequacy: "short" | "adequate" | "excess";
+}
 
 export interface ShareTextResponse {
   crop_id: string;
@@ -402,6 +553,7 @@ export interface SoilCardParseResponse {
   ph?: number | null;
   ec?: number | null;
   organic_carbon?: number | null;
+  soil_type?: SoilType | null;
   card_recommendations?: string[];
   recommendations_label?: string;
   confidence?: number;
@@ -417,12 +569,78 @@ export interface SoilCardUncertainField {
   detail: string;
 }
 
+export interface SoilDepthMetric {
+  depth_cm: string;
+  variable: string;
+  current?: number | null;
+  mean_7d?: number | null;
+  unit: string;
+}
+
+export interface SoilHorizonItem {
+  horizon: string;
+  depth_cm: string;
+  texture: string;
+  colour: string;
+  drainage: string;
+}
+
+export interface SoilProfileBlock {
+  status: "ok" | "empty" | "partial" | "unavailable";
+  detail?: string;
+  soil_type: SoilType;
+  typical_label?: string;
+  profile_verification?: string;
+  profile_source?: string;
+  order_label?: string;
+  drainage?: string;
+  horizons?: SoilHorizonItem[];
+  crop_root_depth_cm?: CropRootDepth | null;
+  moisture_layers?: SoilDepthMetric[];
+  temperature_layers?: SoilDepthMetric[];
+  soil_test_summary?: Record<string, unknown> | null;
+}
+
+export interface SoilTest {
+  ph?: number | null;
+  ec?: number | null;
+  oc?: number | null;
+  n?: number | null;
+  p?: number | null;
+  k?: number | null;
+  n_rating?: "low" | "medium" | "high" | null;
+  p_rating?: "low" | "medium" | "high" | null;
+  k_rating?: "low" | "medium" | "high" | null;
+  micronutrients?: Record<string, string | number> | null;
+}
+
+export interface SoilTestEffect {
+  crop_id: string;
+  crop_name: string;
+  original_rank: number;
+  new_rank: number;
+  original_score: number;
+  new_score: number;
+  original_rule_score: number;
+  new_rule_score: number;
+  score_delta: number;
+  reasons?: string[];
+  reasons_text?: string[];
+}
+
 export type SoilType = "black" | "red" | "alluvial" | "sandy" | "laterite" | "clay";
 
 export interface SourceInfo {
   name: string;
   verification: string;
   source: string;
+}
+
+export interface SpearmanCorrelation {
+  rho?: number | null;
+  n?: number;
+  label?: string;
+  note?: string;
 }
 
 export interface StatsResponse {
@@ -514,6 +732,40 @@ export interface WeatherResponse {
   detail?: string;
 }
 
+export interface YieldInsightsBlock {
+  status: "ok" | "empty" | "partial" | "unavailable";
+  detail?: string;
+  scope?: "district" | "state" | "none";
+  normalized_state?: string;
+  normalized_district?: string;
+  matched_season?: string;
+  fallback_reason?: string;
+  unit?: string;
+  latest_year?: YieldRecordSummary | null;
+  moving_avg_5y_kg_ha?: number | null;
+  linear_trend_pct_per_year?: number | null;
+  n_years?: number;
+  variability_cv_pct?: number | null;
+  best_year?: YieldRecordSummary | null;
+  worst_year?: YieldRecordSummary | null;
+  spearman_vs_rain?: SpearmanCorrelation | null;
+  series?: YieldYearPoint[];
+}
+
+export interface YieldRecordSummary {
+  year: number;
+  yield_kg_ha: number;
+  area_ha?: number | null;
+  production_tonnes?: number | null;
+}
+
+export interface YieldYearPoint {
+  year: number;
+  area_ha: number;
+  production_tonnes: number;
+  yield_kg_ha: number;
+}
+
 export interface ApiOperations {
   "/health": {
     get: { request: unknown; response: Record<string, unknown> };
@@ -542,6 +794,10 @@ export interface ApiOperations {
   };
   "/v1/health": {
     get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/v1/insights": {
+    get: { request: unknown; response: InsightsResponse };
+    post: { request: InsightsRequest; response: InsightsResponse };
   };
   "/v1/kvk": {
     get: { request: unknown; response: KvkDirectoryResponse };

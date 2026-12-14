@@ -34,14 +34,22 @@ test.describe("Mobile Layout, History Back, Pseudo-Loc, Perf & WCAG 2.2 AA", () 
       });
       expect(smallButtons, `Undersized tap targets on Home at ${vp.name}`).toEqual([]);
 
-      // Navigate into Question Flow and back to Home cleanly
+      // Navigate into Soil Test Step -> Question Flow and back to Home cleanly
       await page.getByRole("button", { name: COPIES.en.findCrop, exact: true }).click();
+      await expect(page.locator(".soil-test-step-screen")).toBeVisible();
+      const stOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(stOverflow, `Horizontal overflow on Soil Test Step at ${vp.name}`).toBe(false);
+      await page.locator(".tile-skip").click();
       await expect(page.locator(".question-screen")).toBeVisible();
       const qOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );
       expect(qOverflow, `Horizontal overflow on Questions at ${vp.name}`).toBe(false);
       await page.locator(".question-topbar button").first().click();
+      await expect(page.locator(".soil-test-step-screen")).toBeVisible();
+      await page.locator(".soil-test-step-header button").click();
       await expect(page.locator(".home-screen")).toBeVisible();
     }
 
@@ -55,8 +63,10 @@ test.describe("Mobile Layout, History Back, Pseudo-Loc, Perf & WCAG 2.2 AA", () 
     await page.setViewportSize({ width: 360, height: 640 });
     await enterHome(page, "kn");
 
-    // Step through Question 0 -> 1 -> 2 -> 3 -> Review
+    // Step through Soil Test Skip -> Question 0 -> 1 -> 2 -> 3 -> Review
     await page.getByRole("button", { name: COPIES.kn.findCrop, exact: true }).click();
+    await expect(page.locator(".soil-test-step-screen")).toBeVisible();
+    await page.locator(".tile-skip").click();
     await expect(page.locator(".question-screen")).toBeVisible();
     for (let s = 0; s < 4; s++) {
       await page.locator(".question-options button").first().click();
@@ -132,6 +142,8 @@ test.describe("Mobile Layout, History Back, Pseudo-Loc, Perf & WCAG 2.2 AA", () 
 
       // Navigate to Question Flow + capture baseline
       await page.getByRole("button", { name: COPIES[combo.code].findCrop, exact: true }).click();
+      await expect(page.locator(".soil-test-step-screen")).toBeVisible();
+      await page.locator(".tile-skip").click();
       await expect(page.locator(".question-screen")).toBeVisible();
       await page.screenshot({
         path: path.join(

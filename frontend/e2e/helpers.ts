@@ -45,8 +45,13 @@ export function attachStrictGuards(page: Page, allowFailedRequests = false) {
   page.on("console", (msg) => {
     if (msg.type() === "error") {
       const txt = msg.text();
-      // WebKit/Windows emits a peer-close console line when AbortController cancels a background fetch on quick navigation
-      if (/Failure when receiving data from the peer/i.test(txt)) return;
+      // WebKit/Windows emits libcurl peer-close / stream-rewind console lines when AbortController cancels a background fetch on quick navigation
+      if (
+        /Failure when receiving data from the peer|Send failed since rewinding of the data stream failed/i.test(
+          txt,
+        )
+      )
+        return;
       if (allowFailedRequests && /Failed to load resource|ERR_FAILED|503/.test(txt)) return;
       errors.push(`console.error: ${txt}`);
     }

@@ -10,7 +10,7 @@ import {
   fetchPlanner,
   fetchShareText,
 } from "../api/client";
-import type { AdvisorDay, DayAlert, SourceInfo } from "../api/types";
+import type { AdvisorDay, DayAlert, SoilType, SourceInfo } from "../api/types";
 import { useCachedQuery } from "../api/useCachedQuery";
 import {
   type Answers,
@@ -22,7 +22,10 @@ import {
   type UiCropResult,
 } from "../engine/advisor";
 import { BottomSheet } from "./BottomSheet";
-import { CropIllustration, Icon, Logo } from "./Icons";
+import { CropIcon } from "./plants/CropIcon";
+import { CropPlant } from "./plants/CropPlant";
+import { getDefaultShowcaseDay, getStageForDay, normalizeCropId } from "../engine/growthStages";
+import { Icon, Logo } from "./Icons";
 import { PrimaryButton } from "./Chrome";
 import { ProvenanceChip } from "./ProvenanceChip";
 
@@ -237,6 +240,7 @@ export function CompareSheet({
   onClose: () => void;
 }) {
   const t = I18N_COPY[locale];
+  const top3 = crops.slice(0, 3);
   const rows: Array<{ label: string; key: keyof UiCropResult; best: number[] }> = [
     { label: t.compareRows.fit, key: "fit", best: [0] },
     { label: t.compareRows.water, key: "water", best: [0, 1] },
@@ -256,16 +260,17 @@ export function CompareSheet({
         <div className="compare-table">
           <div className="compare-head">
             <span />
-            {crops.map((crop) => (
+            {top3.map((crop) => (
               <strong className={crop.tone} key={crop.name}>
-                {crop.local[locale] || crop.name}
+                <CropIcon cropId={normalizeCropId(crop.name)} size={16} />
+                <span className="compare-crop-name">{crop.local[locale] || crop.name}</span>
               </strong>
             ))}
           </div>
           {rows.map((row) => (
             <div className="compare-row" key={row.label}>
               <strong>{row.label}</strong>
-              {crops.map((crop, index) => (
+              {top3.map((crop, index) => (
                 <span key={crop.name}>
                   {String(crop[row.key])}
                   {row.best.includes(index) && <b>{t.best}</b>}
@@ -373,7 +378,13 @@ export function ShareSheet({
           <h3>{cropDisplay}</h3>
           <strong>{crop.fit}</strong>
         </div>
-        <CropIllustration crop={crop} />
+        <CropPlant
+          cropId={normalizeCropId(crop.name)}
+          day={getDefaultShowcaseDay(normalizeCropId(crop.name), "flowering")}
+          locale={locale}
+          size="md"
+          stage="flowering"
+        />
         <p>
           {answers.soil} · {answers.season} · {answers.rain} · {answers.water}
         </p>
@@ -779,6 +790,7 @@ export function FitBreakdownSheet({
   crop,
   answers,
   soilCard,
+  plantDay,
   rulesVersion,
   sources,
   fetchedAt,
@@ -790,6 +802,7 @@ export function FitBreakdownSheet({
   crop: UiCropResult;
   answers: Answers;
   soilCard: SoilCardValues | null;
+  plantDay?: number;
   rulesVersion?: string;
   sources?: SourceInfo[];
   fetchedAt: string;
@@ -812,7 +825,10 @@ export function FitBreakdownSheet({
   const [mode3d, setMode3d] = useState<"iso" | "front">("iso");
   const [activeLayer, setActiveLayer] = useState<"canopy" | "soil" | "water" | "bedrock">("soil");
 
-  const soilEnum = SOIL_UI_TO_ENUM[answers.soil] || "black";
+  const soilEnum = (SOIL_UI_TO_ENUM[answers.soil] || "black") as SoilType;
+  const cropId = normalizeCropId(crop.name);
+  const resolvedDay = plantDay ?? getDefaultShowcaseDay(cropId, "flowering");
+  const resolvedStage = getStageForDay(cropId, resolvedDay);
   const byFactor = Object.fromEntries(factors.map((f) => [f.factor, f]));
   const soilPts = byFactor.soil?.score_points ?? 0;
   const seasonPts = byFactor.season?.score_points ?? 0;
@@ -898,6 +914,22 @@ export function FitBreakdownSheet({
           >
             {mode3d === "iso" ? "2D Cutaway" : "3D Stack"}
           </button>
+        </div>
+        <div className="breakdown-soil-plant-stage">
+          <div className="breakdown-plant-mount">
+            <CropPlant
+              cropId={cropId}
+              day={resolvedStage.day}
+              locale={locale}
+              showRoots
+              size="md"
+              soilType={soilEnum}
+              stage={resolvedStage.stage}
+            />
+          </div>
+          <small className="breakdown-root-caption">
+            {t.soilHorizonRootNote.replace("{soil}", answers.soil || soilEnum)}
+          </small>
         </div>
         <div className="soil-3d-scene">
           <div className={`soil-3d-stack mode-${mode3d}`}>

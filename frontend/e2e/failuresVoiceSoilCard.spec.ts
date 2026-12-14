@@ -39,6 +39,9 @@ test.describe("Failure States, Offline Deterministic Fallback, Permissions, Voic
       await expect(page2.locator(".offline-mode-strip")).toBeVisible();
 
       await page2.getByRole("button", { name: COPIES.en.findCrop, exact: true }).click();
+      await expect(page2.locator(".soil-test-step-screen")).toBeVisible();
+      await page2.locator(".tile-skip").click();
+      await expect(page2.locator(".question-screen")).toBeVisible();
       for (let s = 0; s < 4; s++) {
         await page2.locator(".question-options button").first().click();
         await page2.locator(".question-primary button").click();
@@ -135,6 +138,9 @@ test.describe("Failure States, Offline Deterministic Fallback, Permissions, Voic
 
     await enterHome(page, "en");
     await page.getByRole("button", { name: COPIES.en.findCrop, exact: true }).click();
+    await expect(page.locator(".soil-test-step-screen")).toBeVisible();
+    await page.locator(".tile-skip").click();
+    await expect(page.locator(".question-screen")).toBeVisible();
     await page.getByRole("button", { name: COPIES.en.voice }).click();
     await expect(page.locator(".mic-denied")).toContainText(COPIES.en.denied);
     // Tapping tiles still advances cleanly
@@ -161,6 +167,8 @@ test.describe("Failure States, Offline Deterministic Fallback, Permissions, Voic
       const page = await ctx.newPage();
       await enterHome(page, "en");
       await page.getByRole("button", { name: COPIES.en.findCrop, exact: true }).click();
+      await expect(page.locator(".soil-test-step-screen")).toBeVisible();
+      await page.locator(".tile-skip").click();
       await expect(page.locator(".question-screen")).toBeVisible();
 
       const micBtn = page.getByRole("button", { name: COPIES.en.voice });

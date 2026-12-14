@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
 import { fetchRecommend, speakText } from "../api/client";
-import type { RainLevel, RecommendRequest, Season, SoilType, WaterSource } from "../api/types";
+import type {
+  RainLevel,
+  RecommendRequest,
+  Season,
+  SoilTest,
+  SoilType,
+  WaterSource,
+} from "../api/types";
 import { useCachedQuery } from "../api/useCachedQuery";
 import { recommendCropsOffline } from "../engine/offlineRecommend";
 import {
@@ -16,7 +23,11 @@ import {
   type UiRecommendPayload,
   WATER_UI_TO_ENUM,
 } from "../engine/advisor";
-import { CropIllustration, Icon } from "../components/Icons";
+import { CropIcon } from "../components/plants/CropIcon";
+import { CropPlant } from "../components/plants/CropPlant";
+import { GrowthScrubber } from "../components/GrowthScrubber";
+import { getDefaultShowcaseDay, getStageForDay, normalizeCropId } from "../engine/growthStages";
+import { Icon } from "../components/Icons";
 import { ActionLoading, PrimaryButton } from "../components/Chrome";
 import {
   CompareSheet,
@@ -107,6 +118,8 @@ export function ResultsScreen({
   answers,
   location,
   soilCard,
+  soilTest,
+  cardRecommendations,
   offlineMode = false,
   onOpenPlanner,
   onOpenAsk,
@@ -117,6 +130,8 @@ export function ResultsScreen({
   answers: Answers;
   location: FieldLocation;
   soilCard: SoilCardValues | null;
+  soilTest?: SoilTest | null;
+  cardRecommendations?: string[];
   offlineMode?: boolean;
   onOpenPlanner: (cropId: string) => void;
   onOpenAsk: (context?: AskCropContextInput) => void;
@@ -134,15 +149,20 @@ export function ResultsScreen({
   const [speaking, setSpeaking] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [minSpinnerDone, setMinSpinnerDone] = useState(false);
+  const [scrubDaysByCrop, setScrubDaysByCrop] = useState<Record<string, number>>({});
+  const [hasScrubbed, setHasScrubbed] = useState(false);
 
   const soilEnum = (SOIL_UI_TO_ENUM[answers.soil] || "black") as SoilType;
   const seasonEnum = (SEASON_UI_TO_ENUM[answers.season] || "kharif") as Season;
   const rainEnum = (RAIN_UI_TO_ENUM[answers.rain] || "medium") as RainLevel;
   const waterEnum = (WATER_UI_TO_ENUM[answers.water] || "rainfed") as WaterSource;
   const soilSig = soilCard ? `${soilCard.n}-${soilCard.p}-${soilCard.k}-${soilCard.ph}` : "none";
+  const soilTestSig = soilTest
+    ? `${soilTest.n}-${soilTest.p}-${soilTest.k}-${soilTest.ph}-${soilTest.ec}-${soilTest.oc}-${soilTest.n_rating}-${soilTest.p_rating}-${soilTest.k_rating}`
+    : "none";
   const queryKey = offlineMode
     ? null
-    : `recommend:${soilEnum}:${seasonEnum}:${rainEnum}:${waterEnum}:${soilSig}:${locale}`;
+    : `recommend:${soilEnum}:${seasonEnum}:${rainEnum}:${waterEnum}:${soilSig}:${soilTestSig}:${locale}`;
 
   const reqPayload: RecommendRequest = {
     soil: soilEnum,
@@ -150,6 +170,7 @@ export function ResultsScreen({
     rain: rainEnum,
     water: waterEnum,
     ...(soilCard ? { soil_card: soilCard } : {}),
+    ...(soilTest ? { soil_test: soilTest } : {}),
     locale,
   };
 
@@ -171,7 +192,18 @@ export function ResultsScreen({
   const offlinePayload = useMemo<UiRecommendPayload | null>(() => {
     if (!offlineMode && !(error && !data)) return null;
     return recommendCropsOffline(reqPayload);
-  }, [offlineMode, error, data, soilEnum, seasonEnum, rainEnum, waterEnum, soilCard, locale]);
+  }, [
+    offlineMode,
+    error,
+    data,
+    soilEnum,
+    seasonEnum,
+    rainEnum,
+    waterEnum,
+    soilCard,
+    soilTest,
+    locale,
+  ]);
 
   const resolvedData = data || offlinePayload;
   const usingOfflineRules = Boolean(!data && offlinePayload);
@@ -197,11 +229,18 @@ export function ResultsScreen({
   }
 
   const crop = crops[Math.min(active, crops.length - 1)];
+  const cropId = normalizeCropId(crop.name);
+  const scrubDay = scrubDaysByCrop[cropId] ?? getDefaultShowcaseDay(cropId, "flowering");
+  const stageInfo = getStageForDay(cropId, scrubDay);
+  const currentCropEffect = resolvedData.soil_test_effect?.find(
+    (e) => e.crop_id.toLowerCase() === crop.name.toLowerCase(),
+  );
   const rulesSource = resolvedData.sources.length
     ? `${resolvedData.sources.map((s) => s.name).join(", ")} (${resolvedData.rules_version})`
     : `Crop Advisor Rules ${resolvedData.rules_version}`;
 
   const move = (direction: number) => {
+    setHasScrubbed(false);
     setActive((current) => Math.max(0, Math.min(crops.length - 1, current + direction)));
     setWhyOpen(false);
   };
@@ -272,23 +311,99 @@ export function ResultsScreen({
       </div>
 
       <div className="poster-stage" key={crop.name}>
-        <div className="crop-title">
-          <span>{crop.local[locale] || crop.name}</span>
-          <h1 tabIndex={-1}>{crop.name}</h1>
-          {locale !== "en" && <small>{crop.local.en}</small>}
+        <div className="poster-hero">
+          <div className="poster-hero-copy">
+            <div className="crop-title">
+              {crop.local[locale] &&
+                crop.local[locale].trim().toLowerCase() !== crop.name.trim().toLowerCase() && (
+                  <span>{crop.local[locale]}</span>
+                )}
+              <h1 tabIndex={-1}>{crop.name}</h1>
+              {locale !== "en" &&
+                crop.local.en &&
+                crop.local.en.trim().toLowerCase() !== crop.name.trim().toLowerCase() &&
+                crop.local.en.trim().toLowerCase() !==
+                  (crop.local[locale] || "").trim().toLowerCase() && <small>{crop.local.en}</small>}
+            </div>
+            <ResultFit
+              active
+              crop={crop}
+              hintLabel={t.fitTapHint}
+              onClick={() => {
+                setWhyOpen(false);
+                setBreakdownOpen(true);
+              }}
+            />
+          </div>
+          <div className="poster-hero-plant">
+            <CropPlant
+              animateTransition={hasScrubbed}
+              cropId={cropId}
+              day={scrubDay}
+              locale={locale}
+              size="lg"
+              soilType={soilEnum}
+              stage={stageInfo.stage}
+            />
+          </div>
         </div>
-        <CropIllustration crop={crop} />
+        <GrowthScrubber
+          cropId={cropId}
+          day={scrubDay}
+          locale={locale}
+          onChangeDay={(nextDay) => {
+            setHasScrubbed(true);
+            setScrubDaysByCrop((prev) => ({ ...prev, [cropId]: nextDay }));
+          }}
+          seasonKey={seasonEnum}
+        />
         <div className="poster-info">
-          <ResultFit
-            active
-            crop={crop}
-            hintLabel={t.fitTapHint}
-            onClick={() => {
-              setWhyOpen(false);
-              setBreakdownOpen(true);
-            }}
-          />
           <p>{crop.reason}</p>
+          {currentCropEffect &&
+            (currentCropEffect.score_delta !== 0 ||
+              currentCropEffect.original_rank !== currentCropEffect.new_rank ||
+              (currentCropEffect.reasons_text?.length ?? 0) > 0 ||
+              (currentCropEffect.reasons?.length ?? 0) > 0) && (
+              <aside aria-label={t.soilTestChangedTitle} className="soil-test-effect-card">
+                <header className="soil-test-effect-header">
+                  <Icon name="sprout" size={18} />
+                  <strong>{t.soilTestChangedTitle}</strong>
+                </header>
+                <div className="soil-test-effect-stats">
+                  {currentCropEffect.original_rank !== currentCropEffect.new_rank && (
+                    <span className="effect-rank-badge">
+                      #{currentCropEffect.original_rank} → #{currentCropEffect.new_rank}
+                    </span>
+                  )}
+                  <span className="effect-delta-badge">
+                    {currentCropEffect.score_delta > 0
+                      ? `+${currentCropEffect.score_delta} pts`
+                      : currentCropEffect.score_delta < 0
+                        ? `${currentCropEffect.score_delta} pts`
+                        : `0 pts`}
+                  </span>
+                </div>
+                {(currentCropEffect.reasons_text ?? currentCropEffect.reasons ?? []).length > 0 && (
+                  <ul className="soil-test-effect-reasons">
+                    {(currentCropEffect.reasons_text ?? currentCropEffect.reasons ?? []).map(
+                      (r, idx) => (
+                        <li key={idx}>{r}</li>
+                      ),
+                    )}
+                  </ul>
+                )}
+              </aside>
+            )}
+          {soilTest && cardRecommendations && cardRecommendations.length > 0 && (
+            <div className="soil-card-printed-advice">
+              <strong>{t.soilCardFromYourCard}</strong>
+              <ul>
+                {cardRecommendations.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="fact-row">
             {crop.facts.map((fact) => (
               <span key={fact.label}>
@@ -346,44 +461,49 @@ export function ResultsScreen({
               aria-pressed={active === index}
               className={item.tone}
               key={item.name}
-              onClick={() => setActive(index)}
+              onClick={() => {
+                setHasScrubbed(false);
+                setActive(index);
+              }}
               type="button"
             >
-              <Icon name="sprout" size={18} />
+              <CropIcon cropId={normalizeCropId(item.name)} size={20} />
             </button>
           ))}
         </div>
       </div>
 
-      <WhySheet
-        crop={crop}
-        fetchedAt={updatedAt || new Date().toISOString()}
-        fromCache={fromCache || usingOfflineRules}
-        locale={locale}
-        onOpenAsk={() => {
-          setWhyOpen(false);
-          onOpenAsk({
-            crop_id: crop.name.toLowerCase(),
-            crop_name: crop.local[locale] || crop.name,
-            soil: soilEnum,
-            season: seasonEnum,
-            rain: rainEnum,
-            water: waterEnum,
-          });
-        }}
-        onOpenMandi={() => {
-          setWhyOpen(false);
-          setMandiCrop(crop.name.toLowerCase());
-        }}
-        onOpenPlanner={() => {
-          setWhyOpen(false);
-          onOpenPlanner(crop.name.toLowerCase());
-        }}
-        onToggle={() => setWhyOpen(!whyOpen)}
-        open={whyOpen}
-        rulesVersion={resolvedData.rules_version}
-        sources={resolvedData.sources}
-      />
+      {!breakdownOpen && !mandiCrop && !compareOpen && !shareOpen && (
+        <WhySheet
+          crop={crop}
+          fetchedAt={updatedAt || new Date().toISOString()}
+          fromCache={fromCache || usingOfflineRules}
+          locale={locale}
+          onOpenAsk={() => {
+            setWhyOpen(false);
+            onOpenAsk({
+              crop_id: crop.name.toLowerCase(),
+              crop_name: crop.local[locale] || crop.name,
+              soil: soilEnum,
+              season: seasonEnum,
+              rain: rainEnum,
+              water: waterEnum,
+            });
+          }}
+          onOpenMandi={() => {
+            setWhyOpen(false);
+            setMandiCrop(crop.name.toLowerCase());
+          }}
+          onOpenPlanner={() => {
+            setWhyOpen(false);
+            onOpenPlanner(crop.name.toLowerCase());
+          }}
+          onToggle={() => setWhyOpen(!whyOpen)}
+          open={whyOpen}
+          rulesVersion={resolvedData.rules_version}
+          sources={resolvedData.sources}
+        />
+      )}
       {breakdownOpen && (
         <FitBreakdownSheet
           answers={answers}
@@ -393,6 +513,7 @@ export function ResultsScreen({
           locale={locale}
           onClose={() => setBreakdownOpen(false)}
           onOpenScan={onOpenScan}
+          plantDay={scrubDay}
           rulesVersion={resolvedData.rules_version}
           soilCard={soilCard}
           sources={resolvedData.sources}
