@@ -1,0 +1,188 @@
+{
+  "verification": "TODO-VERIFY",
+  "source": "https://nbsslup.icar.gov.in/",
+  "source_name": "ICAR - National Bureau of Soil Survey and Land Use Planning (NBSS&LUP) typical benchmark soil horizons",
+  "note": "Typical illustrative benchmark horizons per broad Indian soil order; individual farm profiles vary by slope, parent material, and management.",
+  "profiles": {
+    "black": {
+      "typical": true,
+      "order_label": "Vertisol / Vertic Inceptisol (Black Cotton / Regur)",
+      "drainage": "Moderate to imperfect (slow permeability when wet, shrinks/cracks when dry)",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "horizons": [
+        {
+          "horizon": "Ap",
+          "depth_cm": "0-20",
+          "texture": "Clay to silty clay",
+          "colour": "Very dark greyish brown (10YR 3/2)",
+          "drainage": "Slow when saturated; high water-holding capacity"
+        },
+        {
+          "horizon": "Bss",
+          "depth_cm": "20-85",
+          "texture": "Heavy cracking clay (slickensides)",
+          "colour": "Dark grey (10YR 3/1)",
+          "drainage": "Slow internal drainage; retains subsoil moisture"
+        },
+        {
+          "horizon": "Ck",
+          "depth_cm": "85-150",
+          "texture": "Clay loam with calcareous nodules",
+          "colour": "Dark yellowish brown (10YR 4/4)",
+          "drainage": "Restricted below calcareous zone"
+        }
+      ]
+    },
+    "red": {
+      "typical": true,
+      "order_label": "Alfisol / Ustalf (Red Loam / Red Sandy Loam)",
+      "drainage": "Well drained to moderately well drained",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "horizons": [
+        {
+          "horizon": "Ap",
+          "depth_cm": "0-15",
+          "texture": "Sandy loam to loamy sand",
+          "colour": "Yellowish red (5YR 4/6)",
+          "drainage": "Rapid surface infiltration; prone to surface crusting"
+        },
+        {
+          "horizon": "Bt",
+          "depth_cm": "15-75",
+          "texture": "Sandy clay loam to gravelly clay loam",
+          "colour": "Red (2.5YR 4/6)",
+          "drainage": "Well drained; moderate moisture storage"
+        },
+        {
+          "horizon": "BC / Cr",
+          "depth_cm": "75-120",
+          "texture": "Gravelly sandy loam over weathered granite-gneiss",
+          "colour": "Dark red / reddish yellow (2.5YR 3/6)",
+          "drainage": "Freely drained"
+        }
+      ]
+    },
+    "alluvial": {
+      "typical": true,
+      "order_label": "Inceptisol / Entisol (Indo-Gangetic & Riverine Alluvium)",
+      "drainage": "Well drained to moderately well drained",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "horizons": [
+        {
+          "horizon": "Ap",
+          "depth_cm": "0-20",
+          "texture": "Loam to silt loam",
+          "colour": "Light brownish grey (10YR 6/2)",
+          "drainage": "Good infiltration and root aeration"
+        },
+        {
+          "horizon": "Bw",
+          "depth_cm": "20-90",
+          "texture": "Silt loam to silty clay loam",
+          "colour": "Yellowish brown (10YR 5/4)",
+          "drainage": "Well drained; balanced water retention"
+        },
+        {
+          "horizon": "C",
+          "depth_cm": "90-150",
+          "texture": "Stratified fine sandy loam",
+          "colour": "Pale brown (10YR 6/3)",
+          "drainage": "Deeply permeable"
+        }
+      ]
+    },
+    "sandy": {
+      "typical": true,
+      "order_label": "Entisol / Aridisol (Light Sandy / Coastal & Dryland Sand)",
+      "drainage": "Excessively drained; low water-holding capacity",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "horizons": [
+        {
+          "horizon": "Ap",
+          "depth_cm": "0-20",
+          "texture": "Sand to loamy sand",
+          "colour": "Light yellowish brown (10YR 6/4)",
+          "drainage": "Excessively drained; rapid percolation"
+        },
+        {
+          "horizon": "C1",
+          "depth_cm": "20-80",
+          "texture": "Fine sand",
+          "colour": "Very pale brown (10YR 7/4)",
+          "drainage": "Excessively drained; low moisture retention"
+        },
+        {
+          "horizon": "C2",
+          "depth_cm": "80-140",
+          "texture": "Coarse sand to loamy sand",
+          "colour": "Light brown (7.5YR 6/4)",
+          "drainage": "Deep rapid leaching"
+        }
+      ]
+    },
+    "laterite": {
+      "typical": true,
+      "order_label": "Ultisol / Oxisol (Iron-rich Coastal & Hill Laterite)",
+      "drainage": "Well to excessively drained (unless indurated plinthite near surface)",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "horizons": [
+        {
+          "horizon": "Ap",
+          "depth_cm": "0-15",
+          "texture": "Gravelly sandy clay loam",
+          "colour": "Strong brown to yellowish red (5YR 4/6)",
+          "drainage": "Rapid infiltration"
+        },
+        {
+          "horizon": "Bt / Bv",
+          "depth_cm": "15-75",
+          "texture": "Gravelly clay with iron-manganese concretions",
+          "colour": "Dark red (2.5YR 3/6)",
+          "drainage": "Well drained; acidic, low base saturation"
+        },
+        {
+          "horizon": "Cv",
+          "depth_cm": "75-130",
+          "texture": "Plinthic / weathered lateritic saprolite",
+          "colour": "Red and yellowish mottles (10R 4/6)",
+          "drainage": "Variable permeability"
+        }
+      ]
+    },
+    "clay": {
+      "typical": true,
+      "order_label": "Vertic Inceptisol / Heavy Clay Soil",
+      "drainage": "Poor to imperfectly drained",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "horizons": [
+        {
+          "horizon": "Ap",
+          "depth_cm": "0-18",
+          "texture": "Clay loam to clay",
+          "colour": "Dark grey brown (10YR 4/2)",
+          "drainage": "Slow surface runoff; crusts when dry"
+        },
+        {
+          "horizon": "Bg / Bw",
+          "depth_cm": "18-85",
+          "texture": "Fine clay",
+          "colour": "Greyish brown (10YR 5/2)",
+          "drainage": "Imperfectly drained; waterlogging risk"
+        },
+        {
+          "horizon": "Cg",
+          "depth_cm": "85-140",
+          "texture": "Massive clay",
+          "colour": "Olive grey (5Y 4/2)",
+          "drainage": "Very slow permeability"
+        }
+      ]
+    }
+  }
+}

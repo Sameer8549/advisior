@@ -21,6 +21,7 @@ from app.routers import (
     community,
     crops,
     health,
+    insights,
     languages,
     mandi,
     planner,
@@ -171,6 +172,7 @@ def create_app(
     app.include_router(languages.router)
     app.include_router(voice.router)
     app.include_router(weather.router)
+    app.include_router(insights.router)
     app.include_router(mandi.router)
     app.include_router(ask.router)
     app.include_router(soil_card.router)

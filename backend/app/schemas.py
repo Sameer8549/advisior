@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 SUPPORTED_LANGS = ("en", "kn", "hi", "te", "ta")
 LangCode = Literal["en", "kn", "hi", "te", "ta"]
@@ -79,6 +79,26 @@ NormalizedRain = Annotated[RainLevel, BeforeValidator(lambda v: _normalize_enum_
 NormalizedWater = Annotated[WaterSource, BeforeValidator(lambda v: _normalize_enum_token(v, _WATER_ALIASES))]
 
 
+NutrientRating = Literal["low", "medium", "high"]
+
+
+class SoilTest(BaseModel):
+    """Soil test parameters extracted from a Soil Health Card or entered manually."""
+
+    ph: float | None = Field(None, ge=3.0, le=11.0, description="Soil pH (1:2.5 suspension)")
+    ec: float | None = Field(None, ge=0.0, le=20.0, description="Electrical conductivity in dS/m")
+    oc: float | None = Field(None, ge=0.0, le=5.0, description="Organic Carbon %")
+    n: float | None = Field(None, ge=0.0, le=1000.0, description="Available Nitrogen in kg/ha")
+    p: float | None = Field(None, ge=0.0, le=500.0, description="Available Phosphorus in kg/ha")
+    k: float | None = Field(None, ge=0.0, le=1500.0, description="Available Potassium in kg/ha")
+    n_rating: NutrientRating | None = Field(None, description="Nitrogen rating low/medium/high")
+    p_rating: NutrientRating | None = Field(None, description="Phosphorus rating low/medium/high")
+    k_rating: NutrientRating | None = Field(None, description="Potassium rating low/medium/high")
+    micronutrients: dict[str, str | float] | None = Field(
+        None, description="Micronutrient ratings or values e.g. zn, fe, mn, cu, b, s"
+    )
+
+
 class SoilCardInput(BaseModel):
     """Optional soil test readings extracted from a Soil Health Card."""
 
@@ -97,6 +117,7 @@ class RecommendRequest(BaseModel):
     water: NormalizedWater
     locale: LangCode = "en"
     soil_card: SoilCardInput | None = None
+    soil_test: SoilTest | None = None
 
 
 class CropFact(BaseModel):
@@ -106,7 +127,7 @@ class CropFact(BaseModel):
 
 
 class CropFactorBreakdown(BaseModel):
-    factor: Literal["soil", "season", "rain", "water"]
+    factor: Literal["soil", "season", "rain", "water", "soil_test"]
     weight_pct: int = Field(..., ge=0, le=100)
     match: Literal["best", "ok", "mismatch"]
     score_points: float = Field(..., ge=0.0, le=100.0)
@@ -118,6 +139,22 @@ class CropScoreBreakdown(BaseModel):
     ml_delta: float = Field(0.0, ge=-10.0, le=10.0)
     final_score: float = Field(..., ge=0.0, le=100.0)
     factors: list[CropFactorBreakdown]
+
+
+class SoilTestEffect(BaseModel):
+    """Effect of soil test on crop recommendations."""
+
+    crop_id: str
+    crop_name: str
+    original_rank: int = Field(..., ge=1)
+    new_rank: int = Field(..., ge=1)
+    original_score: int = Field(..., ge=1, le=5)
+    new_score: int = Field(..., ge=1, le=5)
+    original_rule_score: float = Field(..., ge=0.0, le=100.0)
+    new_rule_score: float = Field(..., ge=0.0, le=100.0)
+    score_delta: float = Field(..., description="Change in 0-100 score due to soil test")
+    reasons: list[str] = Field(default_factory=list, description="Reason codes for change")
+    reasons_text: list[str] = Field(default_factory=list, description="Plain human-readable reasons")
 
 
 class CropResult(BaseModel):
@@ -160,6 +197,7 @@ class RecommendResponse(BaseModel):
     ml_used: bool
     rules_version: str
     sources: list[SourceInfo]
+    soil_test_effect: list[SoilTestEffect] | None = None
 
 
 class VoiceTranscribeResponse(BaseModel):
@@ -482,6 +520,7 @@ class SoilCardParseResponse(BaseModel):
     ph: float | None = Field(default=None, ge=3.0, le=10.0)
     ec: float | None = Field(default=None, ge=0.0, le=30.0)
     organic_carbon: float | None = Field(default=None, ge=0.0, le=10.0)
+    soil_type: SoilType | None = Field(default=None, description="Optional soil type detected from card text")
     card_recommendations: list[str] = Field(default_factory=list)
     recommendations_label: str = "from your card"
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -502,6 +541,7 @@ class SavedFieldCreate(BaseModel):
     lat: float = Field(default=12.9716, ge=-90.0, le=90.0)
     lon: float = Field(default=77.5946, ge=-180.0, le=180.0)
     sowing_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    soil_test: SoilTest | None = None
 
 
 class SavedFieldOut(BaseModel):
@@ -516,6 +556,7 @@ class SavedFieldOut(BaseModel):
     lat_round: float
     lon_round: float
     sowing_date: str | None = None
+    soil_test: SoilTest | None = None
     created_at: str
 
 
@@ -628,3 +669,232 @@ class KvkDirectoryResponse(BaseModel):
     language: LangCode
     message: str
     source: str = "https://kvk.icar.gov.in/"
+
+
+BlockStatus = Literal["ok", "empty", "partial", "unavailable"]
+
+
+class InsightsRequest(BaseModel):
+    """Input payload for POST /v1/insights."""
+
+    crop_id: str = Field(..., min_length=1, max_length=40)
+    lat: float = Field(default=12.9716, ge=-90.0, le=90.0)
+    lon: float = Field(default=77.5946, ge=-180.0, le=180.0)
+    state: str = Field(default="Karnataka", min_length=1, max_length=64)
+    district: str = Field(default="Bengaluru", min_length=1, max_length=64)
+    season: NormalizedSeason = Season.KHARIF
+    soil: NormalizedSoil = SoilType.BLACK
+    soil_test: SoilTest | None = None
+    locale: LangCode = "en"
+
+
+class CropRainfallNeed(BaseModel):
+    min_mm: float
+    max_mm: float
+    verification: str = "TODO-VERIFY"
+    source: str = ""
+
+
+class SeasonalRainPoint(BaseModel):
+    year: int
+    total_mm: float
+    adequacy: Literal["short", "adequate", "excess"]
+
+
+class RainAdequacyCounts(BaseModel):
+    adequate_seasons: int = 0
+    short_seasons: int = 0
+    excess_seasons: int = 0
+    total_seasons: int = 0
+
+
+class RainHistoryBlock(BaseModel):
+    status: BlockStatus
+    detail: str = ""
+    grid_resolution: str = "ERA5-Land (~9 km / ~0.1 deg) / ERA5 (~25 km) daily reanalysis"
+    archive_lat: float | None = None
+    archive_lon: float | None = None
+    season: Season
+    season_months: list[int] = Field(default_factory=list)
+    year_range: str = ""
+    years_total: int = 0
+    mean_mm: float | None = None
+    percentiles_mm: dict[str, float] = Field(default_factory=dict)
+    crop_need_mm: CropRainfallNeed | None = None
+    adequacy: RainAdequacyCounts = Field(default_factory=RainAdequacyCounts)
+    seasons: list[SeasonalRainPoint] = Field(default_factory=list)
+    cached: bool = False
+    cache_age_seconds: float = 0.0
+
+
+class SeasonalDrySpellPoint(BaseModel):
+    year: int
+    max_consecutive_dry_days: int
+    exceeded_tolerance: bool = False
+
+
+class DrySpellsBlock(BaseModel):
+    status: BlockStatus
+    detail: str = ""
+    threshold_mm: float = 2.5
+    tolerance_days: int | None = None
+    tolerance_verification: str = "TODO-VERIFY"
+    tolerance_source: str = ""
+    exceeded_seasons: int = 0
+    total_seasons: int = 0
+    distribution_days: dict[str, float] = Field(default_factory=dict)
+    seasons: list[SeasonalDrySpellPoint] = Field(default_factory=list)
+
+
+class YieldYearPoint(BaseModel):
+    year: int
+    area_ha: float
+    production_tonnes: float
+    yield_kg_ha: float
+
+
+class YieldRecordSummary(BaseModel):
+    year: int
+    yield_kg_ha: float
+    area_ha: float | None = None
+    production_tonnes: float | None = None
+
+
+class SpearmanCorrelation(BaseModel):
+    rho: float | None = None
+    n: int = 0
+    label: str = "association, not cause"
+    note: str = ""
+
+
+class YieldInsightsBlock(BaseModel):
+    status: BlockStatus
+    detail: str = ""
+    scope: Literal["district", "state", "none"] = "none"
+    normalized_state: str = ""
+    normalized_district: str = ""
+    matched_season: str = ""
+    fallback_reason: str = ""
+    unit: str = "kg/ha"
+    latest_year: YieldRecordSummary | None = None
+    moving_avg_5y_kg_ha: float | None = None
+    linear_trend_pct_per_year: float | None = None
+    n_years: int = 0
+    variability_cv_pct: float | None = None
+    best_year: YieldRecordSummary | None = None
+    worst_year: YieldRecordSummary | None = None
+    spearman_vs_rain: SpearmanCorrelation | None = None
+    series: list[YieldYearPoint] = Field(default_factory=list)
+
+
+class MspHistoryPoint(BaseModel):
+    year: str
+    price: float
+    grade: str = ""
+    price_type: str = "MSP"
+    unit: str = "INR/quintal"
+
+
+class LatestMandiSnapshot(BaseModel):
+    status: Literal["ok", "empty", "unavailable"]
+    market: str = ""
+    district: str = ""
+    commodity: str = ""
+    arrival_date: str = ""
+    modal_price: float | None = None
+    min_price: float | None = None
+    max_price: float | None = None
+    unit: str = "INR/quintal"
+    source: str = ""
+    fetched_at: str = ""
+    detail: str = ""
+
+
+class PriceInsightsBlock(BaseModel):
+    status: BlockStatus
+    detail: str = ""
+    forecast_supported: bool = False
+    msp_verification: str = "TODO-VERIFY"
+    msp_source_url: str = ""
+    msp_history: list[MspHistoryPoint] = Field(default_factory=list)
+    latest_mandi: LatestMandiSnapshot | None = None
+
+
+class SoilHorizonItem(BaseModel):
+    horizon: str
+    depth_cm: str
+    texture: str
+    colour: str
+    drainage: str
+
+
+class CropRootDepth(BaseModel):
+    min: float
+    max: float
+    typical: float
+    verification: str = "TODO-VERIFY"
+    source: str = ""
+
+
+class SoilDepthMetric(BaseModel):
+    depth_cm: str
+    variable: str
+    current: float | None = None
+    mean_7d: float | None = None
+    unit: str
+
+
+class SoilProfileBlock(BaseModel):
+    status: BlockStatus
+    detail: str = ""
+    soil_type: SoilType
+    typical_label: str = "typical"
+    profile_verification: str = "TODO-VERIFY"
+    profile_source: str = ""
+    order_label: str = ""
+    drainage: str = ""
+    horizons: list[SoilHorizonItem] = Field(default_factory=list)
+    crop_root_depth_cm: CropRootDepth | None = None
+    moisture_layers: list[SoilDepthMetric] = Field(default_factory=list)
+    temperature_layers: list[SoilDepthMetric] = Field(default_factory=list)
+    soil_test_summary: dict[str, object] | None = None
+
+
+class InsightTakeaway(BaseModel):
+    key: str
+    params: dict[str, str | int | float] = Field(default_factory=dict)
+    severity: Literal["positive", "info", "warning", "caution"] = "info"
+    text: str = ""
+
+
+class InsightProvenance(BaseModel):
+    id: str
+    label_key: str
+    url: str
+    period: str
+    fetched_at: str
+    licence: str
+    status: Literal["live", "cached", "static", "expert_review_pending"]
+
+
+class InsightsResponse(BaseModel):
+    """Multi-block historical & soil-climate insights response."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    crop_id: str
+    crop_name: str
+    state: str
+    district: str
+    season: Season
+    soil: SoilType
+    locale: LangCode = "en"
+    rain_history: RainHistoryBlock
+    dry_spells: DrySpellsBlock
+    yield_data: YieldInsightsBlock = Field(..., alias="yield", serialization_alias="yield")
+    price: PriceInsightsBlock
+    soil_profile: SoilProfileBlock
+    takeaways: list[InsightTakeaway] = Field(default_factory=list)
+    provenance: list[InsightProvenance] = Field(default_factory=list)
+    latency_ms: float = 0.0
+    fetched_at: str

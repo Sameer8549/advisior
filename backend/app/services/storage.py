@@ -16,6 +16,7 @@ from app.schemas import (
     PushSubscribeRequest,
     SavedFieldCreate,
     SavedFieldOut,
+    SoilTest,
     StatsResponse,
 )
 
@@ -97,10 +98,14 @@ class SQLiteStorageAdapter(StorageAdapter):
                     lat_round REAL NOT NULL,
                     lon_round REAL NOT NULL,
                     sowing_date TEXT,
+                    soil_test_json TEXT,
                     created_at TEXT NOT NULL
                 )
                 """
             )
+            cols = {row["name"] for row in conn.execute("PRAGMA table_info(saved_fields)").fetchall()}
+            if "soil_test_json" not in cols:
+                conn.execute("ALTER TABLE saved_fields ADD COLUMN soil_test_json TEXT")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS push_subscriptions (
@@ -132,6 +137,50 @@ class SQLiteStorageAdapter(StorageAdapter):
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS insights_archive_cache (
+                    cache_key TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL,
+                    fetched_at TEXT NOT NULL,
+                    created_epoch REAL NOT NULL
+                )
+                """
+            )
+
+    def get_archive_cache(self, cache_key: str, max_age_s: float) -> tuple[str, str, float] | None:
+        """Fetch cached Open-Meteo archive JSON if present and within TTL."""
+        import time
+
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT payload_json, fetched_at, created_epoch FROM insights_archive_cache "
+                "WHERE cache_key = ?",
+                (cache_key,),
+            ).fetchone()
+        if not row:
+            return None
+        age = max(0.0, time.time() - float(row["created_epoch"]))
+        if age > max_age_s:
+            return None
+        return str(row["payload_json"]), str(row["fetched_at"]), round(age, 2)
+
+    def set_archive_cache(self, cache_key: str, payload_json: str, fetched_at: str) -> None:
+        """Persist 0.1-degree rounded historical archive JSON for long-term reuse."""
+        import time
+
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO insights_archive_cache (cache_key, payload_json, fetched_at, created_epoch)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(cache_key) DO UPDATE SET
+                    payload_json = excluded.payload_json,
+                    fetched_at = excluded.fetched_at,
+                    created_epoch = excluded.created_epoch
+                """,
+                (cache_key, payload_json, fetched_at, time.time()),
+            )
 
     def persistence_status(self) -> dict[str, Any]:
         verified = self.settings.PERSISTENT_STORE_VERIFIED
@@ -151,18 +200,32 @@ class SQLiteStorageAdapter(StorageAdapter):
             ),
         }
 
+    @staticmethod
+    def _row_to_saved_field(row: sqlite3.Row) -> SavedFieldOut:
+        data = dict(row)
+        raw_st = data.pop("soil_test_json", None)
+        if raw_st:
+            try:
+                data["soil_test"] = SoilTest.model_validate_json(raw_st)
+            except Exception:
+                data["soil_test"] = None
+        else:
+            data["soil_test"] = None
+        return SavedFieldOut(**data)
+
     def save_field(self, payload: SavedFieldCreate) -> SavedFieldOut:
         fid = f"fld_{uuid.uuid4().hex[:12]}"
         created = datetime.now(UTC).isoformat()
         lat_r = round(payload.lat, 2)
         lon_r = round(payload.lon, 2)
+        soil_test_json = payload.soil_test.model_dump_json() if payload.soil_test else None
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO saved_fields (
                     id, anonymous_id, field_label, soil, season, rain, water,
-                    crop_id, lat_round, lon_round, sowing_date, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    crop_id, lat_round, lon_round, sowing_date, soil_test_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     fid,
@@ -176,6 +239,7 @@ class SQLiteStorageAdapter(StorageAdapter):
                     lat_r,
                     lon_r,
                     payload.sowing_date,
+                    soil_test_json,
                     created,
                 ),
             )
@@ -191,6 +255,7 @@ class SQLiteStorageAdapter(StorageAdapter):
             lat_round=lat_r,
             lon_round=lon_r,
             sowing_date=payload.sowing_date,
+            soil_test=payload.soil_test,
             created_at=created,
         )
 
@@ -200,12 +265,12 @@ class SQLiteStorageAdapter(StorageAdapter):
                 "SELECT * FROM saved_fields WHERE anonymous_id = ? ORDER BY created_at DESC LIMIT 50",
                 (anonymous_id,),
             ).fetchall()
-        return [SavedFieldOut(**dict(r)) for r in rows]
+        return [self._row_to_saved_field(r) for r in rows]
 
     def get_field(self, field_id: str) -> SavedFieldOut | None:
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM saved_fields WHERE id = ?", (field_id,)).fetchone()
-        return SavedFieldOut(**dict(row)) if row else None
+        return self._row_to_saved_field(row) if row else None
 
     def upsert_push_subscription(self, sub: PushSubscribeRequest) -> str:
         sid = f"sub_{uuid.uuid4().hex[:12]}"

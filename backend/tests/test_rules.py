@@ -122,7 +122,7 @@ def test_crops_user_csv_overrides_default_json(tmp_path: Path) -> None:
 
 def test_golden_cases() -> None:
     cases = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
-    assert len(cases) == 20
+    assert len(cases) == 35
     for case in cases:
         req = RecommendRequest(**case["request"])
         resp = recommend_crops(req)

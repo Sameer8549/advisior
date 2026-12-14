@@ -10,7 +10,7 @@ from typing import Any
 
 from app.providers.base import ProviderError
 from app.providers.registry import ProviderRegistry
-from app.schemas import LangCode, SoilCardParseResponse, SoilCardUncertainField
+from app.schemas import LangCode, SoilCardParseResponse, SoilCardUncertainField, SoilType
 from app.services.voice import LANG_TO_BCP47
 
 MAX_SOIL_CARD_BYTES = 10 * 1024 * 1024  # Strictly reject >= 10 MB uploads
@@ -71,6 +71,51 @@ _PARAM_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
         re.compile(r"पोटाश|पोटेशियम"),
         re.compile(r"పొటాషియం|పొటాష్"),
         re.compile(r"சாம்பல்\s*சத்து|பொட்டாசியம்"),
+    ),
+}
+
+_SOIL_TYPE_PATTERNS: dict[SoilType, tuple[re.Pattern[str], ...]] = {
+    SoilType.BLACK: (
+        re.compile(r"\bblack(?:\s*soil|\s*regur|\s*cotton)?\b|\bregur\b", re.I),
+        re.compile(r"ಕಪ್ಪು\s*ಮಣ್ಣು|ರೆಗೂರ್"),
+        re.compile(r"काली\s*मिट्टी|रेगुर"),
+        re.compile(r"నల్లరేగడి|నల్ల\s*మట్టి"),
+        re.compile(r"கரிசல்\s*மண்"),
+    ),
+    SoilType.RED: (
+        re.compile(r"\bred(?:\s*soil|\s*loam)?\b", re.I),
+        re.compile(r"ಕೆಂಪು\s*ಮಣ್ಣು"),
+        re.compile(r"लाल\s*मिट्टी"),
+        re.compile(r"ఎర్ర\s*నేల|ఎర్ర\s*మట్టి"),
+        re.compile(r"செம்மண்"),
+    ),
+    SoilType.ALLUVIAL: (
+        re.compile(r"\balluvial(?:\s*soil)?\b", re.I),
+        re.compile(r"ಮೆಕ್ಕಲು\s*ಮಣ್ಣು"),
+        re.compile(r"जलोढ़\s*मिट्टी|कांप\s*मिट्टी"),
+        re.compile(r"ఒండ్రు\s*నేల|ఒండ్రు\s*మట్టి"),
+        re.compile(r"வண்டல்\s*மண்"),
+    ),
+    SoilType.SANDY: (
+        re.compile(r"\bsandy(?:\s*soil|\s*loam)?\b", re.I),
+        re.compile(r"ಮರಳು\s*ಮಣ್ಣು"),
+        re.compile(r"बलुई\s*मिट्टी|रेतीली\s*मिट्टी"),
+        re.compile(r"ఇసుక\s*నేల|ఇసుక\s*మట్టి"),
+        re.compile(r"மணல்\s*மண்"),
+    ),
+    SoilType.LATERITE: (
+        re.compile(r"\blaterite(?:\s*soil)?\b", re.I),
+        re.compile(r"ಜಂಬಿಟ್ಟಿಗೆ\s*ಮಣ್ಣು|ಲ್ಯಾಟರೈಟ್"),
+        re.compile(r"लेटराइट\s*मिट्टी"),
+        re.compile(r"లాటరైట్\s*నేల"),
+        re.compile(r"சரளை\s*மண்"),
+    ),
+    SoilType.CLAY: (
+        re.compile(r"\bclay(?:ey)?(?:\s*soil)?\b", re.I),
+        re.compile(r"ಜೇಡಿ\s*ಮಣ್ಣು"),
+        re.compile(r"चिकनी\s*मिट्टी"),
+        re.compile(r"బంకమన్ను|జిగురు\s*నేల"),
+        re.compile(r"களிமண்"),
     ),
 }
 
@@ -289,7 +334,13 @@ def extract_soil_card_fields(raw_content: str) -> tuple[dict[str, float], list[s
         else:
             out_of_range[field] = val
 
-    return valid_fields, card_recs[:12], out_of_range
+    detected_soil: SoilType | None = None
+    for s_type, patterns in _SOIL_TYPE_PATTERNS.items():
+        if any(p.search(raw_content) for p in patterns):
+            detected_soil = s_type
+            break
+
+    return valid_fields, card_recs[:12], out_of_range, detected_soil
 
 
 async def parse_soil_card_image(
@@ -357,7 +408,7 @@ async def parse_soil_card_image(
             fetched_at=now_iso,
         )
 
-    valid_fields, card_recs, out_of_range = extract_soil_card_fields(doc_res.data.content)
+    valid_fields, card_recs, out_of_range, detected_soil = extract_soil_card_fields(doc_res.data.content)
     uncertain: list[SoilCardUncertainField] = []
     for fld in CORE_ML_FIELDS:
         if fld in out_of_range:
@@ -416,6 +467,7 @@ async def parse_soil_card_image(
         ph=valid_fields.get("ph"),
         ec=valid_fields.get("ec"),
         organic_carbon=valid_fields.get("organic_carbon"),
+        soil_type=detected_soil,
         card_recommendations=card_recs,
         recommendations_label="from your card",
         confidence=confidence,

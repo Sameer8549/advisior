@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "source_name": "Ministry of Agriculture & Farmers Welfare / DES via data.gov.in (District-wise, season-wise crop production statistics)",
+  "source_url": "https://api.data.gov.in/resource/35be999b-0208-4354-b557-f6ca9a5355de",
+  "licence": "GODL-India",
+  "retrieved_at": "2026-12-14T14:13:23+00:00",
+  "skipped_rows": 682,
+  "crops": {
+    "cotton": {
+      "states_count": 25,
+      "districts_count": 375,
+      "karnataka_districts_count": 28,
+      "min_year": 1997,
+      "max_year": 2014,
+      "file": "cotton.json",
+      "bytes": 377472
+    },
+    "groundnut": {
+      "states_count": 27,
+      "districts_count": 488,
+      "karnataka_districts_count": 30,
+      "min_year": 1997,
+      "max_year": 2015,
+      "file": "groundnut.json",
+      "bytes": 740335
+    },
+    "jowar": {
+      "states_count": 22,
+      "districts_count": 425,
+      "karnataka_districts_count": 25,
+      "min_year": 1997,
+      "max_year": 2014,
+      "file": "jowar.json",
+      "bytes": 591987
+    },
+    "maize": {
+      "states_count": 31,
+      "districts_count": 617,
+      "karnataka_districts_count": 30,
+      "min_year": 1997,
+      "max_year": 2015,
+      "file": "maize.json",
+      "bytes": 1158510
+    },
+    "ragi": {
+      "states_count": 20,
+      "districts_count": 314,
+      "karnataka_districts_count": 22,
+      "min_year": 1997,
+      "max_year": 2015,
+      "file": "ragi.json",
+      "bytes": 358317
+    },
+    "rice": {
+      "states_count": 33,
+      "districts_count": 631,
+      "karnataka_districts_count": 30,
+      "min_year": 1997,
+      "max_year": 2015,
+      "file": "rice.json",
+      "bytes": 1300702
+    },
+    "sugarcane": {
+      "states_count": 31,
+      "districts_count": 580,
+      "karnataka_districts_count": 30,
+      "min_year": 1997,
+      "max_year": 2015,
+      "file": "sugarcane.json",
+      "bytes": 689101
+    },
+    "tur": {
+      "states_count": 29,
+      "districts_count": 564,
+      "karnataka_districts_count": 28,
+      "min_year": 1997,
+      "max_year": 2014,
+      "file": "tur.json",
+      "bytes": 626577
+    }
+  }
+}

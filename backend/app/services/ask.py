@@ -25,6 +25,7 @@ from app.schemas import (
     AskRequest,
     AskResult,
     AskSafetyDecision,
+    InsightsRequest,
     LangCode,
     RainLevel,
     RecommendRequest,
@@ -33,6 +34,7 @@ from app.schemas import (
     VoiceSpeakRequest,
     WaterSource,
 )
+from app.services.insights import get_insights
 from app.services.kb import KbChunk, load_kb_index
 from app.services.mandi import get_mandi_prices
 from app.services.rules import recommend_crops as run_recommend_crops
@@ -452,13 +454,85 @@ def build_ask_tools(
         }
 
     async def _get_trends(args: TrendsToolArgs) -> dict[str, Any]:
+        crop_aliases = {
+            "sorghum": "jowar",
+            "paddy": "rice",
+            "finger millet": "ragi",
+            "arhar": "tur",
+            "pigeon pea": "tur",
+        }
+        raw_crop = (
+            (args.commodity or (req.context.crop_id if req.context and req.context.crop_id else "") or "ragi")
+            .strip()
+            .lower()
+        )
+        crop_id = crop_aliases.get(raw_crop, raw_crop)
+        if crop_id not in {"tur", "jowar", "cotton", "rice", "maize", "ragi", "groundnut", "sugarcane"}:
+            return {
+                "status": "unavailable",
+                "commodity": raw_crop,
+                "district": args.district or req.district,
+                "detail": (
+                    "Historical insights are available only for Advisior's 8 supported crops "
+                    f"(got {raw_crop!r})."
+                ),
+            }
+        soil_val = req.context.soil if req.context and req.context.soil else SoilType.BLACK
+        season_val = req.context.season if req.context and req.context.season else req.season
+        ins = await get_insights(
+            InsightsRequest(
+                crop_id=crop_id,
+                lat=req.lat,
+                lon=req.lon,
+                state=req.state,
+                district=args.district or req.district,
+                season=season_val,
+                soil=soil_val,
+                locale="en",
+            ),
+            registry=registry,
+            settings=settings,
+            cache=cache,
+        )
         return {
-            "status": "unavailable",
-            "commodity": args.commodity or (req.context.crop_id if req.context else ""),
-            "district": args.district or req.district,
-            "months": args.months,
-            "detail": "Historical price/weather trend series pending Prompt 13 integration.",
-            "source": "trends:stub",
+            "status": "ok",
+            "crop_id": ins.crop_id,
+            "district": ins.district,
+            "state": ins.state,
+            "season": ins.season.value,
+            "rain_history": {
+                "status": ins.rain_history.status,
+                "years_total": ins.rain_history.years_total,
+                "mean_mm": ins.rain_history.mean_mm,
+                "adequate_seasons": ins.rain_history.adequacy.adequate_seasons,
+                "short_seasons": ins.rain_history.adequacy.short_seasons,
+                "excess_seasons": ins.rain_history.adequacy.excess_seasons,
+            },
+            "dry_spells": {
+                "status": ins.dry_spells.status,
+                "exceeded_seasons": ins.dry_spells.exceeded_seasons,
+                "tolerance_days": ins.dry_spells.tolerance_days,
+                "p50_days": ins.dry_spells.distribution_days.get("p50"),
+            },
+            "yield": {
+                "status": ins.yield_data.status,
+                "scope": ins.yield_data.scope,
+                "latest_year": ins.yield_data.latest_year.model_dump()
+                if ins.yield_data.latest_year
+                else None,
+                "moving_avg_5y_kg_ha": ins.yield_data.moving_avg_5y_kg_ha,
+                "linear_trend_pct_per_year": ins.yield_data.linear_trend_pct_per_year,
+                "n_years": ins.yield_data.n_years,
+                "spearman_vs_rain": ins.yield_data.spearman_vs_rain.model_dump()
+                if ins.yield_data.spearman_vs_rain
+                else None,
+            },
+            "price": {
+                "msp_history": [p.model_dump() for p in ins.price.msp_history[-5:]],
+                "latest_mandi": ins.price.latest_mandi.model_dump() if ins.price.latest_mandi else None,
+            },
+            "takeaways": [tw.text for tw in ins.takeaways],
+            "sources": [p.url for p in ins.provenance],
         }
 
     tools: dict[str, AllowedTool] = {
@@ -494,7 +568,10 @@ def build_ask_tools(
     if settings.ENABLE_TRENDS_TOOL:
         tools["get_trends"] = AllowedTool(
             name="get_trends",
-            description="Get historical seasonal price/weather trend series (flagged Prompt 13 stub).",
+            description=(
+                "Get 30-year seasonal rainfall/dry-spell history, district/state yield trends, "
+                "and MSP/price history."
+            ),
             args_schema=TrendsToolArgs,
             fn=_get_trends,
             read_only=True,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ssl
 import time
 from typing import Any
 
@@ -16,6 +17,7 @@ class OpenMeteoForecastData(BaseModel):
     latitude: float
     longitude: float
     timezone: str
+    current: dict[str, Any] = Field(default_factory=dict)
     daily: dict[str, list[Any]] = Field(default_factory=dict)
     hourly: dict[str, list[Any]] = Field(default_factory=dict)
 
@@ -25,6 +27,13 @@ class OpenMeteoArchiveData(BaseModel):
     longitude: float
     timezone: str
     daily: dict[str, list[Any]] = Field(default_factory=dict)
+
+
+def _openmeteo_ssl_context() -> ssl.SSLContext:
+    """Cap TLS at 1.2 to avoid carrier/middlebox TLS 1.3 handshake stalls on Windows."""
+    ctx = ssl.create_default_context()
+    ctx.maximum_version = ssl.TLSVersion.TLSv1_2
+    return ctx
 
 
 class OpenMeteoClient(BaseProviderClient):
@@ -44,11 +53,12 @@ class OpenMeteoClient(BaseProviderClient):
             base_url=settings.OPENMETEO_BASE_URL,
             api_key="",
             secrets=settings.secret_values(),
-            timeout_s=settings.PROVIDER_TIMEOUT_SECONDS,
+            timeout_s=max(settings.PROVIDER_TIMEOUT_SECONDS, 25.0),
             max_concurrency=6,
             probe_ttl_s=settings.PROVIDER_PROBE_TTL_SECONDS,
             budget_limit=budget_limit,
             transport=transport,
+            verify=_openmeteo_ssl_context(),
         )
 
     @property
@@ -62,7 +72,7 @@ class OpenMeteoClient(BaseProviderClient):
         *,
         forecast_days: int = 7,
     ) -> ProviderResult[OpenMeteoForecastData]:
-        """Fetch 7-day forecast with hourly precipitation, temp, wind, soil moisture, ET0."""
+        """Fetch 7-day forecast with hourly precip, temp, wind, 5-depth soil moisture/temp, ET0."""
         payload, latency_ms = await self.request_json(
             "GET",
             "/forecast",
@@ -71,6 +81,12 @@ class OpenMeteoClient(BaseProviderClient):
             params={
                 "latitude": latitude,
                 "longitude": longitude,
+                "current": (
+                    "temperature_2m,soil_temperature_0cm,soil_temperature_6cm,"
+                    "soil_temperature_18cm,soil_temperature_54cm,"
+                    "soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,"
+                    "soil_moisture_3_to_9cm,soil_moisture_9_to_27cm,soil_moisture_27_to_81cm"
+                ),
                 "daily": (
                     "temperature_2m_max,temperature_2m_min,precipitation_sum,"
                     "precipitation_probability_max,wind_speed_10m_max,"
@@ -79,6 +95,9 @@ class OpenMeteoClient(BaseProviderClient):
                 "hourly": (
                     "precipitation,temperature_2m,wind_speed_10m,"
                     "soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,"
+                    "soil_moisture_3_to_9cm,soil_moisture_9_to_27cm,soil_moisture_27_to_81cm,"
+                    "soil_temperature_0cm,soil_temperature_6cm,"
+                    "soil_temperature_18cm,soil_temperature_54cm,"
                     "et0_fao_evapotranspiration"
                 ),
                 "timezone": "auto",
@@ -97,6 +116,7 @@ class OpenMeteoClient(BaseProviderClient):
                 latitude=float(payload["latitude"]),
                 longitude=float(payload["longitude"]),
                 timezone=str(payload.get("timezone", "auto")),
+                current=payload.get("current") or {},
                 daily=payload.get("daily") or {},
                 hourly=payload.get("hourly") or {},
             ),
@@ -110,8 +130,9 @@ class OpenMeteoClient(BaseProviderClient):
         *,
         start_date: str,
         end_date: str,
+        daily: str = "precipitation_sum,et0_fao_evapotranspiration_sum",
     ) -> ProviderResult[OpenMeteoArchiveData]:
-        """Fetch historical archive daily precipitation and ET0 sums (idempotent GET)."""
+        """Fetch historical archive daily variables (idempotent GET)."""
         payload, latency_ms = await self.request_json(
             "GET",
             f"{self._archive_base_url}/archive",
@@ -122,7 +143,7 @@ class OpenMeteoClient(BaseProviderClient):
                 "longitude": longitude,
                 "start_date": start_date,
                 "end_date": end_date,
-                "daily": "precipitation_sum,et0_fao_evapotranspiration_sum",
+                "daily": daily,
                 "timezone": "auto",
             },
         )

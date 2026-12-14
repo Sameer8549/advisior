@@ -15,10 +15,13 @@ from app.schemas import (
     CropResult,
     CropScoreBreakdown,
     ExcludedCrop,
+    NutrientRating,
     RainLevel,
     RecommendRequest,
     RecommendResponse,
     Season,
+    SoilTest,
+    SoilTestEffect,
     SoilType,
     SourceInfo,
     WaterSource,
@@ -28,6 +31,7 @@ from app.services.ml_model import ModelStatus, compute_ml_adjustments, load_ml_m
 CROPS_JSON_PATH = DATA_DIR / "crops.json"
 CROPS_USER_CSV_PATH = DATA_DIR / "crops_user.csv"
 REASONS_JSON_PATH = DATA_DIR / "reasons.json"
+THRESHOLDS_JSON_PATH = DATA_DIR / "soil_test_thresholds.json"
 
 MONTH_NAMES = [
     "January",
@@ -52,6 +56,7 @@ class RuleAssets:
     source_file: str
     crops: list[dict[str, Any]]
     reasons: dict[str, Any]
+    thresholds: dict[str, Any] | None = None
 
 
 def _split_tokens(raw: str) -> list[str]:
@@ -151,9 +156,14 @@ def load_rule_assets(
     crops_path: Path = CROPS_JSON_PATH,
     user_csv_path: Path = CROPS_USER_CSV_PATH,
     reasons_path: Path = REASONS_JSON_PATH,
+    thresholds_path: Path = THRESHOLDS_JSON_PATH,
 ) -> RuleAssets:
-    """Load crops rule table (preferring crops_user.csv if present) and reasons templates."""
+    """Load crops table (preferring crops_user.csv if present), reasons, and soil test thresholds."""
     reasons = json.loads(reasons_path.read_text(encoding="utf-8"))
+    thresholds: dict[str, Any] = {}
+    if thresholds_path.is_file():
+        thresholds = json.loads(thresholds_path.read_text(encoding="utf-8"))
+
     if user_csv_path.is_file():
         data = load_crops_from_user_csv(user_csv_path)
         source_file = str(user_csv_path.name)
@@ -167,6 +177,7 @@ def load_rule_assets(
         source_file=source_file,
         crops=list(data.get("crops", [])),
         reasons=reasons,
+        thresholds=thresholds,
     )
 
 
@@ -192,6 +203,173 @@ def map_fit_score(numeric_score: float) -> int:
     return 1
 
 
+RATING_ORDER: dict[str, int] = {"low": 1, "medium": 2, "high": 3}
+NUTRIENT_NAMES: dict[str, str] = {"n": "Nitrogen (N)", "p": "Phosphorus (P)", "k": "Potassium (K)"}
+
+
+def count_soil_test_subfactors(soil_test: SoilTest | None) -> int:
+    """Count available sub-factors among (pH, EC, N, P, K)."""
+    if soil_test is None:
+        return 0
+    count = 0
+    if soil_test.ph is not None:
+        count += 1
+    if soil_test.ec is not None:
+        count += 1
+    if soil_test.n is not None or soil_test.n_rating is not None:
+        count += 1
+    if soil_test.p is not None or soil_test.p_rating is not None:
+        count += 1
+    if soil_test.k is not None or soil_test.k_rating is not None:
+        count += 1
+    return count
+
+
+def derive_nutrient_ratings(
+    soil_test: SoilTest,
+    thresholds: dict[str, Any],
+) -> dict[str, NutrientRating | None]:
+    """Derive low/medium/high rating for N, P, K from numeric values if rating chip not set."""
+    primary = thresholds.get("primary_nutrients", {})
+    ratings: dict[str, NutrientRating | None] = {}
+    for nutrient, default_low, default_med in (
+        ("n", 280.0, 560.0),
+        ("p", 23.0, 56.0),
+        ("k", 140.0, 280.0),
+    ):
+        explicit_rating = getattr(soil_test, f"{nutrient}_rating")
+        if explicit_rating in ("low", "medium", "high"):
+            ratings[nutrient] = explicit_rating
+            continue
+
+        num_val = getattr(soil_test, nutrient)
+        if num_val is not None:
+            spec = primary.get(nutrient, {})
+            low_max = float(spec.get("low_max", default_low))
+            med_max = float(spec.get("medium_max", default_med))
+            if num_val < low_max:
+                ratings[nutrient] = "low"
+            elif num_val <= med_max:
+                ratings[nutrient] = "medium"
+            else:
+                ratings[nutrient] = "high"
+        else:
+            ratings[nutrient] = None
+    return ratings
+
+
+def evaluate_crop_soil_test(
+    crop: dict[str, Any],
+    soil_test: SoilTest,
+    thresholds: dict[str, Any],
+    reasons: dict[str, Any],
+    locale: str = "en",
+) -> tuple[float, str, list[str], list[str]]:
+    """Evaluate soil test sub-factors (pH, EC, N, P, K) against crop needs.
+
+    Returns:
+        (score_0_to_1, match_tier, reason_keys, localized_reason_texts)
+    """
+    loc = _locale_reasons(reasons, locale)
+    templates = loc.get("soil_test_reasons", reasons.get("soil_test_reasons", {}))
+    crop_display = (crop["names"].get(locale) if locale != "en" else crop["name"]) or crop["name"]
+
+    scores: list[float] = []
+    reason_keys: list[str] = []
+    reason_texts: list[str] = []
+
+    # 1. pH evaluation
+    if soil_test.ph is not None:
+        ph = round(float(soil_test.ph), 1)
+        min_ph = float(crop.get("preferred_ph_min", 6.0))
+        max_ph = float(crop.get("preferred_ph_max", 7.5))
+        if min_ph <= ph <= max_ph:
+            scores.append(1.0)
+            reason_keys.append("ph_optimal")
+            if "ph_optimal" in templates:
+                reason_texts.append(
+                    templates["ph_optimal"].format(ph=ph, min=min_ph, max=max_ph, crop=crop_display)
+                )
+        elif ph < min_ph:
+            scores.append(0.5 if ph >= min_ph - 0.5 else 0.0)
+            reason_keys.append("ph_low")
+            if "ph_low" in templates:
+                reason_texts.append(
+                    templates["ph_low"].format(ph=ph, min=min_ph, max=max_ph, crop=crop_display)
+                )
+        else:
+            scores.append(0.5 if ph <= max_ph + 0.5 else 0.0)
+            reason_keys.append("ph_high")
+            if "ph_high" in templates:
+                reason_texts.append(
+                    templates["ph_high"].format(ph=ph, min=min_ph, max=max_ph, crop=crop_display)
+                )
+
+    # 2. EC (Salinity) evaluation
+    if soil_test.ec is not None:
+        ec = round(float(soil_test.ec), 1)
+        max_ec = float(crop.get("salinity_tolerance_ec_max", 2.0))
+        if ec <= max_ec:
+            scores.append(1.0)
+            reason_keys.append("salinity_ok")
+            if "salinity_ok" in templates:
+                reason_texts.append(templates["salinity_ok"].format(ec=ec, max=max_ec, crop=crop_display))
+        elif ec <= max_ec + 1.0:
+            scores.append(0.5)
+            reason_keys.append("salinity_high")
+            if "salinity_high" in templates:
+                reason_texts.append(templates["salinity_high"].format(ec=ec, max=max_ec, crop=crop_display))
+        else:
+            scores.append(0.0)
+            reason_keys.append("salinity_high")
+            if "salinity_high" in templates:
+                reason_texts.append(templates["salinity_high"].format(ec=ec, max=max_ec, crop=crop_display))
+
+    # 3. Primary nutrients (N, P, K)
+    derived = derive_nutrient_ratings(soil_test, thresholds)
+    crop_demand = crop.get("nutrient_demand", {})
+    for nutrient in ("n", "p", "k"):
+        soil_rating = derived.get(nutrient)
+        if soil_rating is None:
+            continue
+        demand = str(crop_demand.get(nutrient, "medium")).lower()
+        soil_lvl = RATING_ORDER.get(soil_rating, 2)
+        demand_lvl = RATING_ORDER.get(demand, 2)
+        nut_name = NUTRIENT_NAMES.get(nutrient, nutrient.upper())
+
+        if soil_lvl >= demand_lvl:
+            scores.append(1.0)
+            reason_keys.append("nutrient_demand_met")
+            if "nutrient_demand_met" in templates:
+                reason_texts.append(
+                    templates["nutrient_demand_met"].format(
+                        nutrient=nut_name, rating=soil_rating, demand=demand, crop=crop_display
+                    )
+                )
+        elif demand_lvl - soil_lvl == 1:
+            scores.append(0.5)
+            reason_keys.append("nutrient_deficient")
+            if "nutrient_deficient" in templates:
+                reason_texts.append(
+                    templates["nutrient_deficient"].format(
+                        nutrient=nut_name, rating=soil_rating, demand=demand, crop=crop_display
+                    )
+                )
+        else:
+            scores.append(0.0)
+            reason_keys.append("nutrient_deficient")
+            if "nutrient_deficient" in templates:
+                reason_texts.append(
+                    templates["nutrient_deficient"].format(
+                        nutrient=nut_name, rating=soil_rating, demand=demand, crop=crop_display
+                    )
+                )
+
+    avg_score = sum(scores) / len(scores) if scores else 1.0
+    tier = "best" if avg_score >= 0.8 else ("ok" if avg_score >= 0.5 else "mismatch")
+    return round(avg_score, 3), tier, reason_keys, reason_texts
+
+
 def compute_rule_score(
     crop: dict[str, Any],
     soil: str,
@@ -199,6 +377,7 @@ def compute_rule_score(
     rain: str,
     water: str,
     settings: Settings,
+    soil_test_score: tuple[float, str] | None = None,
 ) -> tuple[float, dict[str, tuple[float, str]]]:
     """Compute weighted 0-100 rule score and per-factor ratings."""
     factors = {
@@ -207,12 +386,22 @@ def compute_rule_score(
         "rain": score_factor(rain, crop["rain"]),
         "water": score_factor(water, crop["water"]),
     }
-    raw = 100.0 * (
-        settings.RULE_WEIGHT_SOIL * factors["soil"][0]
-        + settings.RULE_WEIGHT_SEASON * factors["season"][0]
-        + settings.RULE_WEIGHT_RAIN * factors["rain"][0]
-        + settings.RULE_WEIGHT_WATER * factors["water"][0]
-    )
+    if soil_test_score is not None:
+        factors["soil_test"] = soil_test_score
+        raw = 100.0 * (
+            settings.RULE_WEIGHT_SOIL_WITH_TEST * factors["soil"][0]
+            + settings.RULE_WEIGHT_SEASON_WITH_TEST * factors["season"][0]
+            + settings.RULE_WEIGHT_RAIN_WITH_TEST * factors["rain"][0]
+            + settings.RULE_WEIGHT_WATER_WITH_TEST * factors["water"][0]
+            + settings.RULE_WEIGHT_SOIL_TEST * factors["soil_test"][0]
+        )
+    else:
+        raw = 100.0 * (
+            settings.RULE_WEIGHT_SOIL * factors["soil"][0]
+            + settings.RULE_WEIGHT_SEASON * factors["season"][0]
+            + settings.RULE_WEIGHT_RAIN * factors["rain"][0]
+            + settings.RULE_WEIGHT_WATER * factors["water"][0]
+        )
     return round(raw, 2), factors
 
 
@@ -303,27 +492,48 @@ def _evaluate_candidates(
     water: str,
     settings: Settings,
     ml_adjustments: dict[str, float],
+    soil_test: SoilTest | None = None,
+    thresholds: dict[str, Any] | None = None,
+    reasons: dict[str, Any] | None = None,
+    locale: str = "en",
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     eligible: list[dict[str, Any]] = []
     season_excluded: list[dict[str, Any]] = []
+    has_soil_test = soil_test is not None and count_soil_test_subfactors(soil_test) >= 2
 
     for crop in assets.crops:
-        rule_score, factors = compute_rule_score(crop, soil, season, rain, water, settings)
+        st_eval: tuple[float, str, list[str], list[str]] | None = None
+        st_score_tuple: tuple[float, str] | None = None
+        if has_soil_test and soil_test is not None:
+            st_eval = evaluate_crop_soil_test(
+                crop,
+                soil_test,
+                thresholds or assets.thresholds or {},
+                reasons or assets.reasons,
+                locale,
+            )
+            st_score_tuple = (st_eval[0], st_eval[1])
+
+        rule_score, factors = compute_rule_score(
+            crop, soil, season, rain, water, settings, soil_test_score=st_score_tuple
+        )
         if factors["season"][0] == 0.0:
             season_excluded.append({"crop": crop, "factors": factors})
             continue
         ml_delta = ml_adjustments.get(crop["id"], 0.0)
         final_score = max(0.0, min(100.0, round(rule_score + ml_delta, 2)))
-        eligible.append(
-            {
-                "crop": crop,
-                "rule_score": rule_score,
-                "ml_delta": ml_delta,
-                "final_score": final_score,
-                "fit_score": map_fit_score(final_score),
-                "factors": factors,
-            }
-        )
+        item = {
+            "crop": crop,
+            "rule_score": rule_score,
+            "ml_delta": ml_delta,
+            "final_score": final_score,
+            "fit_score": map_fit_score(final_score),
+            "factors": factors,
+        }
+        if st_eval is not None:
+            item["soil_test_reasons"] = st_eval[2]
+            item["soil_test_reasons_text"] = st_eval[3]
+        eligible.append(item)
 
     eligible.sort(key=lambda item: (-item["final_score"], -item["rule_score"], item["crop"]["id"]))
     return eligible, season_excluded
@@ -392,7 +602,7 @@ def _build_improve_hints(
             )
             break
 
-    if req.soil_card is None:
+    if req.soil_card is None and req.soil_test is None:
         hints.append(reasons["improve"]["soil_card_tip"])
     if not hints:
         hints.append(reasons["improve"]["drainage_tip"])
@@ -413,9 +623,17 @@ def recommend_crops(
     labels = loc_reasons["labels"]
     facts_labels = loc_reasons.get("facts", {"sow": "Sow", "harvest": "Harvest", "water": "Water"})
 
+    soil_test_active = req.soil_test is not None and count_soil_test_subfactors(req.soil_test) >= 2
+
     ml_adjustments: dict[str, float] = {}
     ml_used = False
-    if req.soil_card is not None:
+    if soil_test_active:
+        # ML units safeguard: Kaggle training data features are dimensionless ratios,
+        # not verified against Soil Health Card physical units (kg/ha).
+        # Per specification: stop passing soil test values to ML model and set ml_used=False.
+        ml_used = False
+        ml_adjustments = {}
+    elif req.soil_card is not None:
         status = model_status or load_ml_model()
         ml_adjustments, ml_used = compute_ml_adjustments(
             req.soil_card,
@@ -423,15 +641,66 @@ def recommend_crops(
             max_adjustment=cfg.ML_ADJUSTMENT_MAX,
         )
 
-    eligible, season_excluded = _evaluate_candidates(
-        loaded_assets,
-        req.soil.value,
-        req.season.value,
-        req.rain.value,
-        req.water.value,
-        cfg,
-        ml_adjustments,
-    )
+    soil_test_effect: list[SoilTestEffect] | None = None
+
+    if soil_test_active and req.soil_test is not None:
+        # 1. Baseline without soil test for original rank and score
+        base_eligible, _ = _evaluate_candidates(
+            loaded_assets,
+            req.soil.value,
+            req.season.value,
+            req.rain.value,
+            req.water.value,
+            cfg,
+            {},
+        )
+        orig_rank = {item["crop"]["id"]: idx + 1 for idx, item in enumerate(base_eligible)}
+        orig_fit = {item["crop"]["id"]: item["fit_score"] for item in base_eligible}
+        orig_rule_score = {item["crop"]["id"]: item["rule_score"] for item in base_eligible}
+
+        # 2. Evaluation with soil test
+        eligible, season_excluded = _evaluate_candidates(
+            loaded_assets,
+            req.soil.value,
+            req.season.value,
+            req.rain.value,
+            req.water.value,
+            cfg,
+            ml_adjustments,
+            soil_test=req.soil_test,
+            thresholds=loaded_assets.thresholds or {},
+            reasons=reasons,
+            locale=req.locale,
+        )
+
+        soil_test_effect = []
+        for idx, item in enumerate(eligible):
+            cid = item["crop"]["id"]
+            soil_test_effect.append(
+                SoilTestEffect(
+                    crop_id=cid,
+                    crop_name=item["crop"]["name"],
+                    original_rank=orig_rank.get(cid, idx + 1),
+                    new_rank=idx + 1,
+                    original_score=orig_fit.get(cid, item["fit_score"]),
+                    new_score=item["fit_score"],
+                    original_rule_score=orig_rule_score.get(cid, item["rule_score"]),
+                    new_rule_score=item["rule_score"],
+                    score_delta=round(item["rule_score"] - orig_rule_score.get(cid, item["rule_score"]), 2),
+                    reasons=item.get("soil_test_reasons", []),
+                    reasons_text=item.get("soil_test_reasons_text", []),
+                )
+            )
+    else:
+        eligible, season_excluded = _evaluate_candidates(
+            loaded_assets,
+            req.soil.value,
+            req.season.value,
+            req.rain.value,
+            req.water.value,
+            cfg,
+            ml_adjustments,
+        )
 
     top_items = eligible[:3]
     overflow_items = eligible[3:]
@@ -456,12 +725,22 @@ def recommend_crops(
             rain_label=labels["rain"][req.rain.value],
             water_label=labels["water"][req.water.value],
         )
-        weights = (
-            ("soil", cfg.RULE_WEIGHT_SOIL),
-            ("season", cfg.RULE_WEIGHT_SEASON),
-            ("rain", cfg.RULE_WEIGHT_RAIN),
-            ("water", cfg.RULE_WEIGHT_WATER),
-        )
+        if soil_test_active:
+            weights = (
+                ("soil", cfg.RULE_WEIGHT_SOIL_WITH_TEST),
+                ("season", cfg.RULE_WEIGHT_SEASON_WITH_TEST),
+                ("rain", cfg.RULE_WEIGHT_RAIN_WITH_TEST),
+                ("water", cfg.RULE_WEIGHT_WATER_WITH_TEST),
+                ("soil_test", cfg.RULE_WEIGHT_SOIL_TEST),
+            )
+        else:
+            weights = (
+                ("soil", cfg.RULE_WEIGHT_SOIL),
+                ("season", cfg.RULE_WEIGHT_SEASON),
+                ("rain", cfg.RULE_WEIGHT_RAIN),
+                ("water", cfg.RULE_WEIGHT_WATER),
+            )
+
         factor_breakdown = [
             CropFactorBreakdown(
                 factor=fkey,  # type: ignore[arg-type]
@@ -538,6 +817,17 @@ def recommend_crops(
                 ),
             )
         )
+    if soil_test_active:
+        sources.append(
+            SourceInfo(
+                name="soil_health_card:guidelines",
+                verification="TODO-VERIFY",
+                source=(
+                    "Department of Agriculture & Farmers Welfare - "
+                    "Soil Health Card Scheme https://soilhealth.dac.gov.in/"
+                ),
+            )
+        )
 
     return RecommendResponse(
         recommendations=recommendations,
@@ -547,6 +837,7 @@ def recommend_crops(
         ml_used=ml_used,
         rules_version=loaded_assets.rules_version,
         sources=sources,
+        soil_test_effect=soil_test_effect,
     )
 
 
@@ -557,6 +848,9 @@ __all__ = [
     "SoilType",
     "WaterSource",
     "compute_rule_score",
+    "count_soil_test_subfactors",
+    "derive_nutrient_ratings",
+    "evaluate_crop_soil_test",
     "load_rule_assets",
     "map_fit_score",
     "recommend_crops",

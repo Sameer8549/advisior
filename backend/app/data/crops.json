@@ -92,7 +92,66 @@
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
       "risk_verification": "TODO-VERIFY",
-      "risk_source": "TODO-VERIFY: conservative placeholder"
+      "risk_source": "TODO-VERIFY: conservative placeholder",
+      "preferred_ph_min": 6.0,
+      "preferred_ph_max": 7.5,
+      "salinity_tolerance_ec_max": 1.5,
+      "nutrient_demand": {
+        "n": "low",
+        "p": "medium",
+        "k": "low"
+      },
+      "soil_test_verification": "TODO-VERIFY",
+      "soil_test_source": "TODO-VERIFY: ICAR Indian Institute of Pulses Research (IIPR) Package of Practices https://icar.org.in/",
+      "rainfall_need_mm": {
+        "min_mm": 600,
+        "max_mm": 1000,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR / FAO-56 seasonal crop water requirement pending agronomist verification (https://icar.org.in/)"
+      },
+      "dry_spell_tolerance_days": {
+        "max_days": 18,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR-CRIDA dryland consecutive dry-day tolerance pending verification (https://icar-crida.res.in/)"
+      },
+      "root_depth_cm": {
+        "min": 90,
+        "max": 180,
+        "typical": 120,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative FAO Irrigation & Drainage Paper 56 effective rooting depth range pending verification (https://www.fao.org/)"
+      },
+      "growth_stages": {
+        "stages": [
+          {
+            "id": "germination",
+            "start_day": 1,
+            "end_day": 12
+          },
+          {
+            "id": "vegetative",
+            "start_day": 13,
+            "end_day": 65
+          },
+          {
+            "id": "flowering",
+            "start_day": 66,
+            "end_day": 105
+          },
+          {
+            "id": "fill",
+            "start_day": 106,
+            "end_day": 150
+          },
+          {
+            "id": "maturity",
+            "start_day": 151,
+            "end_day": 180
+          }
+        ],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR Crop Science / TNAU Agritech phenology splits pending verification (https://icar.org.in/)"
+      }
     },
     {
       "id": "jowar",
@@ -192,7 +251,66 @@
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
       "risk_verification": "TODO-VERIFY",
-      "risk_source": "TODO-VERIFY: conservative placeholder"
+      "risk_source": "TODO-VERIFY: conservative placeholder",
+      "preferred_ph_min": 6.0,
+      "preferred_ph_max": 8.5,
+      "salinity_tolerance_ec_max": 4.0,
+      "nutrient_demand": {
+        "n": "medium",
+        "p": "medium",
+        "k": "medium"
+      },
+      "soil_test_verification": "TODO-VERIFY",
+      "soil_test_source": "TODO-VERIFY: ICAR Indian Institute of Millets Research (IIMR) Package of Practices https://icar.org.in/",
+      "rainfall_need_mm": {
+        "min_mm": 400,
+        "max_mm": 750,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR / FAO-56 seasonal crop water requirement pending agronomist verification (https://icar.org.in/)"
+      },
+      "dry_spell_tolerance_days": {
+        "max_days": 16,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR-CRIDA dryland consecutive dry-day tolerance pending verification (https://icar-crida.res.in/)"
+      },
+      "root_depth_cm": {
+        "min": 90,
+        "max": 180,
+        "typical": 120,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative FAO Irrigation & Drainage Paper 56 effective rooting depth range pending verification (https://www.fao.org/)"
+      },
+      "growth_stages": {
+        "stages": [
+          {
+            "id": "germination",
+            "start_day": 1,
+            "end_day": 10
+          },
+          {
+            "id": "vegetative",
+            "start_day": 11,
+            "end_day": 45
+          },
+          {
+            "id": "flowering",
+            "start_day": 46,
+            "end_day": 70
+          },
+          {
+            "id": "fill",
+            "start_day": 71,
+            "end_day": 100
+          },
+          {
+            "id": "maturity",
+            "start_day": 101,
+            "end_day": 120
+          }
+        ],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR Crop Science / TNAU Agritech phenology splits pending verification (https://icar.org.in/)"
+      }
     },
     {
       "id": "cotton",
@@ -283,7 +401,66 @@
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
       "risk_verification": "TODO-VERIFY",
-      "risk_source": "TODO-VERIFY: conservative placeholder"
+      "risk_source": "TODO-VERIFY: conservative placeholder",
+      "preferred_ph_min": 6.0,
+      "preferred_ph_max": 8.0,
+      "salinity_tolerance_ec_max": 3.5,
+      "nutrient_demand": {
+        "n": "high",
+        "p": "medium",
+        "k": "high"
+      },
+      "soil_test_verification": "TODO-VERIFY",
+      "soil_test_source": "TODO-VERIFY: ICAR Central Institute for Cotton Research (CICR) Package of Practices https://icar.org.in/",
+      "rainfall_need_mm": {
+        "min_mm": 600,
+        "max_mm": 1100,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR / FAO-56 seasonal crop water requirement pending agronomist verification (https://icar.org.in/)"
+      },
+      "dry_spell_tolerance_days": {
+        "max_days": 14,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR-CRIDA dryland consecutive dry-day tolerance pending verification (https://icar-crida.res.in/)"
+      },
+      "root_depth_cm": {
+        "min": 100,
+        "max": 170,
+        "typical": 120,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative FAO Irrigation & Drainage Paper 56 effective rooting depth range pending verification (https://www.fao.org/)"
+      },
+      "growth_stages": {
+        "stages": [
+          {
+            "id": "germination",
+            "start_day": 1,
+            "end_day": 15
+          },
+          {
+            "id": "vegetative",
+            "start_day": 16,
+            "end_day": 65
+          },
+          {
+            "id": "flowering",
+            "start_day": 66,
+            "end_day": 110
+          },
+          {
+            "id": "fill",
+            "start_day": 111,
+            "end_day": 160
+          },
+          {
+            "id": "maturity",
+            "start_day": 161,
+            "end_day": 190
+          }
+        ],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR Crop Science / TNAU Agritech phenology splits pending verification (https://icar.org.in/)"
+      }
     },
     {
       "id": "rice",
@@ -384,7 +561,66 @@
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
       "risk_verification": "TODO-VERIFY",
-      "risk_source": "TODO-VERIFY: conservative placeholder"
+      "risk_source": "TODO-VERIFY: conservative placeholder",
+      "preferred_ph_min": 5.0,
+      "preferred_ph_max": 6.5,
+      "salinity_tolerance_ec_max": 2.0,
+      "nutrient_demand": {
+        "n": "high",
+        "p": "medium",
+        "k": "medium"
+      },
+      "soil_test_verification": "TODO-VERIFY",
+      "soil_test_source": "TODO-VERIFY: ICAR National Rice Research Institute (NRRI) Package of Practices https://icar.org.in/",
+      "rainfall_need_mm": {
+        "min_mm": 1000,
+        "max_mm": 1800,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR / FAO-56 seasonal crop water requirement pending agronomist verification (https://icar.org.in/)"
+      },
+      "dry_spell_tolerance_days": {
+        "max_days": 7,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR-CRIDA dryland consecutive dry-day tolerance pending verification (https://icar-crida.res.in/)"
+      },
+      "root_depth_cm": {
+        "min": 30,
+        "max": 60,
+        "typical": 45,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative FAO Irrigation & Drainage Paper 56 effective rooting depth range pending verification (https://www.fao.org/)"
+      },
+      "growth_stages": {
+        "stages": [
+          {
+            "id": "germination",
+            "start_day": 1,
+            "end_day": 15
+          },
+          {
+            "id": "vegetative",
+            "start_day": 16,
+            "end_day": 55
+          },
+          {
+            "id": "flowering",
+            "start_day": 56,
+            "end_day": 85
+          },
+          {
+            "id": "fill",
+            "start_day": 86,
+            "end_day": 125
+          },
+          {
+            "id": "maturity",
+            "start_day": 126,
+            "end_day": 150
+          }
+        ],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR Crop Science / TNAU Agritech phenology splits pending verification (https://icar.org.in/)"
+      }
     },
     {
       "id": "maize",
@@ -498,7 +734,66 @@
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
       "risk_verification": "TODO-VERIFY",
-      "risk_source": "TODO-VERIFY: conservative placeholder"
+      "risk_source": "TODO-VERIFY: conservative placeholder",
+      "preferred_ph_min": 5.8,
+      "preferred_ph_max": 7.5,
+      "salinity_tolerance_ec_max": 1.7,
+      "nutrient_demand": {
+        "n": "high",
+        "p": "high",
+        "k": "high"
+      },
+      "soil_test_verification": "TODO-VERIFY",
+      "soil_test_source": "TODO-VERIFY: ICAR Indian Institute of Maize Research (IIMR) Package of Practices https://icar.org.in/",
+      "rainfall_need_mm": {
+        "min_mm": 500,
+        "max_mm": 900,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR / FAO-56 seasonal crop water requirement pending agronomist verification (https://icar.org.in/)"
+      },
+      "dry_spell_tolerance_days": {
+        "max_days": 10,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR-CRIDA dryland consecutive dry-day tolerance pending verification (https://icar-crida.res.in/)"
+      },
+      "root_depth_cm": {
+        "min": 80,
+        "max": 150,
+        "typical": 100,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative FAO Irrigation & Drainage Paper 56 effective rooting depth range pending verification (https://www.fao.org/)"
+      },
+      "growth_stages": {
+        "stages": [
+          {
+            "id": "germination",
+            "start_day": 1,
+            "end_day": 10
+          },
+          {
+            "id": "vegetative",
+            "start_day": 11,
+            "end_day": 45
+          },
+          {
+            "id": "flowering",
+            "start_day": 46,
+            "end_day": 68
+          },
+          {
+            "id": "fill",
+            "start_day": 69,
+            "end_day": 95
+          },
+          {
+            "id": "maturity",
+            "start_day": 96,
+            "end_day": 115
+          }
+        ],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR Crop Science / TNAU Agritech phenology splits pending verification (https://icar.org.in/)"
+      }
     },
     {
       "id": "ragi",
@@ -599,7 +894,66 @@
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
       "risk_verification": "TODO-VERIFY",
-      "risk_source": "TODO-VERIFY: conservative placeholder"
+      "risk_source": "TODO-VERIFY: conservative placeholder",
+      "preferred_ph_min": 4.5,
+      "preferred_ph_max": 7.5,
+      "salinity_tolerance_ec_max": 2.5,
+      "nutrient_demand": {
+        "n": "low",
+        "p": "low",
+        "k": "low"
+      },
+      "soil_test_verification": "TODO-VERIFY",
+      "soil_test_source": "TODO-VERIFY: ICAR All India Coordinated Research Project on Small Millets https://icar.org.in/",
+      "rainfall_need_mm": {
+        "min_mm": 500,
+        "max_mm": 900,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR / FAO-56 seasonal crop water requirement pending agronomist verification (https://icar.org.in/)"
+      },
+      "dry_spell_tolerance_days": {
+        "max_days": 15,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR-CRIDA dryland consecutive dry-day tolerance pending verification (https://icar-crida.res.in/)"
+      },
+      "root_depth_cm": {
+        "min": 45,
+        "max": 90,
+        "typical": 60,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative FAO Irrigation & Drainage Paper 56 effective rooting depth range pending verification (https://www.fao.org/)"
+      },
+      "growth_stages": {
+        "stages": [
+          {
+            "id": "germination",
+            "start_day": 1,
+            "end_day": 12
+          },
+          {
+            "id": "vegetative",
+            "start_day": 13,
+            "end_day": 48
+          },
+          {
+            "id": "flowering",
+            "start_day": 49,
+            "end_day": 72
+          },
+          {
+            "id": "fill",
+            "start_day": 73,
+            "end_day": 102
+          },
+          {
+            "id": "maturity",
+            "start_day": 103,
+            "end_day": 120
+          }
+        ],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR Crop Science / TNAU Agritech phenology splits pending verification (https://icar.org.in/)"
+      }
     },
     {
       "id": "groundnut",
@@ -710,7 +1064,66 @@
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
       "risk_verification": "TODO-VERIFY",
-      "risk_source": "TODO-VERIFY: conservative placeholder"
+      "risk_source": "TODO-VERIFY: conservative placeholder",
+      "preferred_ph_min": 5.5,
+      "preferred_ph_max": 7.2,
+      "salinity_tolerance_ec_max": 1.5,
+      "nutrient_demand": {
+        "n": "low",
+        "p": "medium",
+        "k": "medium"
+      },
+      "soil_test_verification": "TODO-VERIFY",
+      "soil_test_source": "TODO-VERIFY: ICAR Directorate of Groundnut Research (DGR) Package of Practices https://icar.org.in/",
+      "rainfall_need_mm": {
+        "min_mm": 500,
+        "max_mm": 800,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR / FAO-56 seasonal crop water requirement pending agronomist verification (https://icar.org.in/)"
+      },
+      "dry_spell_tolerance_days": {
+        "max_days": 12,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR-CRIDA dryland consecutive dry-day tolerance pending verification (https://icar-crida.res.in/)"
+      },
+      "root_depth_cm": {
+        "min": 50,
+        "max": 100,
+        "typical": 70,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative FAO Irrigation & Drainage Paper 56 effective rooting depth range pending verification (https://www.fao.org/)"
+      },
+      "growth_stages": {
+        "stages": [
+          {
+            "id": "germination",
+            "start_day": 1,
+            "end_day": 12
+          },
+          {
+            "id": "vegetative",
+            "start_day": 13,
+            "end_day": 40
+          },
+          {
+            "id": "flowering",
+            "start_day": 41,
+            "end_day": 70
+          },
+          {
+            "id": "fill",
+            "start_day": 71,
+            "end_day": 108
+          },
+          {
+            "id": "maturity",
+            "start_day": 109,
+            "end_day": 130
+          }
+        ],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR Crop Science / TNAU Agritech phenology splits pending verification (https://icar.org.in/)"
+      }
     },
     {
       "id": "sugarcane",
@@ -810,7 +1223,66 @@
       "water_need_verification": "TODO-VERIFY",
       "water_need_source": "TODO-VERIFY: conservative placeholder",
       "risk_verification": "TODO-VERIFY",
-      "risk_source": "TODO-VERIFY: conservative placeholder"
+      "risk_source": "TODO-VERIFY: conservative placeholder",
+      "preferred_ph_min": 6.0,
+      "preferred_ph_max": 7.5,
+      "salinity_tolerance_ec_max": 2.0,
+      "nutrient_demand": {
+        "n": "high",
+        "p": "high",
+        "k": "high"
+      },
+      "soil_test_verification": "TODO-VERIFY",
+      "soil_test_source": "TODO-VERIFY: ICAR Indian Institute of Sugarcane Research (IISR) Package of Practices https://icar.org.in/",
+      "rainfall_need_mm": {
+        "min_mm": 1200,
+        "max_mm": 2200,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR / FAO-56 seasonal crop water requirement pending agronomist verification (https://icar.org.in/)"
+      },
+      "dry_spell_tolerance_days": {
+        "max_days": 10,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR-CRIDA dryland consecutive dry-day tolerance pending verification (https://icar-crida.res.in/)"
+      },
+      "root_depth_cm": {
+        "min": 100,
+        "max": 180,
+        "typical": 140,
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative FAO Irrigation & Drainage Paper 56 effective rooting depth range pending verification (https://www.fao.org/)"
+      },
+      "growth_stages": {
+        "stages": [
+          {
+            "id": "germination",
+            "start_day": 1,
+            "end_day": 35
+          },
+          {
+            "id": "vegetative",
+            "start_day": 36,
+            "end_day": 150
+          },
+          {
+            "id": "flowering",
+            "start_day": 151,
+            "end_day": 240
+          },
+          {
+            "id": "fill",
+            "start_day": 241,
+            "end_day": 315
+          },
+          {
+            "id": "maturity",
+            "start_day": 316,
+            "end_day": 365
+          }
+        ],
+        "verification": "TODO-VERIFY",
+        "source": "TODO-VERIFY: Conservative ICAR Crop Science / TNAU Agritech phenology splits pending verification (https://icar.org.in/)"
+      }
     }
   ]
 }

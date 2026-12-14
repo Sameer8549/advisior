@@ -1,0 +1,36 @@
+# Data Licences, Attribution & Terms (`docs/LICENSES.md`)
+
+Advisior never mixes simulated values into production outputs and surfaces licence and provenance metadata on every `/v1/insights` response.
+
+## 1. Open-Meteo (Weather Forecast & Historical Weather Archive)
+- **URL**: https://open-meteo.com/en/docs and https://open-meteo.com/en/docs/historical-weather-api
+- **Underlying Climate Data**: ECMWF / Copernicus Climate Change Service **ERA5** (~25 km grid) and **ERA5-Land** (~9 km / ~0.1° grid).
+- **Licence**: **Creative Commons Attribution 4.0 International (CC BY 4.0)** — data may be shared and adapted with visible attribution (`Weather & historical archive data by Open-Meteo.com, CC BY 4.0`).
+- **Free-Tier Commercial Restriction**:
+  - Open-Meteo's public API (`api.open-meteo.com`, `archive-api.open-meteo.com`) is strictly **non-commercial free tier** (subject to <10,000 daily API calls).
+  - Any commercial deployment requires purchasing a commercial Open-Meteo API plan (`customer-api.open-meteo.com`) or self-hosting Open-Meteo's AGPLv3 backend.
+  - To respect rate limits and preserve sub-1.5 s latency, `/v1/insights` caches 30-year historical archives long-term by coordinates rounded to `0.1°` and caches live 7-day forecasts for `15` minutes.
+
+## 2. data.gov.in (Open Government Data Platform India)
+- **Datasets Used**:
+  - Live Daily Mandi Prices (`Agmarknet`): https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070
+  - Historical District-wise, Season-wise Crop Production Statistics (1997 onwards): https://api.data.gov.in/resource/35be999b-0208-4354-b557-f6ca9a5355de
+- **Source Ministry**: Directorate of Economics and Statistics (DES), Department of Agriculture & Farmers Welfare (DA&FW), Ministry of Agriculture & Farmers Welfare, Government of India.
+- **Licence**: **Government Open Data License - India (GODL-India)** (https://data.gov.in/government-open-data-license-india).
+  - Permits worldwide, royalty-free commercial and non-commercial reuse and derivative works subject to source attribution and non-misrepresentation.
+
+## 3. Directorate of Economics & Statistics (DES) APY & UPAg Portal
+- **URLs**: https://desagri.gov.in/ / https://aps.dac.gov.in/ / https://upag.gov.in/
+- **Terms**: Public Indian government open agricultural statistics aligned with **GODL-India**; source acknowledgment required (`Directorate of Economics and Statistics, Department of Agriculture & Farmers Welfare, GoI`).
+- **Unit Note**: Official Indian APY tables report `Cotton(lint)` production in **bales of 170 kg** (`1 bale = 0.17 tonnes`), whereas foodgrains, pulses, oilseeds, and sugarcane report production in metric **tonnes**.
+
+## 4. ICRISAT District Level Database (DLD)
+- **URL**: https://data.icrisat.org/dld/
+- **Licence**: **Creative Commons Attribution 4.0 International (CC BY 4.0)** (published open-access with Tata-Cornell Institute, offered as-is with attribution required).
+- **Methodology Note**: Covers 19 major Indian states from 1966 onwards normalized to a **1966 base district boundary** (split districts apportioned back to parent districts). Suitable as an offline CSV fallback source via `scripts/ingest_yield.py --input <csv>`.
+
+## 5. Agronomic Reference Tables (`TODO-VERIFY`)
+- **Soil Health Card Guidelines**: https://soilhealth.dac.gov.in/ (`TODO-VERIFY` until agronomist sign-off).
+- **Typical Soil Horizons**: ICAR–NBSS&LUP benchmark soil orders (https://nbsslup.icar.gov.in/, explicitly labelled `typical`, `TODO-VERIFY`).
+- **Crop Water, Dry-Spell & Root-Depth Thresholds**: ICAR / FAO-56 conservative baseline parameters (`TODO-VERIFY`).
+- **MSP & Sugarcane FRP History**: PIB / CACP / DFPD Government notifications (`https://pib.gov.in/`, `https://dfpd.gov.in/`, `TODO-VERIFY`).

@@ -39,14 +39,21 @@ class Settings(BaseSettings):
     RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1)
     MAX_REQUEST_BODY_BYTES: int = Field(default=65536, ge=1024)
     DEBUG_TOOLS: bool = False
-    ENABLE_TRENDS_TOOL: bool = False
+    ENABLE_TRENDS_TOOL: bool = True
     ASK_OVERALL_TIMEOUT_SECONDS: float = Field(default=20.0, ge=5.0, le=60.0)
 
-    # Deterministic rule weights (must sum to 1.0)
+    # Deterministic rule weights without soil test (must sum to 1.0)
     RULE_WEIGHT_SOIL: float = 0.35
     RULE_WEIGHT_SEASON: float = 0.30
     RULE_WEIGHT_RAIN: float = 0.20
     RULE_WEIGHT_WATER: float = 0.15
+
+    # Deterministic rule weights with soil test (>=2 sub-factors, must sum to 1.0)
+    RULE_WEIGHT_SOIL_TEST: float = 0.30
+    RULE_WEIGHT_SOIL_WITH_TEST: float = 0.20
+    RULE_WEIGHT_SEASON_WITH_TEST: float = 0.25
+    RULE_WEIGHT_RAIN_WITH_TEST: float = 0.15
+    RULE_WEIGHT_WATER_WITH_TEST: float = 0.10
     ML_ADJUSTMENT_MAX: float = 10.0
     RULES_VERSION: str = "2026.12.0-todo-verify"
 
@@ -89,6 +96,10 @@ class Settings(BaseSettings):
     OUTLOOK_ARCHIVE_YEARS: int = Field(default=7, ge=1, le=20)
     OUTLOOK_RAIN_LOW_MAX_MM: float = 400.0
     OUTLOOK_RAIN_HIGH_MIN_MM: float = 800.0
+    INSIGHTS_ARCHIVE_YEARS: int = Field(default=30, ge=5, le=40)
+    INSIGHTS_ARCHIVE_CACHE_TTL_SECONDS: int = Field(default=604800, ge=3600)
+    INSIGHTS_DRY_SPELL_THRESHOLD_MM: float = 2.5
+    INSIGHTS_WARM_LATENCY_BUDGET_MS: float = 1500.0
 
     # Deterministic day-advisor thresholds (TODO-VERIFY against ICAR/IMD agro-met advisories)
     DAY_HEAVY_RAIN_24H_MM: float = 35.0

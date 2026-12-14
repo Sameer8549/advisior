@@ -1,0 +1,144 @@
+{
+  "verification": "TODO-VERIFY",
+  "source_note": "TODO-VERIFY: Official Government of India MSP (CACP / DES / PIB) and Sugarcane FRP (DFPD / PIB) series (INR/quintal). Pending human verification against gazette notifications.",
+  "source_url": "https://pib.gov.in/",
+  "crops": {
+    "rice": {
+      "crop_id": "rice",
+      "commodity_label": "Paddy (Common)",
+      "price_type": "MSP",
+      "unit": "INR/quintal",
+      "source_url": "https://pib.gov.in/",
+      "verification": "TODO-VERIFY",
+      "series": [
+        { "year": "2020-21", "price": 1868, "grade": "Common" },
+        { "year": "2021-22", "price": 1940, "grade": "Common" },
+        { "year": "2022-23", "price": 2040, "grade": "Common" },
+        { "year": "2023-24", "price": 2183, "grade": "Common" },
+        { "year": "2024-25", "price": 2300, "grade": "Common" },
+        { "year": "2025-26", "price": 2369, "grade": "Common" },
+        { "year": "2026-27", "price": 2441, "grade": "Common" }
+      ]
+    },
+    "jowar": {
+      "crop_id": "jowar",
+      "commodity_label": "Jowar (Hybrid)",
+      "price_type": "MSP",
+      "unit": "INR/quintal",
+      "source_url": "https://pib.gov.in/",
+      "verification": "TODO-VERIFY",
+      "series": [
+        { "year": "2020-21", "price": 2620, "grade": "Hybrid" },
+        { "year": "2021-22", "price": 2738, "grade": "Hybrid" },
+        { "year": "2022-23", "price": 2970, "grade": "Hybrid" },
+        { "year": "2023-24", "price": 3180, "grade": "Hybrid" },
+        { "year": "2024-25", "price": 3371, "grade": "Hybrid" },
+        { "year": "2025-26", "price": 3699, "grade": "Hybrid" },
+        { "year": "2026-27", "price": 4023, "grade": "Hybrid" }
+      ]
+    },
+    "ragi": {
+      "crop_id": "ragi",
+      "commodity_label": "Ragi (Finger Millet)",
+      "price_type": "MSP",
+      "unit": "INR/quintal",
+      "source_url": "https://pib.gov.in/",
+      "verification": "TODO-VERIFY",
+      "series": [
+        { "year": "2020-21", "price": 3295, "grade": "Standard" },
+        { "year": "2021-22", "price": 3377, "grade": "Standard" },
+        { "year": "2022-23", "price": 3578, "grade": "Standard" },
+        { "year": "2023-24", "price": 3846, "grade": "Standard" },
+        { "year": "2024-25", "price": 4290, "grade": "Standard" },
+        { "year": "2025-26", "price": 4886, "grade": "Standard" },
+        { "year": "2026-27", "price": 5205, "grade": "Standard" }
+      ]
+    },
+    "maize": {
+      "crop_id": "maize",
+      "commodity_label": "Maize",
+      "price_type": "MSP",
+      "unit": "INR/quintal",
+      "source_url": "https://pib.gov.in/",
+      "verification": "TODO-VERIFY",
+      "series": [
+        { "year": "2020-21", "price": 1850, "grade": "FAQ" },
+        { "year": "2021-22", "price": 1870, "grade": "FAQ" },
+        { "year": "2022-23", "price": 1962, "grade": "FAQ" },
+        { "year": "2023-24", "price": 2090, "grade": "FAQ" },
+        { "year": "2024-25", "price": 2225, "grade": "FAQ" },
+        { "year": "2025-26", "price": 2400, "grade": "FAQ" },
+        { "year": "2026-27", "price": 2410, "grade": "FAQ" }
+      ]
+    },
+    "tur": {
+      "crop_id": "tur",
+      "commodity_label": "Tur (Arhar / Pigeon Pea)",
+      "price_type": "MSP",
+      "unit": "INR/quintal",
+      "source_url": "https://pib.gov.in/",
+      "verification": "TODO-VERIFY",
+      "series": [
+        { "year": "2020-21", "price": 6000, "grade": "Whole" },
+        { "year": "2021-22", "price": 6300, "grade": "Whole" },
+        { "year": "2022-23", "price": 6600, "grade": "Whole" },
+        { "year": "2023-24", "price": 7000, "grade": "Whole" },
+        { "year": "2024-25", "price": 7550, "grade": "Whole" },
+        { "year": "2025-26", "price": 8000, "grade": "Whole" },
+        { "year": "2026-27", "price": 8450, "grade": "Whole" }
+      ]
+    },
+    "cotton": {
+      "crop_id": "cotton",
+      "commodity_label": "Cotton (Medium Staple)",
+      "price_type": "MSP",
+      "unit": "INR/quintal",
+      "source_url": "https://pib.gov.in/",
+      "verification": "TODO-VERIFY",
+      "series": [
+        { "year": "2020-21", "price": 5515, "grade": "Medium Staple" },
+        { "year": "2021-22", "price": 5726, "grade": "Medium Staple" },
+        { "year": "2022-23", "price": 6080, "grade": "Medium Staple" },
+        { "year": "2023-24", "price": 6620, "grade": "Medium Staple" },
+        { "year": "2024-25", "price": 7121, "grade": "Medium Staple" },
+        { "year": "2025-26", "price": 7710, "grade": "Medium Staple" },
+        { "year": "2026-27", "price": 8267, "grade": "Medium Staple" }
+      ]
+    },
+    "groundnut": {
+      "crop_id": "groundnut",
+      "commodity_label": "Groundnut",
+      "price_type": "MSP",
+      "unit": "INR/quintal",
+      "source_url": "https://pib.gov.in/",
+      "verification": "TODO-VERIFY",
+      "series": [
+        { "year": "2020-21", "price": 5275, "grade": "With shell" },
+        { "year": "2021-22", "price": 5550, "grade": "With shell" },
+        { "year": "2022-23", "price": 5850, "grade": "With shell" },
+        { "year": "2023-24", "price": 6377, "grade": "With shell" },
+        { "year": "2024-25", "price": 6783, "grade": "With shell" },
+        { "year": "2025-26", "price": 7263, "grade": "With shell" },
+        { "year": "2026-27", "price": 7517, "grade": "With shell" }
+      ]
+    },
+    "sugarcane": {
+      "crop_id": "sugarcane",
+      "commodity_label": "Sugarcane (FRP)",
+      "price_type": "FRP",
+      "unit": "INR/quintal",
+      "source_url": "https://dfpd.gov.in/",
+      "verification": "TODO-VERIFY",
+      "series": [
+        { "year": "2019-20", "price": 275, "grade": "10.0% recovery" },
+        { "year": "2020-21", "price": 285, "grade": "10.0% recovery" },
+        { "year": "2021-22", "price": 290, "grade": "10.0% recovery" },
+        { "year": "2022-23", "price": 305, "grade": "10.25% recovery" },
+        { "year": "2023-24", "price": 315, "grade": "10.25% recovery" },
+        { "year": "2024-25", "price": 340, "grade": "10.25% recovery" },
+        { "year": "2025-26", "price": 355, "grade": "10.25% recovery" },
+        { "year": "2026-27", "price": 365, "grade": "10.25% recovery" }
+      ]
+    }
+  }
+}
