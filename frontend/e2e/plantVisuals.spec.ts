@@ -102,7 +102,8 @@ test.describe("Botanical Crop SVGs, Growth Scrubber & /dev/plants Baselines", ()
     const initialAria = await plantImg.getAttribute("aria-label");
     expect(initialAria).toMatch(/plant at .* stage, day \d+/i);
 
-    // Scrub to germination and then maturity
+    // Toggle scrubber open, then scrub to germination and then maturity
+    await page.getByTestId("toggle-growth-scrubber").click();
     await page.getByRole("button", { name: /Germination/i }).click();
     const germAria = await plantImg.getAttribute("aria-label");
     expect(germAria).toContain("germination stage");

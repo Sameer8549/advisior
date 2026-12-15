@@ -639,5 +639,127 @@
     },
     "canvasAria": "{soil} मिट्टी में {crop} और {rootCm} सेमी जड़ क्षेत्र का खेत क्रॉस-सेक्शन।",
     "loading": "खेत का क्रॉस-सेक्शन लोड हो रहा है…"
+  },
+  "ux": {
+    "more": "और",
+    "onlineShort": "ऑनलाइन",
+    "offlineShort": "ऑफ़लाइन",
+    "connectionStatusTitle": "कनेक्शन स्थिति",
+    "onlineExplain": "लाइव मौसम, मंडी भाव और फसल सलाह से जुड़ा है।",
+    "offlineExplain": "ऑफ़लाइन मोड सक्रिय है। कैश किए गए मौसम डेटा से फसल मिलान जारी रहता है।",
+    "staleUpdatedAgo": "{age} पहले अपडेट",
+    "sourcesLink": "स्रोत",
+    "resultsCounter": "{total} में से {index}",
+    "moreActions": "अन्य विकल्प",
+    "furrowFactors": {
+      "soil": "मिट्टी",
+      "season": "मौसम",
+      "rain": "बारिश",
+      "water": "सिंचाई",
+      "soil_test": "मिट्टी जांच"
+    },
+    "insightsChips": {
+      "rainEnough": "{total} में से {adequate} मौसमों में पर्याप्त बारिश",
+      "yieldTrend": "उपज रुझान {trend}/वर्ष ({year} तक)",
+      "mspPrice": "MSP {price}",
+      "mandiLatest": "मंडी {price}"
+    },
+    "sourcesSheet": {
+      "title": "डेटा स्रोत और ताज़गी",
+      "expertReviewPending": "विशेषज्ञ समीक्षा बाकी",
+      "liveBadge": "लाइव",
+      "cachedBadge": "कैश",
+      "staticBadge": "संदर्भ",
+      "agronomyFriendlyName": "क्षेत्रीय कृषि और फसल नियम",
+      "weatherFriendlyName": "Open-Meteo मौसम और मिट्टी डेटा",
+      "periodLabel": "अवधि",
+      "licenceLabel": "लाइसेंस",
+      "fetchedLabel": "समय",
+      "statusLabel": "स्थिति"
+    },
+    "why": {
+      "listenAll": "सभी अनुभाग सुनें",
+      "sections": {
+        "fits": "क्यों उपयुक्त है",
+        "watchOut": "सावधानियां",
+        "whatIf": "क्या बदल सकता है",
+        "sure": "कितना भरोसा",
+        "actions": "कार्रवाई"
+      },
+      "youToldUs": "आपने बताया",
+      "cropNeeds": "फसल की जरूरत",
+      "severity": {
+        "info": "जानकारी",
+        "caution": "सावधानी",
+        "high": "उच्च जोखिम"
+      },
+      "warnings": {
+        "rainShortTitle": "मौसमी बारिश में कमी का जोखिम",
+        "rainShortBody": "{total} में से {short} पिछले मौसमों में बारिश कम रही। सुरक्षात्मक सिंचाई की योजना बनाएं।",
+        "drySpellTitle": "सूखे दिनों की सीमा पार",
+        "drySpellBody": "{total} में से {exceeded} मौसमों में लगातार सूखे दिन {days} से अधिक रहे।",
+        "phOutTitle": "मापा गया pH सीमा से बाहर",
+        "phOutBody": "मिट्टी का pH {ph} इस फसल की पसंदीदा सीमा {min}–{max} से बाहर है।",
+        "heavyRainTitle": "अगले 3 दिनों में भारी बारिश",
+        "heavyRainBody": "पूर्वानुमान में {mm} मिमी बारिश है। पानी निकलने तक बुवाई टालें।",
+        "waterPeakTitle": "वर्षा आधारित बनाम पानी की मांग",
+        "waterPeakBody": "{crop} को {need} पानी की मांग है; सूखे समय में जीवनरक्षक सिंचाई करें।",
+        "kccTitle": "स्थानीय पुष्टि और हेल्पलाइन",
+        "kccBody": "यहां कीटनाशक या खाद की मात्रा नहीं दी जाती। स्थानीय सलाह के लिए Kisan Call Centre (1800-180-1551) पर कॉल करें।"
+      },
+      "whatIf": {
+        "waterAlt": "ड्रिप सिंचाई के साथ: रैंक #{rank} ({delta} अंक)",
+        "seasonAlt": "{season} मौसम में: रैंक #{rank} ({delta} अंक)",
+        "addSoilTest": "pH और NPK जांच के लिए मृदा स्वास्थ्य कार्ड जोड़ें।",
+        "noBetterWater": "सिंचाई बदलने से स्कोर और नहीं बढ़ेगा।"
+      },
+      "howSure": {
+        "inputsLabel": "दी गई जानकारी",
+        "completeness": "{total} में से {provided} खेत संकेत दिए गए",
+        "pendingNotice": "अप्रमाणित कृषि नियमों पर विशेषज्ञ समीक्षा बाकी चिह्न लगा होता है।"
+      }
+    },
+    "breakdown": {
+      "tabs": {
+        "past": "अतीत",
+        "now": "अभी",
+        "next": "आगे"
+      },
+      "past": {
+        "rainTitle": "पिछली मौसमी बारिश",
+        "rainNeedBand": "फसल जरूरत {min}–{max} मिमी",
+        "rainTakeaway": "{total} में से {adequate} मौसमों में पर्याप्त बारिश हुई (औसत {mean} मिमी)।",
+        "dryTitle": "सबसे लंबे सूखे दौर",
+        "dryToleranceLine": "सहनशक्ति: {days} दि",
+        "dryTakeaway": "{total} में से {exceeded} मौसमों में सूखा दौर {days} दिन से अधिक रहा।",
+        "yieldTitle": "जिला / राज्य उपज इतिहास",
+        "yieldTakeaway": "5वर्ष औसत {avg} किग्रा/हे · रुझान {trend}/व · CV {cv}% (n={n}).",
+        "yieldAssociation": "Spearman ρ = {rho} (n={n}) बनाम बारिश — संबंध है, कारण नहीं।",
+        "yieldNoData": "{district} के लिए उपज डेटा नहीं: {reason}",
+        "priceTitle": "आधिकारिक MSP और मंडी भाव",
+        "priceTakeaway": "MSP {latest} · मंडी मॉडल {mandi} ({date})। कोई भाव पूर्वानुमान नहीं।",
+        "mspOnlyTakeaway": "आधिकारिक MSP {latest}। ताजा मंडी आवक अभी उपलब्ध नहीं है।",
+        "tapHint": "मान देखने के लिए बार टैप करें",
+        "showTable": "डेटा तालिका",
+        "hideTable": "तालिका छिपाएं",
+        "noData": "डेटा उपलब्ध नहीं",
+        "yearCol": "वर्ष",
+        "valueCol": "मान",
+        "statusCol": "स्थिति"
+      },
+      "now": {
+        "soilTestTitle": "मिट्टी जांच स्तर",
+        "noSoilTestBtn": "मिट्टी जांच जोड़ें",
+        "weatherTitle": "वर्तमान स्थानीय मौसम",
+        "precipToday": "आज बारिश",
+        "tempMax": "अधिकतम ताप",
+        "windMax": "हवा गति"
+      },
+      "next": {
+        "sowingTitle": "7-दिन बुवाई और खेत कार्य",
+        "rainTitle": "अगले 7 दिनों की बारिश",
+        "rainTotal": "अगले 7 दिनों का कुल: {mm} मिमी"
+      }
+    }
   }
 }

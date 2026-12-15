@@ -36,7 +36,8 @@ test.describe("Failure States, Offline Deterministic Fallback, Permissions, Voic
       await page2.locator(".language-tile", { hasText: "English" }).click();
       await page2.getByRole("button", { name: COPIES.en.enterManually }).click();
       await page2.getByRole("button", { name: COPIES.en.saveLocation }).click();
-      await expect(page2.locator(".offline-mode-strip")).toBeVisible();
+      await expect(page2.getByTestId("home-connection-dot")).toHaveClass(/is-offline/);
+      await expect(page2.locator(".offline-mode-strip")).toHaveCount(0);
 
       await page2.getByRole("button", { name: COPIES.en.findCrop, exact: true }).click();
       await expect(page2.locator(".soil-test-step-screen")).toBeVisible();
@@ -48,9 +49,9 @@ test.describe("Failure States, Offline Deterministic Fallback, Permissions, Voic
       }
       await page2.getByRole("button", { name: COPIES.en.showMyCrops }).click();
       await expect(page2.locator(".results-screen")).toBeVisible();
-      await expect(page2.locator(".results-screen .poster-info .provenance-chip")).toContainText(
-        /Offline result/i,
-      );
+      await expect(page2.getByTestId("results-counter")).toBeVisible();
+      await page2.getByTestId("results-sources-link").click();
+      await expect(page2.getByTestId("sources-sheet-list")).toBeVisible();
     } finally {
       await context.close();
     }
@@ -77,11 +78,15 @@ test.describe("Failure States, Offline Deterministic Fallback, Permissions, Voic
       await enterHome(page, "en");
       await expect(page.locator(".rain-strip")).toContainText(COPIES.en.weatherUnavailable);
 
-      await page.locator(".quiet-actions button", { hasText: COPIES.en.mandiTitle }).click();
+      await page.getByTestId("home-more-btn").click();
+      await page.locator(".home-more-drawer button", { hasText: COPIES.en.mandiTitle }).click();
       await expect(page.getByRole("dialog")).toContainText(COPIES.en.mandiUnavailable);
       await page.keyboard.press("Escape");
+      await page.getByTestId("home-more-btn").click();
 
-      await page.locator(".quiet-actions button", { hasText: COPIES.en.askAdvisorTitle }).click();
+      await page
+        .locator(".home-secondary-row button", { hasText: COPIES.en.askAdvisorTitle })
+        .click();
       await page.locator(".ask-textarea").fill("Tell me mandi rates");
       await page.getByRole("button", { name: COPIES.en.askSubmit }).click();
       await expect(page.locator(".ask-answer-card.is-error")).toContainText("1800-180-1551");
@@ -95,7 +100,8 @@ test.describe("Failure States, Offline Deterministic Fallback, Permissions, Voic
     page,
   }) => {
     await enterHome(page, "en");
-    await page.locator(".quiet-actions button", { hasText: COPIES.en.scanCard }).click();
+    await page.getByTestId("home-more-btn").click();
+    await page.locator(".home-more-drawer button", { hasText: COPIES.en.scanCard }).click();
     await expect(page.locator(".scan-screen")).toBeVisible();
 
     const fileInput = page.locator('input[type="file"]');

@@ -6,6 +6,7 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
     test(`[${loc.code}] every interactive screen, sheet, button & provenance chip works cleanly`, async ({
       page,
     }) => {
+      test.slow();
       const guards = attachStrictGuards(page);
       const t = COPIES[loc.code];
 
@@ -15,16 +16,9 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await expect(page.locator(".language-screen")).toBeVisible();
       await page.locator(".language-tile", { hasText: loc.nativeLabel }).click();
 
-      // AI notice banner check: ONLY shown on kn, hi, te, ta (hidden on en)
-      const aiBanner = page.locator(".ai-notice-banner");
-      if (loc.code === "en") {
-        await expect(aiBanner).toHaveCount(0);
-      } else {
-        await expect(aiBanner).toBeVisible();
-        await expect(aiBanner).toContainText(t.aiNotice);
-        await aiBanner.getByRole("button", { name: t.dismiss }).click();
-        await expect(aiBanner).toHaveCount(0);
-      }
+      // Home Clutter Audit: zero top notice banners or offline strips; connection status is a header dot
+      await expect(page.locator(".ai-notice-banner")).toHaveCount(0);
+      await expect(page.locator(".offline-mode-strip")).toHaveCount(0);
 
       // Location manual sheet snap & close + cycle district
       await page.getByRole("button", { name: t.enterManually }).click();
@@ -36,8 +30,10 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await locDialog.getByRole("button", { name: t.saveLocation }).click();
       await expect(page.locator(".home-screen")).toBeVisible();
 
-      // Home provenance chip on rain strip
-      await expect(page.locator(".home-screen .provenance-chip")).toBeVisible();
+      // Home header connection dot opens short status popover
+      await page.getByTestId("home-connection-dot").click();
+      await expect(page.getByTestId("home-connection-popover")).toBeVisible();
+      await page.getByTestId("home-connection-dot").click();
 
       // 1. AdvisorDaysSheet open -> provenance -> Escape close
       await page.locator(".rain-strip").click();
@@ -46,8 +42,12 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
+      // Open Home "More" drawer for secondary tools (Mandi, Planner, Scan, Fields)
+      await page.getByTestId("home-more-btn").click();
+      await expect(page.getByTestId("home-more-drawer")).toBeVisible();
+
       // 2. MandiSheet -> select commodity chip -> provenance -> close button
-      await page.locator(".quiet-actions button", { hasText: t.mandiTitle }).click();
+      await page.locator(".home-more-drawer button", { hasText: t.mandiTitle }).click();
       const mandiDialog = page.getByRole("dialog");
       await expect(mandiDialog).toBeVisible();
       await mandiDialog.getByRole("button", { name: "RAGI" }).click();
@@ -55,7 +55,7 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await mandiDialog.getByRole("button", { name: t.close }).click();
 
       // 3. PlannerSheet -> crop chip -> download .ics & provenance -> close
-      await page.locator(".quiet-actions button", { hasText: t.plannerTitle }).click();
+      await page.locator(".home-more-drawer button", { hasText: t.plannerTitle }).click();
       const plannerDialog = page.getByRole("dialog");
       await expect(plannerDialog).toBeVisible();
       await plannerDialog.getByRole("button", { name: "TUR" }).click();
@@ -63,7 +63,7 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await plannerDialog.getByRole("button", { name: t.close }).click();
 
       // 4. AskAdvisorScreen navigation & controls (live SSE tested in en to respect Groq TPD cap)
-      await page.locator(".quiet-actions button", { hasText: t.askAdvisorTitle }).click();
+      await page.locator(".home-secondary-row button", { hasText: t.askAdvisorTitle }).click();
       await expect(page.locator(".ask-screen")).toBeVisible();
       if (loc.code === "en") {
         await page.locator(".ask-textarea").fill("What is PM-KISAN scheme?");
@@ -76,7 +76,8 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await expect(page.locator(".home-screen")).toBeVisible();
 
       // 5. Soil Card Scan -> Manual review -> enter valid NPK/pH -> save
-      await page.locator(".quiet-actions button", { hasText: t.scanCard }).click();
+      await page.getByTestId("home-more-btn").click();
+      await page.locator(".home-more-drawer button", { hasText: t.scanCard }).click();
       await expect(page.locator(".scan-screen")).toBeVisible();
       await page.getByRole("button", { name: t.enterManuallyValues }).click();
       await expect(page.locator(".soil-review-screen")).toBeVisible();
@@ -88,7 +89,8 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await expect(page.locator(".home-screen")).toBeVisible();
 
       // 6. My Fields -> open real AddFieldSheet -> enter real name & crop recommendation -> SeasonCheckIn -> back home
-      await page.locator(".quiet-actions button", { hasText: t.myFields }).click();
+      await page.getByTestId("home-more-btn").click();
+      await page.locator(".home-more-drawer button", { hasText: t.myFields }).click();
       await expect(page.locator(".my-fields-screen")).toBeVisible();
       await page.getByRole("button", { name: t.addFirstField }).click();
       const addDialog = page.getByRole("dialog");
@@ -149,26 +151,42 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await page.getByRole("button", { name: t.showMyCrops }).click();
 
       await expect(page.locator(".results-screen")).toBeVisible({ timeout: 15_000 });
-      await expect(page.locator(".results-screen .poster-info .provenance-chip")).toBeVisible();
+      // Sources link opens friendly SourcesSheet without internal filenames
+      await page.getByTestId("results-sources-link").click();
+      await expect(page.getByTestId("sources-sheet-list")).toBeVisible();
+      const sourcesText = await page.getByTestId("sources-sheet-list").innerText();
+      expect(sourcesText).not.toMatch(/crops\.json|rules\.db|\.json/i);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
       // Verify no raw placeholder strings leaked in UI body
       const bodyText = await page.locator("body").innerText();
       expect(bodyText).not.toMatch(/\{[a-zA-Z_]+\}/);
       expect(bodyText).not.toContain("undefined");
 
-      // Crop pager + Animated FitBreakdownSheet + CompareSheet + WhySheet
+      // Top Crop Tabs + Past|Now|Next Breakdown + More/Compare + WhySheet
       await page.locator(".result-fit-button").click();
       await expect(page.getByRole("dialog")).toBeVisible();
-      await expect(page.locator(".breakdown-bar-row").first()).toBeVisible();
+      await expect(page.getByTestId("breakdown-panel-now")).toBeVisible();
+      await page.locator('[data-breakdown-tab="past"]').click();
+      await expect(page.getByTestId("breakdown-panel-past")).toBeVisible();
+      await page.locator('[data-breakdown-tab="next"]').click();
+      await expect(page.getByTestId("breakdown-panel-next")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
-      await page.locator(".crop-pager button").nth(1).click();
-      await page.getByRole("button", { name: t.compareAll3 }).click();
+      await page.locator(".crop-top-tabs button").nth(1).click();
+      await page.getByTestId("results-more-btn").click();
+      await page
+        .getByTestId("results-more-menu")
+        .getByRole("menuitem", { name: t.compareAll3 })
+        .click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await page.keyboard.press("Escape");
 
       await page.locator(".why-handle").click();
-      await expect(page.locator(".why-sheet.is-open .provenance-chip")).toBeVisible();
+      await expect(page.locator(".why-sheet.is-open")).toBeVisible();
+      await expect(page.getByTestId("why-sheet-content")).toBeVisible();
 
       guards.assertClean();
     });

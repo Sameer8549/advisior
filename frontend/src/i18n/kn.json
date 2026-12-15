@@ -639,5 +639,127 @@
     },
     "canvasAria": "{soil} ಮಣ್ಣಿನಲ್ಲಿ {crop} ಬೆಳೆ ಮತ್ತು {rootCm} ಸೆಂ.ಮೀ ಬೇರು ವಲಯದ ಜಮೀನು ಅಡ್ಡ-ಕೊಯ್ತ.",
     "loading": "ಜಮೀನು ಅಡ್ಡ-ಕೊಯ್ತ ಲೋಡ್ ಆಗುತ್ತಿದೆ…"
+  },
+  "ux": {
+    "more": "ಇನ್ನಷ್ಟು",
+    "onlineShort": "ಆನ್‌ಲೈನ್",
+    "offlineShort": "ಆಫ್‌ಲೈನ್",
+    "connectionStatusTitle": "ಸಂಪರ್ಕ ಸ್ಥಿತಿ",
+    "onlineExplain": "ನೇರ ಹವಾಮಾನ, ಮಂಡಿ ದರಗಳು ಮತ್ತು ಬೆಳೆ ಸಲಹೆಗೆ ಸಂಪರ್ಕ ಹೊಂದಿದೆ.",
+    "offlineExplain": "ಆಫ್‌ಲೈನ್ ಮೋಡ್ ಸಕ್ರಿಯವಾಗಿದೆ. ಉಳಿಸಿದ ಹವಾಮಾನ ಡೇಟಾದೊಂದಿಗೆ ಬೆಳೆ ಹೊಂದಾಣಿಕೆ ಮುಂದುವರಿಯುತ್ತದೆ.",
+    "staleUpdatedAgo": "{age} ಹಿಂದೆ ನವೀಕರಿಸಲಾಗಿದೆ",
+    "sourcesLink": "ಮೂಲಗಳು",
+    "resultsCounter": "{total} ರಲ್ಲಿ {index}",
+    "moreActions": "ಇನ್ನಷ್ಟು ಕ್ರಿಯೆಗಳು",
+    "furrowFactors": {
+      "soil": "ಮಣ್ಣು",
+      "season": "ಋತು",
+      "rain": "ಮಳೆ",
+      "water": "ನೀರು",
+      "soil_test": "ಮಣ್ಣು ಪರೀಕ್ಷೆ"
+    },
+    "insightsChips": {
+      "rainEnough": "{total} ರಲ್ಲಿ {adequate} ಋತುಗಳಲ್ಲಿ ಸಾಕಷ್ಟು ಮಳೆ",
+      "yieldTrend": "ಇಳುವರಿ ಪ್ರವೃತ್ತಿ {trend}/ವರ್ಷ ({year} ವರೆಗೆ)",
+      "mspPrice": "MSP {price}",
+      "mandiLatest": "ಮಂಡಿ {price}"
+    },
+    "sourcesSheet": {
+      "title": "ಮೂಲಗಳು ಮತ್ತು ತಾಜಾತನ",
+      "expertReviewPending": "ತಜ್ಞರ ಪರಿಶೀಲನೆ ಬಾಕಿ ಇದೆ",
+      "liveBadge": "ನೇರ",
+      "cachedBadge": "ಕ್ಯಾಶ್",
+      "staticBadge": "ಉಲ್ಲೇಖ",
+      "agronomyFriendlyName": "ಪ್ರಾದೇಶಿಕ ಕೃಷಿ ಮತ್ತು ಬೆಳೆ ನಿಯಮಗಳು",
+      "weatherFriendlyName": "Open-Meteo ಹವಾಮಾನ ಮತ್ತು ಮಣ್ಣಿನ ಡೇಟಾ",
+      "periodLabel": "ಅವಧಿ",
+      "licenceLabel": "ಪರವಾನಗಿ",
+      "fetchedLabel": "ಪಡೆದ ಸಮಯ",
+      "statusLabel": "ಸ್ಥಿತಿ"
+    },
+    "why": {
+      "listenAll": "ಎಲ್ಲಾ ವಿಭಾಗಗಳನ್ನು ಕೇಳಿ",
+      "sections": {
+        "fits": "ಏಕೆ ಹೊಂದುತ್ತದೆ",
+        "watchOut": "ಎಚ್ಚರಿಕೆಗಳು",
+        "whatIf": "ಏನು ಬದಲಾಗಬಹುದು",
+        "sure": "ಎಷ್ಟು ಖಚಿತ",
+        "actions": "ಕ್ರಿಯೆಗಳು"
+      },
+      "youToldUs": "ನೀವು ನೀಡಿದ ಮಾಹಿತಿ",
+      "cropNeeds": "ಬೆಳೆಗೆ ಬೇಕಾದದ್ದು",
+      "severity": {
+        "info": "ಮಾಹಿತಿ",
+        "caution": "ಎಚ್ಚರಿಕೆ",
+        "high": "ಹೆಚ್ಚಿನ ಅಪಾಯ"
+      },
+      "warnings": {
+        "rainShortTitle": "ಕಾಲೋಚಿತ ಮಳೆ ಕೊರತೆ ಅಪಾಯ",
+        "rainShortBody": "{total} ರಲ್ಲಿ {short} ಋತುಗಳಲ್ಲಿ ಮಳೆ ಕೊರತೆಯಾಗಿದೆ. ರಕ್ಷಣಾತ್ಮಕ ನೀರಾವರಿ ಯೋಜಿಸಿ.",
+        "drySpellTitle": "ಒಣ ದಿನಗಳ ಮಿತಿ ಮೀರಿದೆ",
+        "drySpellBody": "{total} ರಲ್ಲಿ {exceeded} ಋತುಗಳಲ್ಲಿ ಸತತ ಒಣ ದಿನಗಳು {days} ದಿನಗಳನ್ನು ಮೀರಿವೆ.",
+        "phOutTitle": "ಮಣ್ಣಿನ pH ಮಿತಿಗಿಂತ ಹೊರಗಿದೆ",
+        "phOutBody": "ಅಳೆದ pH {ph} ಈ ಬೆಳೆ ಬಯಸುವ {min}–{max} ಮಿತಿಗಿಂತ ಹೊರಗಿದೆ.",
+        "heavyRainTitle": "ಮುಂದಿನ 3 ದಿನಗಳಲ್ಲಿ ಭಾರೀ ಮಳೆ",
+        "heavyRainBody": "ಮುಂದಿನ 3 ದಿನಗಳಲ್ಲಿ {mm} ಮಿ.ಮೀ ಮಳೆ ಮುನ್ಸೂಚನೆ ಇದೆ. ನೀರು ಬಸಿಯುವವರೆಗೆ ಬಿತ್ತನೆ ಮುಂದೂಡಿ.",
+        "waterPeakTitle": "ಮಳೆಯಾಶ್ರಿತ ಜಮೀನು vs ನೀರಿನ ಬೇಡಿಕೆ",
+        "waterPeakBody": "{crop} ಬೆಳೆಗೆ {need} ನೀರಿನ ಬೇಡಿಕೆ ಇದೆ; ಒಣ ಸಮಯದಲ್ಲಿ ಜೀವರಕ್ಷಕ ನೀರಾವರಿ ಯೋಜಿಸಿ.",
+        "kccTitle": "ಸ್ಥಳೀಯ ಪರಿಶೀಲನೆ ಮತ್ತು ಸಹಾಯವಾಣಿ",
+        "kccBody": "ಇಲ್ಲಿ ಕೀಟನಾಶಕ ಅಥವಾ ಗೊಬ್ಬರ ಪ್ರಮಾಣ ಸೂಚಿಸುವುದಿಲ್ಲ. ಸ್ಥಳೀಯ ಸಲಹೆಗೆ Kisan Call Centre (1800-180-1551) ಸಂಪರ್ಕಿಸಿ."
+      },
+      "whatIf": {
+        "waterAlt": "ಹನಿ ನೀರಾವರಿಯೊಂದಿಗೆ: ಶ್ರೇಣಿ #{rank} ({delta} ಅಂಕಗಳು)",
+        "seasonAlt": "{season} ಋತುವಿನಲ್ಲಿ: ಶ್ರೇಣಿ #{rank} ({delta} ಅಂಕಗಳು)",
+        "addSoilTest": "pH ಮತ್ತು NPK ಹೊಂದಾಣಿಕೆಗೆ ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಕಾರ್ಡ್ ಸೇರಿಸಿ.",
+        "noBetterWater": "ನೀರಾವರಿ ಬದಲಾವಣೆಯಿಂದ ಶ್ರೇಣಿ ಇನ್ನಷ್ಟು ಉತ್ತಮವಾಗುವುದಿಲ್ಲ."
+      },
+      "howSure": {
+        "inputsLabel": "ನೀಡಿದ ವಿವರಗಳು",
+        "completeness": "{total} ರಲ್ಲಿ {provided} ಕ್ಷೇತ್ರ ಮಾಹಿತಿ ನೀಡಲಾಗಿದೆ",
+        "pendingNotice": "ಪರಿಶೀಲಿಸದ ಕೃಷಿ ನಿಯಮಗಳಿಗೆ ತಜ್ಞರ ಪರಿಶೀಲನೆ ಬಾಕಿ ಇದೆ ಗುರುತು ಇರುತ್ತದೆ."
+      }
+    },
+    "breakdown": {
+      "tabs": {
+        "past": "ಹಿಂದೆ",
+        "now": "ಈಗ",
+        "next": "ಮುಂದೆ"
+      },
+      "past": {
+        "rainTitle": "ಹಿಂದಿನ ಕಾಲೋಚಿತ ಮಳೆ",
+        "rainNeedBand": "ಬೆಳೆ ಅಗತ್ಯ {min}–{max} ಮಿ.ಮೀ",
+        "rainTakeaway": "{total} ರಲ್ಲಿ {adequate} ಋತುಗಳಲ್ಲಿ ಮಳೆ ಸಾಕಷ್ಟಿತ್ತು (ಸರಾಸರಿ {mean} ಮಿ.ಮೀ).",
+        "dryTitle": "ಅತಿ ದೀರ್ಘ ಒಣ ದಿನಗಳು",
+        "dryToleranceLine": "ಸಹಿಷ್ಣುತೆ: {days} ದಿ",
+        "dryTakeaway": "{total} ರಲ್ಲಿ {exceeded} ಋತುಗಳಲ್ಲಿ ಒಣ ಅವಧಿ {days} ದಿನ ಮೀರಿದೆ.",
+        "yieldTitle": "ಜಿಲ್ಲಾ / ರಾಜ್ಯ ಇಳುವರಿ ಇತಿಹಾಸ",
+        "yieldTakeaway": "5ವರ್ಷ ಸರಾಸರಿ {avg} ಕೆಜಿ/ಹೆ · ಪ್ರವೃತ್ತಿ {trend}/ವ · CV {cv}% (n={n}).",
+        "yieldAssociation": "Spearman ρ = {rho} (n={n}) vs ಮಳೆ — ಸಂಬಂಧ ಮಾತ್ರ, ಕಾರಣವಲ್ಲ.",
+        "yieldNoData": "{district} ಜಿಲ್ಲೆಗೆ ಇಳುವರಿ ಡೇಟಾ ಇಲ್ಲ: {reason}",
+        "priceTitle": "ಅಧಿಕೃತ MSP ಮತ್ತು ಇತ್ತೀಚಿನ ಮಂಡಿ",
+        "priceTakeaway": "MSP {latest} · ಮಂಡಿ ಮಾದರಿ {mandi} ({date}). ಬೆಲೆ ಮುನ್ಸೂಚನೆ ಇಲ್ಲ.",
+        "mspOnlyTakeaway": "ಅಧಿಕೃತ MSP {latest}. ಮಂಡಿ ದರಗಳು ಸದ್ಯ ಲಭ್ಯವಿಲ್ಲ.",
+        "tapHint": "ಮೌಲ್ಯ ನೋಡಲು ಪಟ್ಟಿ ಸ್ಪರ್ಶಿಸಿ",
+        "showTable": "ಡೇಟಾ ಪಟ್ಟಿ",
+        "hideTable": "ಪಟ್ಟಿ ಮುಚ್ಚಿ",
+        "noData": "ಡೇಟಾ ಲಭ್ಯವಿಲ್ಲ",
+        "yearCol": "ವರ್ಷ",
+        "valueCol": "ಮೌಲ್ಯ",
+        "statusCol": "ಸ್ಥಿತಿ"
+      },
+      "now": {
+        "soilTestTitle": "ನಿಮ್ಮ ಮಣ್ಣು ಪರೀಕ್ಷಾ ಫಲಿತಾಂಶ",
+        "noSoilTestBtn": "ಮಣ್ಣು ಪರೀಕ್ಷೆ ಸೇರಿಸಿ",
+        "weatherTitle": "ಪ್ರಸ್ತುತ ಸ್ಥಳೀಯ ಹವಾಮಾನ",
+        "precipToday": "ಇಂದಿನ ಮಳೆ",
+        "tempMax": "ಗರಿಷ್ಠ ತಾಪಮಾನ",
+        "windMax": "ಗಾಳಿ ವೇಗ"
+      },
+      "next": {
+        "sowingTitle": "7-ದಿನದ ಬಿತ್ತನೆ ಮತ್ತು ಕೃಷಿ ದಿನಗಳು",
+        "rainTitle": "ಮುಂದಿನ 7 ದಿನಗಳ ಮಳೆ",
+        "rainTotal": "ಮುಂದಿನ 7 ದಿನಗಳ ಒಟ್ಟು: {mm} ಮಿ.ಮೀ"
+      }
+    }
   }
 }

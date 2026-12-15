@@ -2,15 +2,21 @@ import { useEffect, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
 import {
   type AdvisorDaysResponse,
+  type InsightsResponse,
   type MandiPricesResponse,
   type PlannerResponse,
+  type WeatherResponse,
   downloadPlannerIcs,
+  fetchAdvisorDays,
   fetchCropList,
+  fetchInsights,
   fetchMandiPrices,
   fetchPlanner,
   fetchShareText,
+  fetchWeather,
+  speakText,
 } from "../api/client";
-import type { AdvisorDay, DayAlert, Season, SoilTest, SoilType, SourceInfo } from "../api/types";
+import type { AdvisorDay, DayAlert, Season, SoilTest, SoilType } from "../api/types";
 import { useCachedQuery } from "../api/useCachedQuery";
 import {
   type Answers,
@@ -21,6 +27,19 @@ import {
   type SoilCardValues,
   type UiCropResult,
 } from "../engine/advisor";
+import {
+  buildComputedWarnings,
+  buildWhatIfHints,
+  getCropFactorRequirementText,
+  localizeOptionValue,
+} from "../engine/whyAnalysis";
+import {
+  DrySpellsChart,
+  ForecastRainStripChart,
+  MspAndMandiChart,
+  RainHistoryChart,
+  YieldTrendChart,
+} from "./charts/InsightCharts";
 import { BottomSheet } from "./BottomSheet";
 import { CropIcon } from "./plants/CropIcon";
 import { CropPlant } from "./plants/CropPlant";
@@ -72,31 +91,39 @@ export function SoilTestSheet({ locale, onClose }: { locale: Locale; onClose: ()
 export function WhySheet({
   locale,
   crop,
-  rulesVersion,
-  sources,
-  fetchedAt,
-  fromCache,
+  answers,
+  soilTest,
+  insightsData,
+  weatherData,
   open,
   onToggle,
-  onOpenMandi,
-  onOpenPlanner,
+  onOpenSources,
   onOpenAsk,
+  onOpenCompare,
+  onSave,
+  saved,
+  onOpenShare,
 }: {
   locale: Locale;
   crop: UiCropResult;
-  rulesVersion?: string;
-  sources?: SourceInfo[];
-  fetchedAt?: string | null;
-  fromCache?: boolean;
+  answers: Answers;
+  soilTest?: SoilTest | null;
+  insightsData?: InsightsResponse | null;
+  weatherData?: WeatherResponse | null;
   open: boolean;
   onToggle: () => void;
-  onOpenMandi: () => void;
-  onOpenPlanner: () => void;
+  onOpenSources: () => void;
   onOpenAsk: () => void;
+  onOpenCompare: () => void;
+  onSave: () => void;
+  saved: boolean;
+  onOpenShare: () => void;
 }) {
   const t = I18N_COPY[locale];
-  const months = t.months;
+  const tw = t.ux.why;
+  const [snapFull, setSnapFull] = useState(false);
   const [dragStart, setDragStart] = useState<number | null>(null);
+  const [speaking, setSpeaking] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -107,126 +134,273 @@ export function WhySheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onToggle]);
 
-  const sourceLabel = sources?.length
-    ? sources.map((s) => s.name).join(", ")
-    : `Crop Advisor Rules ${rulesVersion || "v1"}`;
-  const hasTodoVerify = Boolean(sources?.some((s) => s.verification === "TODO-VERIFY"));
+  const factors = crop.breakdown?.factors ?? [];
+  const warnings = buildComputedWarnings({
+    crop,
+    answers,
+    soilTest,
+    insights: insightsData,
+    weather: weatherData,
+    locale,
+  });
+  const whatIfHints = buildWhatIfHints({ crop, answers, soilTest, locale });
+  const cropDisplay = crop.local[locale] || crop.name;
+
+  const userSignalByFactor: Record<string, string> = {
+    soil: localizeOptionValue("soil", answers.soil, locale),
+    season: localizeOptionValue("season", answers.season, locale),
+    rain: localizeOptionValue("rain", answers.rain, locale),
+    water: localizeOptionValue("water", answers.water, locale),
+    soil_test: soilTest
+      ? `${soilTest.ph != null ? `pH ${soilTest.ph}` : ""} ${soilTest.n_rating ? `N:${soilTest.n_rating}` : ""}`.trim() ||
+        t.soilTestAddedChip
+      : t.crossSection.typicalNotMeasured,
+  };
+
+  const suppliedCount =
+    [answers.soil, answers.season, answers.rain, answers.water].filter(Boolean).length +
+    (soilTest ? 1 : 0);
+
+  const readWholeSheet = () => {
+    const parts = [
+      `${cropDisplay}. ${crop.fit}.`,
+      `${tw.sections.fits}: ${factors
+        .map(
+          (f) =>
+            `${t.ux.furrowFactors[f.factor as keyof typeof t.ux.furrowFactors] || f.factor}: ${f.score_points} / ${f.max_points}`,
+        )
+        .join(". ")}`,
+      `${tw.sections.watchOut}: ${warnings.map((w) => `${w.title}. ${w.body}`).join(" ")}`,
+      `${tw.sections.whatIf}: ${whatIfHints.map((h) => h.label).join(". ")}`,
+      `${tw.sections.sure}: ${tw.howSure.completeness.replace("{provided}", String(suppliedCount)).replace("{total}", "5")}`,
+    ].join(" ");
+    setSpeaking(true);
+    void speakText(parts, locale, () => setSpeaking(false));
+  };
+
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div
-      className={`why-sheet ${open ? "is-open" : ""}`}
+      className={`why-sheet ${open ? "is-open" : ""} ${open && snapFull ? "is-full" : ""}`}
       onTouchEnd={(event) => {
         if (dragStart === null) return;
         const distance = event.changedTouches[0].clientY - dragStart;
-        if ((!open && distance < -35) || (open && distance > 35)) onToggle();
+        if (!open && distance < -35) {
+          onToggle();
+        } else if (open && distance < -45) {
+          setSnapFull(true);
+        } else if (open && distance > 45) {
+          if (snapFull) setSnapFull(false);
+          else onToggle();
+        }
         setDragStart(null);
       }}
       onTouchStart={(event) => setDragStart(event.touches[0].clientY)}
     >
-      <button aria-expanded={open} className="why-handle" onClick={onToggle} type="button">
-        <span />
-        <div>
-          <strong>{t.whyThisCrop}</strong>
-          <small>{open ? t.whySwipeClose : t.whyPullOpen}</small>
-        </div>
-        <Icon name={open ? "close" : "chevron"} />
-      </button>
-      <div className="why-content">
-        <ProvenanceChip
-          cached={fromCache}
-          fetchedAt={fetchedAt}
-          locale={locale}
-          note={hasTodoVerify ? t.todoVerifyBadge : undefined}
-          source={sourceLabel}
-        />
-        <div className="why-points">
-          {crop.why.map((reason, index) => (
-            <p key={reason}>
-              <span>{index + 1}</span>
-              {reason}
-            </p>
-          ))}
-        </div>
-        <div className="watch-block">
-          <Icon name="alert" />
-          <div>
-            <strong>{t.watchOutFor}</strong>
-            <p>{crop.warning}</p>
-          </div>
-        </div>
-        <div className="sowing-timeline">
-          <div>
-            <strong>{t.sowingWindow}</strong>
-            <span>{crop.facts[0]?.value ?? ""}</span>
-          </div>
-          <div className="month-track">
-            {months.map((month, index) => (
-              <span
-                className={index >= crop.sowing[0] && index <= crop.sowing[1] ? "is-active" : ""}
-                key={month}
+      <div className="why-sticky-head">
+        <div className="why-head-row">
+          <button aria-expanded={open} className="why-handle" onClick={onToggle} type="button">
+            <span />
+            <div>
+              <strong>{t.whyThisCrop}</strong>
+              <small>{open ? t.whySwipeClose : t.whyPullOpen}</small>
+            </div>
+          </button>
+          {open && (
+            <div className="why-head-controls">
+              <button
+                aria-label={tw.listenAll}
+                className={`why-listen-btn ${speaking ? "is-speaking" : ""}`}
+                data-testid="why-listen-btn"
+                onClick={readWholeSheet}
+                type="button"
               >
-                {month}
-              </span>
-            ))}
-          </div>
+                <Icon name="speaker" size={18} />
+                <span>{t.listen}</span>
+              </button>
+              <button
+                aria-label={snapFull ? t.sheetCollapse : t.sheetExpand}
+                className="why-snap-btn"
+                onClick={() => setSnapFull((s) => !s)}
+                type="button"
+              >
+                <Icon name="chevron" size={18} />
+              </button>
+              <button
+                aria-label={t.dismiss}
+                className="why-close-btn"
+                onClick={onToggle}
+                type="button"
+              >
+                <Icon name="close" size={18} />
+              </button>
+            </div>
+          )}
         </div>
-        <div className="expert-block">
-          <h3>{t.askExpert}</h3>
-          <a href="tel:18001801551">
-            <span>
-              <Icon name="phone" />
-            </span>
-            <div>
-              <strong>{t.kisanCallCentre}</strong>
-              <small>{t.kisanHelplineNote}</small>
-            </div>
-            <Icon name="chevron" />
-          </a>
-          <button onClick={onOpenAsk} type="button">
-            <span>
-              <Icon name="mic" />
-            </span>
-            <div>
-              <strong>{t.askAdvisorTitle}</strong>
-              <small>{t.askAdvisorHint}</small>
-            </div>
-            <Icon name="chevron" />
-          </button>
-          <button onClick={onOpenPlanner} type="button">
-            <span>
-              <Icon name="calendar" />
-            </span>
-            <div>
-              <strong>{t.plannerTitle}</strong>
-              <small>{t.plannerHint}</small>
-            </div>
-            <Icon name="chevron" />
-          </button>
-          <button onClick={onOpenMandi} type="button">
-            <span>
-              <Icon name="sprout" />
-            </span>
-            <div>
-              <strong>{t.mandiTitle}</strong>
-              <small>{t.mandiHint}</small>
-            </div>
-            <Icon name="chevron" />
-          </button>
-          <button
-            onClick={() => window.open("https://kvk.icar.gov.in/", "_blank", "noopener,noreferrer")}
-            type="button"
-          >
-            <span>
-              <Icon name="location" />
-            </span>
-            <div>
-              <strong>{t.nearestKvk}</strong>
-              <small>{t.findNearestCentre}</small>
-            </div>
-            <Icon name="chevron" />
-          </button>
-        </div>
+
+        {open && (
+          <nav aria-label={t.whyThisCrop} className="why-section-chips">
+            <button onClick={() => scrollToSection("why-sec-fits")} type="button">
+              {tw.sections.fits}
+            </button>
+            <button onClick={() => scrollToSection("why-sec-watch")} type="button">
+              {tw.sections.watchOut}
+            </button>
+            <button onClick={() => scrollToSection("why-sec-whatif")} type="button">
+              {tw.sections.whatIf}
+            </button>
+            <button onClick={() => scrollToSection("why-sec-sure")} type="button">
+              {tw.sections.sure}
+            </button>
+            <button onClick={() => scrollToSection("why-sec-actions")} type="button">
+              {tw.sections.actions}
+            </button>
+          </nav>
+        )}
       </div>
+
+      {open && (
+        <div className="why-content" data-testid="why-sheet-content">
+          <section className="why-section-card" id="why-sec-fits">
+            <h3>{tw.sections.fits}</h3>
+            <div className="why-factor-list">
+              {factors.map((f) => {
+                const pct =
+                  f.max_points > 0
+                    ? Math.min(100, Math.round((f.score_points / f.max_points) * 100))
+                    : 0;
+                const factorLabel =
+                  t.ux.furrowFactors[f.factor as keyof typeof t.ux.furrowFactors] || f.factor;
+                const matchWord =
+                  f.match === "best"
+                    ? t.fitMatchBest
+                    : f.match === "ok"
+                      ? t.fitMatchOk
+                      : t.fitMatchMismatch;
+                const matchIcon =
+                  f.match === "best" ? "check" : f.match === "ok" ? "sprout" : "alert";
+                const factorIcon =
+                  f.factor === "soil"
+                    ? "field"
+                    : f.factor === "season"
+                      ? "calendar"
+                      : f.factor === "rain"
+                        ? "rain"
+                        : f.factor === "water"
+                          ? "water"
+                          : "sprout";
+                return (
+                  <article className="why-factor-row" key={f.factor}>
+                    <header>
+                      <span className="why-factor-name">
+                        <Icon name={factorIcon} size={16} />
+                        <strong>{factorLabel}</strong>
+                      </span>
+                      <span className={`nutrient-band-pill match-${f.match}`}>
+                        <Icon name={matchIcon} size={13} /> {matchWord}
+                      </span>
+                    </header>
+                    <div className="why-factor-compare">
+                      <div>
+                        <small>{tw.youToldUs}</small>
+                        <span>{userSignalByFactor[f.factor] || "--"}</span>
+                      </div>
+                      <div>
+                        <small>{tw.cropNeeds}</small>
+                        <span>{getCropFactorRequirementText(crop.name, f.factor, locale)}</span>
+                      </div>
+                    </div>
+                    <div className="breakdown-bar-track">
+                      <div
+                        className={`breakdown-bar-fill match-${f.match}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="why-section-card" id="why-sec-watch">
+            <h3>{tw.sections.watchOut}</h3>
+            <div className="why-warnings-list">
+              {warnings.map((w) => (
+                <article className={`why-warning-item sev-${w.severity}`} key={w.id}>
+                  <header>
+                    <span className="why-sev-badge">
+                      <Icon name={w.severity === "info" ? "phone" : "alert"} size={14} />
+                      {tw.severity[w.severity]}
+                    </span>
+                    <strong>{w.title}</strong>
+                  </header>
+                  <p>{w.body}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="why-section-card" id="why-sec-whatif">
+            <h3>{tw.sections.whatIf}</h3>
+            <ul className="why-whatif-list">
+              {whatIfHints.map((h) => (
+                <li key={h.id}>
+                  <Icon name="sprout" size={16} />
+                  <span>{h.label}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="why-section-card" id="why-sec-sure">
+            <h3>{tw.sections.sure}</h3>
+            <p className="why-sure-summary">
+              {tw.howSure.completeness
+                .replace("{provided}", String(suppliedCount))
+                .replace("{total}", "5")}
+            </p>
+            <div className="why-inputs-tags">
+              <span>{localizeOptionValue("soil", answers.soil, locale)}</span>
+              <span>{localizeOptionValue("season", answers.season, locale)}</span>
+              <span>{localizeOptionValue("rain", answers.rain, locale)}</span>
+              <span>{localizeOptionValue("water", answers.water, locale)}</span>
+              {soilTest && <span>{t.soilTestAddedChip}</span>}
+            </div>
+            <div className="why-pending-pill-row">
+              <span className="source-pending-pill">{t.ux.sourcesSheet.expertReviewPending}</span>
+              <small>{tw.howSure.pendingNotice}</small>
+            </div>
+            <button className="why-sources-link-btn" onClick={onOpenSources} type="button">
+              {t.ux.sourcesLink} <Icon name="chevron" size={16} />
+            </button>
+          </section>
+
+          <section className="why-section-card" id="why-sec-actions">
+            <h3>{tw.sections.actions}</h3>
+            <div className="why-actions-grid">
+              <button onClick={onOpenAsk} type="button">
+                <Icon name="mic" size={18} />
+                <span>{t.askAboutCrop}</span>
+              </button>
+              <button onClick={onOpenCompare} type="button">
+                <Icon name="field" size={18} />
+                <span>{t.compareAll3}</span>
+              </button>
+              <button onClick={onSave} type="button">
+                <Icon name={saved ? "check" : "save"} size={18} />
+                <span>{saved ? t.saved : t.save}</span>
+              </button>
+              <button onClick={onOpenShare} type="button">
+                <Icon name="share" size={18} />
+                <span>{t.share}</span>
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
@@ -794,12 +968,13 @@ export function FitBreakdownSheet({
   seasonEnum = "kharif",
   soilCard,
   soilTest,
+  insightsData,
+  weatherData,
+  daysData,
+  initialTab = "now",
   dataSaver = false,
   plantDay,
-  rulesVersion,
-  sources,
-  fetchedAt,
-  fromCache,
+  onOpenSources,
   onOpenScan,
   onClose,
 }: {
@@ -810,82 +985,73 @@ export function FitBreakdownSheet({
   seasonEnum?: Season;
   soilCard: SoilCardValues | null;
   soilTest?: SoilTest | null;
+  insightsData?: InsightsResponse | null;
+  weatherData?: WeatherResponse | null;
+  daysData?: AdvisorDaysResponse | null;
+  initialTab?: "past" | "now" | "next";
   dataSaver?: boolean;
   plantDay?: number;
-  rulesVersion?: string;
-  sources?: SourceInfo[];
-  fetchedAt: string;
-  fromCache?: boolean;
+  onOpenSources?: () => void;
   onOpenScan?: () => void;
   onClose: () => void;
 }) {
   const t = I18N_COPY[locale];
+  const tb = t.ux.breakdown;
   const bd = crop.breakdown;
-  const factors = bd?.factors ?? [];
   const finalScore = bd?.final_score ?? crop.score * 20;
-  const ruleScore = bd?.rule_score ?? finalScore;
-  const mlDelta = bd?.ml_delta ?? 0;
   const cropDisplay = crop.local[locale] || crop.name;
-  const sourceLabel = sources?.length
-    ? sources.map((s) => s.name).join(", ")
-    : `Crop Advisor Rules ${rulesVersion || "v1"}`;
-  const hasTodoVerify = Boolean(sources?.some((s) => s.verification === "TODO-VERIFY"));
+  const resolvedLocation: FieldLocation = location ?? {
+    state: "Karnataka",
+    district: "Bengaluru",
+    lat: 12.9716,
+    lon: 77.5946,
+  };
 
-  const [mode3d, setMode3d] = useState<"iso" | "front">("iso");
-  const [activeLayer, setActiveLayer] = useState<"canopy" | "soil" | "water" | "bedrock">("soil");
-
+  const [tab, setTab] = useState<"past" | "now" | "next">(initialTab);
   const soilEnum = (SOIL_UI_TO_ENUM[answers.soil] || "black") as SoilType;
   const cropId = normalizeCropId(crop.name);
   const resolvedDay = plantDay ?? getDefaultShowcaseDay(cropId, "flowering");
   const resolvedStage = getStageForDay(cropId, resolvedDay);
-  const byFactor = Object.fromEntries(factors.map((f) => [f.factor, f]));
-  const soilPts = byFactor.soil?.score_points ?? 0;
-  const seasonPts = byFactor.season?.score_points ?? 0;
-  const moisturePts = Number(
-    ((byFactor.rain?.score_points ?? 0) + (byFactor.water?.score_points ?? 0)).toFixed(1),
+
+  const insightsQuery = useCachedQuery<InsightsResponse>(
+    insightsData
+      ? null
+      : `insights-sheet:${cropId}:${resolvedLocation.lat.toFixed(2)}:${resolvedLocation.lon.toFixed(2)}:${soilEnum}:${seasonEnum}:${locale}`,
+    (signal) =>
+      fetchInsights(
+        {
+          crop_id: cropId,
+          lat: resolvedLocation.lat,
+          lon: resolvedLocation.lon,
+          state: resolvedLocation.state,
+          district: resolvedLocation.district,
+          season: seasonEnum,
+          soil: soilEnum,
+          ...(soilTest ? { soil_test: soilTest } : {}),
+          locale,
+        },
+        signal,
+      ),
+    { staleTimeMs: 5 * 60 * 1000 },
   );
 
-  const layers: Array<{
-    id: "canopy" | "soil" | "water" | "bedrock";
-    className: string;
-    title: string;
-    scoreBadge: string;
-    detail: string;
-  }> = [
-    {
-      id: "canopy",
-      className: "layer-canopy",
-      title: `${cropDisplay} · ${answers.season || "Kharif"}`,
-      scoreBadge: `${seasonPts}/30`,
-      detail: `${t.fitFactorLabels.season}: ${seasonPts}/30 pts · ${crop.duration}`,
-    },
-    {
-      id: "soil",
-      className: `layer-soil soil-${soilEnum}`,
-      title: answers.soil || "Soil Horizon",
-      scoreBadge: `${soilPts}/35`,
-      detail: soilCard
-        ? `${t.fitFactorLabels.soil}: ${soilPts}/35 pts · N ${soilCard.n} · P ${soilCard.p} · K ${soilCard.k} · pH ${soilCard.ph}`
-        : `${t.fitFactorLabels.soil}: ${soilPts}/35 pts (${t.soilLabel})`,
-    },
-    {
-      id: "water",
-      className: "layer-water",
-      title: `${answers.rain || "Rain"} · ${answers.water || "Water"}`,
-      scoreBadge: `${moisturePts}/35`,
-      detail: `${t.fitFactorLabels.rain} (${byFactor.rain?.score_points ?? 0}/20) + ${t.fitFactorLabels.water} (${byFactor.water?.score_points ?? 0}/15)`,
-    },
-    {
-      id: "bedrock",
-      className: "layer-bedrock",
-      title: soilCard ? `Soil ML (±10)` : `Bedrock · Rules`,
-      scoreBadge: `${mlDelta >= 0 ? `+${mlDelta}` : mlDelta}`,
-      detail: soilCard
-        ? `${t.fitMlBoost}: ${mlDelta >= 0 ? `+${mlDelta}` : mlDelta} pts`
-        : t.fitNoSoilCardNote,
-    },
-  ];
-  const activeDetail = layers.find((l) => l.id === activeLayer) || layers[1];
+  const weatherQuery = useCachedQuery<WeatherResponse>(
+    weatherData ? null : `weather:${resolvedLocation.lat}:${resolvedLocation.lon}`,
+    (signal) => fetchWeather(resolvedLocation.lat, resolvedLocation.lon, signal),
+    { staleTimeMs: 15 * 60 * 1000 },
+  );
+
+  const daysQuery = useCachedQuery<AdvisorDaysResponse>(
+    daysData ? null : `advisor-days:${resolvedLocation.lat}:${resolvedLocation.lon}:${locale}`,
+    (signal) => fetchAdvisorDays(resolvedLocation.lat, resolvedLocation.lon, locale, signal),
+    { staleTimeMs: 15 * 60 * 1000 },
+  );
+
+  const resolvedInsights = insightsData ?? insightsQuery.data;
+  const resolvedWeather = weatherData ?? weatherQuery.data;
+  const resolvedDays = daysData ?? daysQuery.data;
+  const soilProfile = resolvedInsights?.soil_profile;
+  const todaySummary = resolvedWeather?.daily?.[0];
 
   return (
     <BottomSheet
@@ -893,37 +1059,10 @@ export function FitBreakdownSheet({
       icon="sprout"
       locale={locale}
       onClose={onClose}
-      sheetClass="info-sheet-scroll"
+      sheetClass="info-sheet-scroll breakdown-full-sheet"
       title={t.fitBreakdownTitle}
     >
       <div className="breakdown-hero">
-        <div>
-          <strong style={{ fontSize: "20px", display: "block" }}>{cropDisplay}</strong>
-          <span>
-            {crop.fit} ({crop.score}/5)
-          </span>
-          <small style={{ display: "block", marginTop: "4px" }}>
-            {t.fitRuleScore}: {ruleScore}/100 · {t.fitMlBoost}:{" "}
-            {mlDelta >= 0 ? `+${mlDelta}` : mlDelta}
-          </small>
-        </div>
-        <div className="breakdown-score-pill">
-          <strong>{Math.round(finalScore)}%</strong>
-          <small>{t.fitTotalScore}</small>
-        </div>
-      </div>
-
-      <div className="soil-3d-card">
-        <div className="soil-3d-toolbar">
-          <strong>3D {t.fitBreakdownTitle}</strong>
-          <button
-            className="soil-3d-toggle"
-            onClick={() => setMode3d((m) => (m === "iso" ? "front" : "iso"))}
-            type="button"
-          >
-            {mode3d === "iso" ? "2D Cutaway" : "3D Stack"}
-          </button>
-        </div>
         <div className="breakdown-soil-plant-stage">
           <div className="breakdown-plant-mount">
             <CropPlant
@@ -931,126 +1070,235 @@ export function FitBreakdownSheet({
               day={resolvedStage.day}
               locale={locale}
               showRoots
-              size="md"
+              size="sm"
               soilType={soilEnum}
               stage={resolvedStage.stage}
             />
           </div>
-          <small className="breakdown-root-caption">
-            {t.soilHorizonRootNote.replace("{soil}", answers.soil || soilEnum)}
-          </small>
-        </div>
-        <div className="soil-3d-scene">
-          <div className={`soil-3d-stack mode-${mode3d}`}>
-            {layers.map((layer, idx) => (
-              <button
-                aria-pressed={activeLayer === layer.id}
-                className={`soil-3d-layer ${layer.className} ${activeLayer === layer.id ? "is-active" : ""}`}
-                key={layer.id}
-                onClick={() => setActiveLayer(layer.id)}
-                style={{ animationDelay: `${idx * 90}ms` }}
-                type="button"
-              >
-                <span>{layer.title}</span>
-                <b>{layer.scoreBadge}</b>
-              </button>
-            ))}
+          <div>
+            <strong style={{ fontSize: "20px", display: "block" }}>{cropDisplay}</strong>
+            <span>
+              {crop.fit} ({crop.score}/5 · {Math.round(finalScore)}%)
+            </span>
           </div>
         </div>
-        <div className="soil-3d-detail" aria-live="polite">
-          <strong>{activeDetail.title}:</strong> {activeDetail.detail}
-        </div>
-      </div>
-
-      <FieldCrossSection
-        cropDisplayName={cropDisplay}
-        cropName={crop.name}
-        dataSaver={dataSaver}
-        locale={locale}
-        location={
-          location ?? {
-            state: "Karnataka",
-            district: "Bengaluru",
-            lat: 12.9716,
-            lon: 77.5946,
-          }
-        }
-        seasonEnum={seasonEnum}
-        soilCard={soilCard}
-        soilTest={soilTest}
-        soilType={soilEnum}
-      />
-
-      <div className="breakdown-bars">
-        {factors.map((item, idx) => {
-          const pct =
-            item.max_points > 0
-              ? Math.min(100, Math.round((item.score_points / item.max_points) * 100))
-              : 0;
-          const matchLabel =
-            item.match === "best"
-              ? t.fitMatchBest
-              : item.match === "ok"
-                ? t.fitMatchOk
-                : t.fitMatchMismatch;
-          const factorTitle = t.fitFactorLabels[item.factor] || item.factor;
-          return (
-            <div className="breakdown-bar-row" key={item.factor}>
-              <div className="breakdown-bar-head">
-                <strong>{factorTitle}</strong>
-                <div>
-                  <span>
-                    {item.score_points}/{item.max_points}
-                  </span>
-                  <span className={`nutrient-band-pill match-${item.match}`}>{matchLabel}</span>
-                </div>
-              </div>
-              <div className="breakdown-bar-track">
-                <div
-                  className={`breakdown-bar-fill match-${item.match}`}
-                  style={{
-                    width: `${pct}%`,
-                    animationDelay: `${idx * 90}ms`,
-                  }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="breakdown-ml-card">
-        <strong>{t.fitMlBoost}</strong>
-        {soilCard ? (
-          <p style={{ margin: 0, fontSize: "14px" }}>
-            N {soilCard.n} · P {soilCard.p} · K {soilCard.k} · pH {soilCard.ph} →{" "}
-            <b>{mlDelta >= 0 ? `+${mlDelta}` : mlDelta} pts</b>
-          </p>
-        ) : (
-          <>
-            <p style={{ margin: 0, fontSize: "14px" }}>{t.fitNoSoilCardNote}</p>
-            {onOpenScan && (
-              <PrimaryButton
-                icon="scan"
-                onClick={() => {
-                  onClose();
-                  onOpenScan();
-                }}
-              >
-                {t.fitScanSoilCardCta}
-              </PrimaryButton>
-            )}
-          </>
+        {onOpenSources && (
+          <button className="breakdown-sources-btn" onClick={onOpenSources} type="button">
+            {t.ux.sourcesLink}
+          </button>
         )}
       </div>
 
-      <ProvenanceChip
-        cached={fromCache}
-        fetchedAt={fetchedAt}
-        locale={locale}
-        note={hasTodoVerify ? t.todoVerifyBadge : undefined}
-        source={sourceLabel}
-      />
+      <div aria-label={t.fitBreakdownTitle} className="breakdown-segmented" role="tablist">
+        {(["past", "now", "next"] as const).map((tabId) => (
+          <button
+            aria-selected={tab === tabId}
+            className={tab === tabId ? "is-active" : ""}
+            data-breakdown-tab={tabId}
+            key={tabId}
+            onClick={() => setTab(tabId)}
+            role="tab"
+            type="button"
+          >
+            {tb.tabs[tabId]}
+          </button>
+        ))}
+      </div>
+
+      {tab === "past" && (
+        <div className="breakdown-tab-panel" data-testid="breakdown-panel-past" role="tabpanel">
+          <RainHistoryChart
+            block={resolvedInsights?.rain_history}
+            fetchedAt={resolvedInsights?.fetched_at}
+            locale={locale}
+          />
+          <DrySpellsChart
+            block={resolvedInsights?.dry_spells}
+            fetchedAt={resolvedInsights?.fetched_at}
+            locale={locale}
+          />
+          <YieldTrendChart
+            block={resolvedInsights?.yield}
+            district={resolvedLocation.district}
+            fetchedAt={resolvedInsights?.fetched_at}
+            locale={locale}
+          />
+          <MspAndMandiChart
+            block={resolvedInsights?.price}
+            fetchedAt={resolvedInsights?.fetched_at}
+            locale={locale}
+          />
+        </div>
+      )}
+
+      {tab === "now" && (
+        <div className="breakdown-tab-panel" data-testid="breakdown-panel-now" role="tabpanel">
+          <FieldCrossSection
+            cropDisplayName={cropDisplay}
+            cropName={crop.name}
+            dataSaver={dataSaver}
+            locale={locale}
+            location={resolvedLocation}
+            seasonEnum={seasonEnum}
+            soilCard={soilCard}
+            soilTest={soilTest}
+            soilType={soilEnum}
+          />
+
+          {(soilProfile?.moisture_layers?.length || soilProfile?.temperature_layers?.length) && (
+            <article className="insight-chart-card">
+              <strong>
+                {t.ux.sourcesSheet.weatherFriendlyName} · {resolvedLocation.district}
+              </strong>
+              <div className="depth-metrics-grid">
+                {(soilProfile.moisture_layers ?? []).map((m) => (
+                  <div className="depth-metric-pill" key={`m-${m.depth_cm}`}>
+                    <small>{m.depth_cm} cm</small>
+                    <strong>
+                      {m.current != null ? `${m.current.toFixed(2)} ${m.unit}` : "--"}
+                    </strong>
+                  </div>
+                ))}
+                {(soilProfile.temperature_layers ?? []).map((tm) => (
+                  <div className="depth-metric-pill" key={`t-${tm.depth_cm}`}>
+                    <small>{tm.depth_cm} cm</small>
+                    <strong>
+                      {tm.current != null ? `${tm.current.toFixed(1)} ${tm.unit}` : "--"}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            </article>
+          )}
+
+          <article className="insight-chart-card">
+            <header className="insight-chart-head">
+              <strong>{tb.now.soilTestTitle}</strong>
+              {!soilTest && onOpenScan && (
+                <button
+                  className="chart-table-btn"
+                  onClick={() => {
+                    onClose();
+                    onOpenScan();
+                  }}
+                  type="button"
+                >
+                  {tb.now.noSoilTestBtn}
+                </button>
+              )}
+            </header>
+            {soilTest || soilCard ? (
+              <div className="soil-rating-chips-grid">
+                {(soilTest?.ph ?? soilCard?.ph) != null && (
+                  <span className="soil-rating-chip">
+                    {t.phLabel}: <b>{(soilTest?.ph ?? soilCard?.ph)?.toFixed(1)}</b>
+                  </span>
+                )}
+                {soilTest?.ec != null && (
+                  <span className="soil-rating-chip">
+                    {t.ecLabel}: <b>{soilTest.ec}</b>
+                  </span>
+                )}
+                {soilTest?.oc != null && (
+                  <span className="soil-rating-chip">
+                    {t.ocLabel}: <b>{soilTest.oc}%</b>
+                  </span>
+                )}
+                {(soilTest?.n_rating ?? (soilCard ? String(soilCard.n) : null)) && (
+                  <span className="soil-rating-chip">
+                    {t.nLabel}: <b>{String(soilTest?.n_rating ?? soilCard?.n).toUpperCase()}</b>
+                  </span>
+                )}
+                {(soilTest?.p_rating ?? (soilCard ? String(soilCard.p) : null)) && (
+                  <span className="soil-rating-chip">
+                    {t.pLabel}: <b>{String(soilTest?.p_rating ?? soilCard?.p).toUpperCase()}</b>
+                  </span>
+                )}
+                {(soilTest?.k_rating ?? (soilCard ? String(soilCard.k) : null)) && (
+                  <span className="soil-rating-chip">
+                    {t.kLabel}: <b>{String(soilTest?.k_rating ?? soilCard?.k).toUpperCase()}</b>
+                  </span>
+                )}
+              </div>
+            ) : (
+              <p className="chart-empty-msg">{t.crossSection.typicalNotMeasured}</p>
+            )}
+          </article>
+
+          <article className="insight-chart-card">
+            <strong>{tb.now.weatherTitle}</strong>
+            {todaySummary ? (
+              <div className="depth-metrics-grid">
+                <div className="depth-metric-pill">
+                  <small>{tb.now.precipToday}</small>
+                  <strong>{todaySummary.precipitation_sum_mm ?? 0} mm</strong>
+                </div>
+                <div className="depth-metric-pill">
+                  <small>{tb.now.tempMax}</small>
+                  <strong>{todaySummary.temp_max_c ?? "--"} °C</strong>
+                </div>
+                <div className="depth-metric-pill">
+                  <small>{tb.now.windMax}</small>
+                  <strong>{todaySummary.wind_speed_max_kmh ?? "--"} km/h</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="chart-empty-msg">{t.weatherUnavailable}</p>
+            )}
+          </article>
+        </div>
+      )}
+
+      {tab === "next" && (
+        <div className="breakdown-tab-panel" data-testid="breakdown-panel-next" role="tabpanel">
+          <ForecastRainStripChart
+            cached={Boolean(resolvedWeather?.cached)}
+            daily={resolvedWeather?.daily ?? []}
+            fetchedAt={resolvedWeather?.fetched_at}
+            locale={locale}
+          />
+
+          <article className="insight-chart-card">
+            <strong>{tb.next.sowingTitle}</strong>
+            {resolvedDays?.status === "ok" && (resolvedDays.days?.length ?? 0) > 0 ? (
+              <div className="days-sheet-list">
+                {(resolvedDays.days ?? []).map((day) => (
+                  <div className="day-rule-card" key={day.date}>
+                    <header>
+                      <strong>{day.date}</strong>
+                      <small>{day.precipitation_sum_mm ?? 0} mm</small>
+                    </header>
+                    <div className="day-actions-grid">
+                      {(day.activities ?? []).map((act) => (
+                        <div className="day-action-row" key={act.action}>
+                          <span>
+                            <strong>{t.dayActions[act.action]}:</strong> {act.reason}
+                          </span>
+                          <span className={`status-badge status-${act.status}`}>
+                            <Icon
+                              name={
+                                act.status === "good"
+                                  ? "check"
+                                  : act.status === "wait"
+                                    ? "clock"
+                                    : "alert"
+                              }
+                              size={12}
+                            />{" "}
+                            {t.dayStatuses[act.status]}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="chart-empty-msg">{t.weatherUnavailable}</p>
+            )}
+          </article>
+        </div>
+      )}
     </BottomSheet>
   );
 }

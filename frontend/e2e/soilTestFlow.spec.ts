@@ -103,17 +103,20 @@ test.describe("Soil Test Integration Flow (with & without soil test across 5 lan
       await expect(page.locator(".soil-test-effect-card")).toBeVisible();
       await expect(page.locator(".soil-test-effect-card")).toContainText(t.soilTestChangedTitle);
 
-      // Save with field and confirm My Fields shows the saved soil test chip
-      await page.locator(".result-topbar").getByRole("button", { name: t.save }).click();
+      // Save with field via Results More menu and confirm My Fields shows the saved soil test chip
+      await page.getByTestId("results-more-btn").click();
+      await page.getByTestId("results-more-menu").getByRole("menuitem", { name: t.save }).click();
+      await page.getByTestId("results-more-btn").click();
       await expect(
-        page.locator(".result-topbar").getByRole("button", { name: t.saved }),
+        page.getByTestId("results-more-menu").getByRole("menuitem", { name: t.saved }),
       ).toBeVisible();
       for (let b = 0; b < 10; b++) {
         if (await page.locator(".home-screen").isVisible()) break;
         await page.evaluate(() => window.history.back());
         await page.waitForTimeout(80);
       }
-      await page.locator(".quiet-actions button", { hasText: t.myFields }).click();
+      await page.getByTestId("home-more-btn").click();
+      await page.locator(".home-more-drawer button", { hasText: t.myFields }).click();
       await expect(page.locator(".my-fields-screen")).toBeVisible();
       await expect(page.locator(".field-soil-test-badge").first()).toContainText(
         t.soilTestAddedChip,

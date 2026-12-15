@@ -639,5 +639,127 @@
     },
     "canvasAria": "{soil} నేలలో {crop} మరియు {rootCm} సెం.మీ వేర్ల ప్రాంతంతో పొలం అడ్డుకోత.",
     "loading": "పొలం అడ్డుకోత లోడ్ అవుతోంది…"
+  },
+  "ux": {
+    "more": "మరిన్ని",
+    "onlineShort": "ఆన్‌లైన్",
+    "offlineShort": "ఆఫ్‌లైన్",
+    "connectionStatusTitle": "కనెక్షన్ స్థితి",
+    "onlineExplain": "లైవ్ వాతావరణం, మండి ధరలు మరియు పంట సలహాకు కనెక్ట్ చేయబడింది.",
+    "offlineExplain": "ఆఫ్‌లైన్ మోడ్ సక్రియంగా ఉంది. సేవ్ చేసిన వాతావరణంతో పంట సరిపోలిక కొనసాగుతుంది.",
+    "staleUpdatedAgo": "{age} క్రితం నవీకరించబడింది",
+    "sourcesLink": "మూలాలు",
+    "resultsCounter": "{total} లో {index}",
+    "moreActions": "మరిన్ని చర్యలు",
+    "furrowFactors": {
+      "soil": "నేల",
+      "season": "సీజన్",
+      "rain": "వర్షం",
+      "water": "నీరు",
+      "soil_test": "నేల పరీక్ష"
+    },
+    "insightsChips": {
+      "rainEnough": "{total} లో {adequate} సీజన్లలో సరిపడా వర్షం",
+      "yieldTrend": "దిగుబడి ధోరణి {trend}/సం ({year} వరకు)",
+      "mspPrice": "MSP {price}",
+      "mandiLatest": "మండి {price}"
+    },
+    "sourcesSheet": {
+      "title": "డేటా మూలాలు మరియు తాజాదనం",
+      "expertReviewPending": "నిపుణుల సమీక్ష పెండింగ్",
+      "liveBadge": "లైవ్",
+      "cachedBadge": "క్యాష్",
+      "staticBadge": "సూచన",
+      "agronomyFriendlyName": "ప్రాంతీయ వ్యవసాయ మరియు పంట నియమాలు",
+      "weatherFriendlyName": "Open-Meteo వాతావరణం మరియు నేల డేటా",
+      "periodLabel": "కాలం",
+      "licenceLabel": "లైసెన్స్",
+      "fetchedLabel": "సమయం",
+      "statusLabel": "స్థితి"
+    },
+    "why": {
+      "listenAll": "అన్ని విభాగాలు వినండి",
+      "sections": {
+        "fits": "ఎందుకు సరిపోతుంది",
+        "watchOut": "జాగ్రత్తలు",
+        "whatIf": "ఏమి మారవచ్చు",
+        "sure": "ఎంత ఖచ్చితం",
+        "actions": "చర్యలు"
+      },
+      "youToldUs": "మీరు చెప్పినది",
+      "cropNeeds": "పంట అవసరం",
+      "severity": {
+        "info": "సమాచారం",
+        "caution": "జాగ్రత్త",
+        "high": "అధిక ప్రమాదం"
+      },
+      "warnings": {
+        "rainShortTitle": "సీజనల్ వర్షపాతం లోటు ప్రమాదం",
+        "rainShortBody": "{total} లో {short} సీజన్లలో వర్షం తగ్గింది. రక్షణాత్మక నీటిపారుదల ప్లాన్ చేయండి.",
+        "drySpellTitle": "పొడి రోజుల పరిమితి మించింది",
+        "drySpellBody": "{total} లో {exceeded} సీజన్లలో వరుస పొడి రోజులు {days} రోజులు దాటాయి.",
+        "phOutTitle": "నేల pH పరిధి వెలుపల ఉంది",
+        "phOutBody": "కొలిచిన pH {ph} ఈ పంటకు ఇష్టమైన {min}–{max} పరిధి వెలుపల ఉంది.",
+        "heavyRainTitle": "వచ్చే 3 రోజుల్లో భారీ వర్షం",
+        "heavyRainBody": "{mm} మి.మీ వర్ష సూచన ఉంది. నీరు పోయే వరకు విత్తడం వాయిదా వేయండి.",
+        "waterPeakTitle": "వర్షాధార సాగు vs నీటి డిమాండ్",
+        "waterPeakBody": "{crop} పంటకు {need} నీటి అవసరం ఉంది; పొడి కాలాల్లో రక్షణాత్మక నీటిపారుదల చూడండి.",
+        "kccTitle": "స్థానిక నిర్ధారణ & హెల్ప్‌లైన్",
+        "kccBody": "ఇక్కడ పురుగుమందులు లేదా ఎరువుల మోతాదు ఇవ్వబడదు. స్థానిక సలహా కోసం Kisan Call Centre (1800-180-1551) కు కాల్ చేయండి."
+      },
+      "whatIf": {
+        "waterAlt": "డ్రిప్ నీటిపారుదలతో: ర్యాంక్ #{rank} ({delta} పాయింట్లు)",
+        "seasonAlt": "{season} సీజన్‌లో: ర్యాంక్ #{rank} ({delta} పాయింట్లు)",
+        "addSoilTest": "నేల pH మరియు NPK పోల్చడానికి సాయిల్ హెల్త్ కార్డ్ జోడించండి.",
+        "noBetterWater": "నీటిపారుదల మార్పు ర్యాంక్‌ను మరింత మెరుగుపరచదు."
+      },
+      "howSure": {
+        "inputsLabel": "అందించిన వివరాలు",
+        "completeness": "{total} లో {provided} పొలం సంకేతాలు ఇచ్చారు",
+        "pendingNotice": "ధృవీకరించని వ్యవసాయ నియమాలకు నిపుణుల సమీక్ష పెండింగ్ గుర్తు ఉంటుంది."
+      }
+    },
+    "breakdown": {
+      "tabs": {
+        "past": "గతం",
+        "now": "ఇప్పుడు",
+        "next": "తరువాత"
+      },
+      "past": {
+        "rainTitle": "గత సీజనల్ వర్షపాతం",
+        "rainNeedBand": "పంట అవసరం {min}–{max} మి.మీ",
+        "rainTakeaway": "{total} లో {adequate} సీజన్లలో వర్షం సరిపోయింది (సగటు {mean} మి.మీ).",
+        "dryTitle": "దీర్ఘ పొడి రోజులు",
+        "dryToleranceLine": "సహనం: {days} రో",
+        "dryTakeaway": "{total} లో {exceeded} సీజన్లలో పొడి కాలం {days} రోజులు దాటింది.",
+        "yieldTitle": "జిల్లా / రాష్ట్ర దిగుబడి చరిత్ర",
+        "yieldTakeaway": "5సం సగటు {avg} కిలో/హె · ధోరణి {trend}/సం · CV {cv}% (n={n}).",
+        "yieldAssociation": "Spearman ρ = {rho} (n={n}) vs వర్షం — సంబంధం మాత్రమే, కారణం కాదు.",
+        "yieldNoData": "{district} జిల్లాకు దిగుబడి డేటా లేదు: {reason}",
+        "priceTitle": "అధికారిక MSP & తాజా మండి",
+        "priceTakeaway": "MSP {latest} · మండి మోడల్ {mandi} ({date}). ధర అంచనా లేదు.",
+        "mspOnlyTakeaway": "అధికారిక MSP {latest}. తాజా మండి ధర అందుబాటులో లేదు.",
+        "tapHint": "విలువలు చూడటానికి బార్‌పై నొక్కండి",
+        "showTable": "డేటా పట్టిక",
+        "hideTable": "పట్టిక దాచు",
+        "noData": "డేటా లేదు",
+        "yearCol": "సంవత్సరం",
+        "valueCol": "విలువ",
+        "statusCol": "స్థితి"
+      },
+      "now": {
+        "soilTestTitle": "మీ నేల పరీక్ష స్థాయిలు",
+        "noSoilTestBtn": "నేల పరీక్ష జోడించు",
+        "weatherTitle": "ప్రస్తుత స్థానిక వాతావరణం",
+        "precipToday": "నేటి వర్షం",
+        "tempMax": "గరిష్ట ఉష్ణం",
+        "windMax": "గాలి వేగం"
+      },
+      "next": {
+        "sowingTitle": "7-రోజుల విత్తన & పొలం దినాలు",
+        "rainTitle": "వచ్చే 7 రోజుల వర్షం",
+        "rainTotal": "వచ్చే 7 రోజుల మొత్తం: {mm} మి.మీ"
+      }
+    }
   }
 }

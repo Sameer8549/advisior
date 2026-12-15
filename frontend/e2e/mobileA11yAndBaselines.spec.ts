@@ -159,6 +159,61 @@ test.describe("Mobile Layout, History Back, Pseudo-Loc, Perf & WCAG 2.2 AA", () 
         qSerious,
         `Axe serious/critical on Questions (${combo.code}): ${JSON.stringify(qSerious)}`,
       ).toEqual([]);
+
+      // Complete 4 questions -> Review -> Results -> WhySheet -> Breakdown baselines
+      for (let s = 0; s < 4; s++) {
+        await page.locator(".question-options button").first().click();
+        await page.locator(".question-primary button").click();
+      }
+      await expect(page.locator(".answer-review-screen")).toBeVisible();
+      await page.getByRole("button", { name: COPIES[combo.code].showMyCrops }).click();
+      await expect(page.locator(".results-screen")).toBeVisible({ timeout: 15_000 });
+      await page.screenshot({
+        path: path.join(
+          SCREENSHOT_DIR,
+          `results-${combo.code}-${combo.vp.width}x${combo.vp.height}.png`,
+        ),
+      });
+      const axeRes = await new AxeBuilder({ page }).analyze();
+      const resSerious = axeRes.violations.filter(
+        (v) => v.impact === "serious" || v.impact === "critical",
+      );
+      expect(
+        resSerious,
+        `Axe serious/critical on Results (${combo.code}): ${JSON.stringify(resSerious)}`,
+      ).toEqual([]);
+
+      // WhySheet baseline
+      await page.locator(".why-handle").click();
+      await expect(page.locator(".why-sheet.is-open")).toBeVisible();
+      await page.screenshot({
+        path: path.join(
+          SCREENSHOT_DIR,
+          `why-${combo.code}-${combo.vp.width}x${combo.vp.height}.png`,
+        ),
+      });
+      await page.locator(".why-close-btn").click();
+      await expect(page.locator(".why-sheet.is-open")).toHaveCount(0);
+
+      // Breakdown baseline (Past & Now)
+      await page.locator(".result-fit-button").click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.screenshot({
+        path: path.join(
+          SCREENSHOT_DIR,
+          `breakdown-now-${combo.code}-${combo.vp.width}x${combo.vp.height}.png`,
+        ),
+      });
+      await page.locator('[data-breakdown-tab="past"]').click();
+      await expect(page.getByTestId("breakdown-panel-past")).toBeVisible();
+      await page.screenshot({
+        path: path.join(
+          SCREENSHOT_DIR,
+          `breakdown-past-${combo.code}-${combo.vp.width}x${combo.vp.height}.png`,
+        ),
+      });
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
     }
 
     // Verify high-contrast mode passes axe-core on Settings + Home

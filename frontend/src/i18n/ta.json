@@ -639,5 +639,127 @@
     },
     "canvasAria": "{soil} மண்ணில் {crop} மற்றும் {rootCm} செ.மீ வேர் மண்டலத்துடன் வயல் குறுக்குவெட்டு.",
     "loading": "வயல் குறுக்குவெட்டு ஏற்றப்படுகிறது…"
+  },
+  "ux": {
+    "more": "மேலும்",
+    "onlineShort": "இணைப்பில்",
+    "offlineShort": "ஆஃப்லைன்",
+    "connectionStatusTitle": "இணைப்பு நிலை",
+    "onlineExplain": "நேரடி வானிலை, மண்டி விலை மற்றும் பயிர் ஆலோசனையுடன் இணைக்கப்பட்டுள்ளது.",
+    "offlineExplain": "ஆஃப்லைன் பயன்முறை. சேமித்த வானிலை தரவுடன் பயிர் பொருத்தம் தொடரும்.",
+    "staleUpdatedAgo": "{age} முன் புதுப்பிக்கப்பட்டது",
+    "sourcesLink": "ஆதாரங்கள்",
+    "resultsCounter": "{total} இல் {index}",
+    "moreActions": "மேலும் செயல்கள்",
+    "furrowFactors": {
+      "soil": "மண்",
+      "season": "பருவம்",
+      "rain": "மழை",
+      "water": "நீர்",
+      "soil_test": "மண் பரிசோதனை"
+    },
+    "insightsChips": {
+      "rainEnough": "{total} பருவங்களில் {adequate} இல் போதிய மழை",
+      "yieldTrend": "மகசூல் போக்கு {trend}/ஆண்டு ({year} வரை)",
+      "mspPrice": "MSP {price}",
+      "mandiLatest": "மண்டி {price}"
+    },
+    "sourcesSheet": {
+      "title": "தரவு ஆதாரங்கள் & புதுப்பிப்பு",
+      "expertReviewPending": "நிபுணர் மதிப்பாய்வு நிலுவையில்",
+      "liveBadge": "நேரடி",
+      "cachedBadge": "சேமிப்பு",
+      "staticBadge": "குறிப்பு",
+      "agronomyFriendlyName": "பிராந்திய வேளாண் மற்றும் பயிர் விதிகள்",
+      "weatherFriendlyName": "Open-Meteo வானிலை & மண் தரவு",
+      "periodLabel": "காலம்",
+      "licenceLabel": "உரிமம்",
+      "fetchedLabel": "பெறப்பட்டது",
+      "statusLabel": "நிலை"
+    },
+    "why": {
+      "listenAll": "அனைத்து பகுதிகளையும் கேட்க",
+      "sections": {
+        "fits": "ஏன் பொருந்துகிறது",
+        "watchOut": "எச்சரிக்கைகள்",
+        "whatIf": "என்ன மாறும்",
+        "sure": "எவ்வளவு உறுதி",
+        "actions": "செயல்கள்"
+      },
+      "youToldUs": "நீங்கள் கூறியது",
+      "cropNeeds": "பயிர் தேவை",
+      "severity": {
+        "info": "தகவல்",
+        "caution": "எச்சரிக்கை",
+        "high": "அதிக ஆபத்து"
+      },
+      "warnings": {
+        "rainShortTitle": "பருவமழை குறைவு ஆபத்து",
+        "rainShortBody": "{total} இல் {short} பருவங்களில் மழை குறைவாக இருந்தது. பாதுகாப்பு நீர்ப்பாசனம் திட்டமிடுங்கள்.",
+        "drySpellTitle": "வறண்ட நாட்கள் வரம்பு மீறல்",
+        "drySpellBody": "{total} இல் {exceeded} பருவங்களில் தொடர் வறட்சி {days} நாட்களைத் தாண்டியது.",
+        "phOutTitle": "மண் pH வரம்பிற்கு வெளியே உள்ளது",
+        "phOutBody": "அளந்த pH {ph} இப்பயிர் விரும்பும் {min}–{max} வரம்பிற்கு வெளியே உள்ளது.",
+        "heavyRainTitle": "அடுத்த 3 நாட்களில் பலத்த மழை",
+        "heavyRainBody": "{mm} மி.மீ மழை முன்னறிவிப்பு உள்ளது. நீர் வடியும் வரை விதைப்பை ஒத்திவையுங்கள்.",
+        "waterPeakTitle": "மானாவாரி நிலம் vs நீர் தேவை",
+        "waterPeakBody": "{crop} பயிருக்கு {need} நீர் தேவை உள்ளது; வறட்சி நேரத்தில் உயிர்காக்கும் பாசனம் செய்யுங்கள்.",
+        "kccTitle": "உள்ளூர் சரிபார்ப்பு & உதவி எண்",
+        "kccBody": "இங்கு பூச்சிக்கொல்லி அல்லது உர அளவு வழங்கப்படவில்லை. உள்ளூர் ஆலோசனைக்கு Kisan Call Centre (1800-180-1551) அழைக்கவும்."
+      },
+      "whatIf": {
+        "waterAlt": "சொட்டு நீர்ப்பாசனத்துடன்: நிலை #{rank} ({delta} புள்ளிகள்)",
+        "seasonAlt": "{season} பருவத்தில்: நிலை #{rank} ({delta} புள்ளிகள்)",
+        "addSoilTest": "மண் pH மற்றும் NPK மதிப்பிற்கு மண் நல அட்டையைச் சேர்க்கவும்.",
+        "noBetterWater": "நீர்ப்பாசன மாற்றம் பொருத்தத்தை மேலும் உயர்த்தாது."
+      },
+      "howSure": {
+        "inputsLabel": "வழங்கிய விவரங்கள்",
+        "completeness": "{total} இல் {provided} வயல் விவரங்கள் வழங்கப்பட்டுள்ளன",
+        "pendingNotice": "சரிபார்க்கப்படாத விதிகளுக்கு நிபுணர் மதிப்பாய்வு நிலுவையில் குறி இருக்கும்."
+      }
+    },
+    "breakdown": {
+      "tabs": {
+        "past": "கடந்தவை",
+        "now": "இப்போது",
+        "next": "அடுத்து"
+      },
+      "past": {
+        "rainTitle": "கடந்த பருவமழை",
+        "rainNeedBand": "பயிர் தேவை {min}–{max} மி.மீ",
+        "rainTakeaway": "{total} இல் {adequate} பருவங்களில் போதிய மழை (சராசரி {mean} மி.மீ).",
+        "dryTitle": "நீண்ட வறட்சி நாட்கள்",
+        "dryToleranceLine": "தாங்கும் திறன்: {days} நா",
+        "dryTakeaway": "{total} இல் {exceeded} பருவங்களில் வறட்சி {days} நாட்களைத் தாண்டியது.",
+        "yieldTitle": "மாவட்ட / மாநில மகசூல் வரலாறு",
+        "yieldTakeaway": "5ஆண்டு சராசரி {avg} கிலோ/ஹெ · போக்கு {trend}/ஆ · CV {cv}% (n={n}).",
+        "yieldAssociation": "Spearman ρ = {rho} (n={n}) vs மழை — தொடர்பு மட்டுமே, காரணம் அல்ல.",
+        "yieldNoData": "{district} மாவட்டத்திற்கு மகசூல் தரவு இல்லை: {reason}",
+        "priceTitle": "அதிகாரப்பூர்வ MSP & மண்டி விலை",
+        "priceTakeaway": "MSP {latest} · மண்டி விலை {mandi} ({date}). விலை கணிப்பு இல்லை.",
+        "mspOnlyTakeaway": "அதிகாரப்பூர்வ MSP {latest}. நேரடி மண்டி தரவு தற்போது இல்லை.",
+        "tapHint": "மதிப்புகளைப் பார்க்க பட்டையைத் தட்டவும்",
+        "showTable": "தரவு அட்டவணை",
+        "hideTable": "அட்டவணை மறை",
+        "noData": "தரவு இல்லை",
+        "yearCol": "ஆண்டு",
+        "valueCol": "மதிப்பு",
+        "statusCol": "நிலை"
+      },
+      "now": {
+        "soilTestTitle": "உங்கள் மண் பரிசோதனை மதிப்புகள்",
+        "noSoilTestBtn": "மண் பரிசோதனை சேர்",
+        "weatherTitle": "தற்போதைய உள்ளூர் வானிலை",
+        "precipToday": "இன்றைய மழை",
+        "tempMax": "உச்ச வெப்பம்",
+        "windMax": "காற்று வேகம்"
+      },
+      "next": {
+        "sowingTitle": "7-நாள் விதைப்பு & வயல் நாட்கள்",
+        "rainTitle": "அடுத்த 7 நாட்கள் மழை",
+        "rainTotal": "அடுத்த 7 நாட்கள் மொத்தம்: {mm} மி.மீ"
+      }
+    }
   }
 }

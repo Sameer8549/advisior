@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { I18N_COPY, LANGUAGE_TILES, type Locale } from "../i18n";
+import { I18N_COPY, LANGUAGE_TILES, type Locale, isReviewedLanguage } from "../i18n";
 import { API_BASE, type PushStatusResponse, fetchPushStatus } from "../api/client";
 import { useCachedQuery } from "../api/useCachedQuery";
 import type { IconName } from "../engine/advisor";
@@ -154,6 +154,12 @@ export function SettingsScreen({
             </span>
             <Icon name="chevron" />
           </button>
+          {!isReviewedLanguage(locale) && (
+            <div className="push-status-card" role="note">
+              <strong>{language}</strong>
+              <p>{t.aiNotice}</p>
+            </div>
+          )}
         </section>
       </div>
     </section>

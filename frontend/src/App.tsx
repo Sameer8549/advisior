@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
-import { I18N_COPY, type Locale, ensureLocaleLoaded, isReviewedLanguage } from "./i18n";
+import { I18N_COPY, type Locale, ensureLocaleLoaded } from "./i18n";
 import {
   type AdvisorDaysResponse,
   type OutlookResponse,
@@ -117,7 +117,6 @@ export default function App() {
   const [flooding, setFlooding] = useState(false);
   const [listening, setListening] = useState(false);
   const [questionStart, setQuestionStart] = useState(0);
-  const [dismissedAiNotice, setDismissedAiNotice] = useState<Record<string, boolean>>({});
   const [answers, setAnswers] = useState<Answers>({
     soil: "",
     season: "Kharif",
@@ -361,23 +360,7 @@ export default function App() {
     }
   }, [outlookQuery.data]);
 
-  const isNoticeDismissed = (lang: Locale) => {
-    if (dismissedAiNotice[lang]) return true;
-    try {
-      return sessionStorage.getItem(`advisior-ai-notice-${lang}`) === "1";
-    } catch {
-      return false;
-    }
-  };
-
-  const dismissNotice = (lang: Locale) => {
-    try {
-      sessionStorage.setItem(`advisior-ai-notice-${lang}`, "1");
-    } catch {
-      // Ignore storage failures.
-    }
-    setDismissedAiNotice((prev) => ({ ...prev, [lang]: true }));
-  };
+  const effectiveOffline = offlineMode || !isOnline;
 
   useEffect(() => {
     localStorage.setItem("crop-advisor-fields", JSON.stringify(fields));
@@ -480,9 +463,6 @@ export default function App() {
     navigate("location");
   };
 
-  const showAiNotice = !isReviewedLanguage(locale) && !isNoticeDismissed(locale);
-  const effectiveOffline = offlineMode || !isOnline;
-
   return (
     <main
       className={`app-shell text-size-${textSize} ${highContrast ? "high-contrast" : ""} ${dataSaver ? "data-saver" : ""} ${voiceOn ? "" : "voice-off"}`}
@@ -491,20 +471,6 @@ export default function App() {
       <div aria-live="polite" className="sr-only">
         {liveAnnouncement}
       </div>
-      {showAiNotice && (
-        <div className="ai-notice-banner" role="note">
-          <span>{t.aiNotice}</span>
-          <button onClick={() => dismissNotice(locale)} type="button">
-            {t.dismiss}
-          </button>
-        </div>
-      )}
-      {effectiveOffline && screen !== "splash" && screen !== "server-unreachable" && (
-        <div className="offline-mode-strip" role="status">
-          <Icon name="cloud" size={16} />
-          <span>{t.offlineBannerMode}</span>
-        </div>
-      )}
       {screen === "splash" && <Splash locale={locale} />}
       {screen === "server-unreachable" && (
         <ServerUnreachableScreen
@@ -627,10 +593,13 @@ export default function App() {
         {screen === "results" && (
           <ResultsScreen
             answers={answers}
+            cardRecommendations={cardRecommendations}
             dataSaver={dataSaver}
+            daysData={daysQuery.data}
             locale={locale}
             location={location}
             offlineMode={effectiveOffline}
+            onBack={() => navigate("review")}
             onOpenAsk={(ctx) => {
               setAskContext(ctx ?? null);
               navigate("ask");
@@ -654,7 +623,9 @@ export default function App() {
             }
             soilCard={soilCard}
             soilTest={soilTest}
-            cardRecommendations={cardRecommendations}
+            weatherData={weatherQuery.data}
+            weatherFromCache={weatherQuery.fromCache}
+            weatherUpdatedAt={weatherQuery.updatedAt}
           />
         )}
         {screen === "ask" && (

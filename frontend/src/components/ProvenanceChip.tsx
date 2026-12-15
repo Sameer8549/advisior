@@ -1,4 +1,5 @@
 import { I18N_COPY, type Locale } from "../i18n";
+import { sanitizeFriendlySourceLabel } from "../engine/whyAnalysis";
 import { Icon } from "./Icons";
 
 export function formatClockTime(isoOrDate?: string | null): string {
@@ -44,12 +45,24 @@ export function ProvenanceChip({
   compact?: boolean;
 }) {
   const t = I18N_COPY[locale];
-  const src = source?.trim() || "Crop Advisor";
+  const src = sanitizeFriendlySourceLabel(
+    source?.trim() || "Crop Advisor",
+    t.ux.sourcesSheet.agronomyFriendlyName,
+    locale,
+  );
   const timeStr = formatClockTime(fetchedAt);
   const ageStr =
     typeof cacheAgeSeconds === "number" && cacheAgeSeconds >= 0
       ? formatAgeDuration(cacheAgeSeconds)
       : "0s";
+  const parsedTime = fetchedAt ? Date.parse(fetchedAt) : NaN;
+  const isFreshLive =
+    !unavailable &&
+    !offlineResult &&
+    !cached &&
+    !Number.isNaN(parsedTime) &&
+    Date.now() - parsedTime <= 15 * 60 * 1000 &&
+    (typeof cacheAgeSeconds !== "number" || cacheAgeSeconds <= 15 * 60);
 
   const label = unavailable
     ? t.freshnessUnavailable.replace("{source}", src)
@@ -59,7 +72,7 @@ export function ProvenanceChip({
         ? `${t.freshnessOfflineCache.replace("{time}", timeStr).replace("{source}", src)} (${t.offlineLastUpdated.replace("{age}", ageStr)})`
         : t.freshnessUpdated.replace("{time}", timeStr).replace("{source}", src);
 
-  const ageBadge = !unavailable && !offlineResult && !cached && fetchedAt ? t.liveNote : null;
+  const ageBadge = isFreshLive ? t.ux.sourcesSheet.liveBadge : null;
 
   return (
     <div

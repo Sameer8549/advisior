@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
 import type { OutlookResponse, WeatherResponse } from "../api/client";
 import type { FieldLocation } from "../engine/advisor";
 import { Icon, Logo } from "../components/Icons";
-import { PrimaryButton, VoiceButton } from "../components/Chrome";
-import { ProvenanceChip } from "../components/ProvenanceChip";
+import { PrimaryButton } from "../components/Chrome";
+import { formatAgeDuration } from "../components/ProvenanceChip";
+
+const STALE_WEATHER_THRESHOLD_SECONDS = 15 * 60;
 
 export function HomeScreen({
   locale,
@@ -13,8 +16,6 @@ export function HomeScreen({
   weatherData,
   outlookData,
   weatherLoading,
-  weatherUpdatedAt,
-  weatherFromCache,
   weatherCacheAgeSeconds,
   languageLabel,
   onLanguage,
@@ -34,8 +35,8 @@ export function HomeScreen({
   weatherData: WeatherResponse | null;
   outlookData: OutlookResponse | null;
   weatherLoading: boolean;
-  weatherUpdatedAt: string | null;
-  weatherFromCache: boolean;
+  weatherUpdatedAt?: string | null;
+  weatherFromCache?: boolean;
   weatherCacheAgeSeconds: number;
   languageLabel: string;
   onLanguage: () => void;
@@ -49,8 +50,10 @@ export function HomeScreen({
   onOpenPlanner: () => void;
 }) {
   const t = I18N_COPY[locale];
-  const daily = weatherData?.daily ?? [];
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [connectionOpen, setConnectionOpen] = useState(false);
 
+  const daily = weatherData?.daily ?? [];
   const totalRain7d =
     weatherData?.status === "ok"
       ? Math.round(daily.reduce((sum, day) => sum + (day.precipitation_sum_mm ?? 0), 0))
@@ -67,7 +70,10 @@ export function HomeScreen({
         : t.rainOutlook
       : t.weatherUnavailable;
 
-  const isWeatherOk = weatherData?.status === "ok";
+  const ageSeconds = weatherCacheAgeSeconds || weatherData?.cache_age_seconds || 0;
+  const isStale = Boolean(
+    weatherData && ((!isOnline && ageSeconds >= 0) || ageSeconds > STALE_WEATHER_THRESHOLD_SECONDS),
+  );
 
   return (
     <section className="home-screen screen">
@@ -76,6 +82,16 @@ export function HomeScreen({
         <header className="home-topbar">
           <Logo label={t.appTitle} light />
           <div className="utility-chips">
+            <button
+              aria-expanded={connectionOpen}
+              aria-label={`${t.ux.connectionStatusTitle}: ${isOnline ? t.ux.onlineShort : t.ux.offlineShort}`}
+              className={`connection-dot-btn ${isOnline ? "is-online" : "is-offline"}`}
+              data-testid="home-connection-dot"
+              onClick={() => setConnectionOpen((v) => !v)}
+              type="button"
+            >
+              <span className="status-dot" aria-hidden="true" />
+            </button>
             <button
               aria-label={`${languageLabel} (${t.changeLanguage})`}
               onClick={onLanguage}
@@ -89,6 +105,24 @@ export function HomeScreen({
             </button>
           </div>
         </header>
+
+        {connectionOpen && (
+          <div className="connection-popover" data-testid="home-connection-popover" role="status">
+            <div>
+              <strong>{isOnline ? t.ux.onlineShort : t.ux.offlineShort}</strong>
+              <p>{isOnline ? t.ux.onlineExplain : t.ux.offlineExplain}</p>
+            </div>
+            <button
+              aria-label={t.dismiss}
+              className="popover-close-btn"
+              onClick={() => setConnectionOpen(false)}
+              type="button"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        )}
+
         <div className="field-greeting">
           <span>{t.homeGreeting}</span>
           <h1 tabIndex={-1}>{location.district}</h1>
@@ -96,7 +130,6 @@ export function HomeScreen({
             <Icon name="sprout" size={19} />
             {season}
           </div>
-          {!isOnline && <p className="offline-home-note">{t.offlineQuestionNote}</p>}
         </div>
         <div className="header-furrows">
           <span />
@@ -110,15 +143,11 @@ export function HomeScreen({
           <div>
             <small>{t.daysAdvisorTitle}</small>
             <strong>{rainHeading}</strong>
-            <ProvenanceChip
-              cacheAgeSeconds={weatherCacheAgeSeconds || weatherData?.cache_age_seconds}
-              cached={Boolean(weatherFromCache || weatherData?.cached)}
-              compact
-              fetchedAt={weatherData?.fetched_at || weatherUpdatedAt}
-              locale={locale}
-              source={weatherData?.source || t.weatherLiveSource}
-              unavailable={!weatherLoading && !isWeatherOk}
-            />
+            {isStale && (
+              <small className="card-stale-note" data-testid="home-card-stale-line">
+                {t.ux.staleUpdatedAgo.replace("{age}", formatAgeDuration(ageSeconds))}
+              </small>
+            )}
           </div>
           <b>
             {totalRain7d !== null ? t.weatherExpected7d.replace("{mm}", String(totalRain7d)) : "--"}
@@ -130,70 +159,94 @@ export function HomeScreen({
         <PrimaryButton extraClass="find-crop-button" onClick={onQuestions}>
           {t.findCrop}
         </PrimaryButton>
-        <div className="quiet-actions">
+
+        {/* At most two secondary actions visible cleanly above the fold */}
+        <div className="quiet-actions home-secondary-row">
           <button onClick={onOpenAsk} type="button">
             <span className="quiet-icon scan-color">
-              <Icon name="mic" size={29} />
+              <Icon name="mic" size={28} />
             </span>
             <span>
               <strong>{t.askAdvisorTitle}</strong>
               <small>{t.askAdvisorHint}</small>
             </span>
-            <Icon name="chevron" size={22} />
+            <Icon name="chevron" size={20} />
           </button>
-          <button onClick={onOpenPlanner} type="button">
+          <button
+            aria-expanded={moreOpen}
+            className="home-more-toggle"
+            data-testid="home-more-btn"
+            onClick={() => setMoreOpen((v) => !v)}
+            type="button"
+          >
             <span className="quiet-icon field-color">
-              <Icon name="calendar" size={29} />
+              <Icon name="field" size={28} />
             </span>
             <span>
-              <strong>{t.plannerTitle}</strong>
-              <small>{t.plannerHint}</small>
+              <strong>{t.ux.more}</strong>
+              <small>
+                {t.plannerTitle} · {t.mandiTitle} · {t.myFields}
+              </small>
             </span>
-            <Icon name="chevron" size={22} />
-          </button>
-          <button onClick={onOpenDays} type="button">
-            <span className="quiet-icon scan-color">
-              <Icon name="rain" size={29} />
-            </span>
-            <span>
-              <strong>{t.daysAdvisorTitle}</strong>
-              <small>{t.daysAdvisorHint}</small>
-            </span>
-            <Icon name="chevron" size={22} />
-          </button>
-          <button onClick={onOpenMandi} type="button">
-            <span className="quiet-icon field-color">
-              <Icon name="sprout" size={29} />
-            </span>
-            <span>
-              <strong>{t.mandiTitle}</strong>
-              <small>{t.mandiHint}</small>
-            </span>
-            <Icon name="chevron" size={22} />
-          </button>
-          <button onClick={onScan} type="button">
-            <span className="quiet-icon scan-color">
-              <Icon name="scan" size={29} />
-            </span>
-            <span>
-              <strong>{t.scanCard}</strong>
-              <small>{t.scanHint}</small>
-            </span>
-            <Icon name="chevron" size={22} />
-          </button>
-          <button onClick={onFields} type="button">
-            <span className="quiet-icon field-color">
-              <Icon name="field" size={29} />
-            </span>
-            <span>
-              <strong>{t.myFields}</strong>
-              <small>{t.fieldsHint}</small>
-            </span>
-            <Icon name="chevron" size={22} />
+            <Icon name="chevron" size={20} />
           </button>
         </div>
+
+        {moreOpen && (
+          <div className="quiet-actions home-more-drawer" data-testid="home-more-drawer">
+            <button onClick={onOpenPlanner} type="button">
+              <span className="quiet-icon field-color">
+                <Icon name="calendar" size={26} />
+              </span>
+              <span>
+                <strong>{t.plannerTitle}</strong>
+                <small>{t.plannerHint}</small>
+              </span>
+              <Icon name="chevron" size={20} />
+            </button>
+            <button onClick={onOpenDays} type="button">
+              <span className="quiet-icon scan-color">
+                <Icon name="rain" size={26} />
+              </span>
+              <span>
+                <strong>{t.daysAdvisorTitle}</strong>
+                <small>{t.daysAdvisorHint}</small>
+              </span>
+              <Icon name="chevron" size={20} />
+            </button>
+            <button onClick={onOpenMandi} type="button">
+              <span className="quiet-icon field-color">
+                <Icon name="sprout" size={26} />
+              </span>
+              <span>
+                <strong>{t.mandiTitle}</strong>
+                <small>{t.mandiHint}</small>
+              </span>
+              <Icon name="chevron" size={20} />
+            </button>
+            <button onClick={onScan} type="button">
+              <span className="quiet-icon scan-color">
+                <Icon name="scan" size={26} />
+              </span>
+              <span>
+                <strong>{t.scanCard}</strong>
+                <small>{t.scanHint}</small>
+              </span>
+              <Icon name="chevron" size={20} />
+            </button>
+            <button onClick={onFields} type="button">
+              <span className="quiet-icon field-color">
+                <Icon name="field" size={26} />
+              </span>
+              <span>
+                <strong>{t.myFields}</strong>
+                <small>{t.fieldsHint}</small>
+              </span>
+              <Icon name="chevron" size={20} />
+            </button>
+          </div>
+        )}
       </div>
-      <VoiceButton label={t.voicePrompt} listening={false} onClick={onOpenAsk} />
     </section>
   );
 }

@@ -625,5 +625,127 @@
     },
     "canvasAria": "Field cross-section for {crop} in {soil} soil with {rootCm} cm root zone. Tap horizon chips or open the data table for exact numbers.",
     "loading": "Loading field cross-section…"
+  },
+  "ux": {
+    "more": "More",
+    "onlineShort": "Online",
+    "offlineShort": "Offline",
+    "connectionStatusTitle": "Connection status",
+    "onlineExplain": "Connected to live weather, mandi prices, and grounded crop guidance.",
+    "offlineExplain": "Offline mode active. Crop matching continues using cached field weather when available.",
+    "staleUpdatedAgo": "updated {age} ago",
+    "sourcesLink": "Sources",
+    "resultsCounter": "{index} of {total}",
+    "moreActions": "More actions",
+    "furrowFactors": {
+      "soil": "Soil",
+      "season": "Season",
+      "rain": "Rain",
+      "water": "Water",
+      "soil_test": "Soil test"
+    },
+    "insightsChips": {
+      "rainEnough": "Rain was enough in {adequate} of {total} seasons",
+      "yieldTrend": "Yield trend {trend}/yr (to {year})",
+      "mspPrice": "MSP {price}",
+      "mandiLatest": "Mandi {price}"
+    },
+    "sourcesSheet": {
+      "title": "Sources & freshness",
+      "expertReviewPending": "Expert review pending",
+      "liveBadge": "Live",
+      "cachedBadge": "Cached",
+      "staticBadge": "Reference",
+      "agronomyFriendlyName": "Regional Agronomy & Crop Rules",
+      "weatherFriendlyName": "Open-Meteo Weather & Soil Telemetry",
+      "periodLabel": "Period",
+      "licenceLabel": "Licence",
+      "fetchedLabel": "Fetched",
+      "statusLabel": "Status"
+    },
+    "why": {
+      "listenAll": "Listen to all sections",
+      "sections": {
+        "fits": "Why it fits",
+        "watchOut": "Watch out",
+        "whatIf": "What would change",
+        "sure": "How sure",
+        "actions": "Actions"
+      },
+      "youToldUs": "You told us",
+      "cropNeeds": "Crop needs",
+      "severity": {
+        "info": "Info",
+        "caution": "Caution",
+        "high": "High risk"
+      },
+      "warnings": {
+        "rainShortTitle": "Seasonal rainfall shortfall risk",
+        "rainShortBody": "Rain fell below crop need in {short} of {total} past seasons. Plan protective irrigation.",
+        "drySpellTitle": "Dry-spell breaks exceeded tolerance",
+        "drySpellBody": "Consecutive dry days exceeded {days} days in {exceeded} of {total} seasons.",
+        "phOutTitle": "Measured soil pH outside range",
+        "phOutBody": "Soil pH {ph} falls outside {min}–{max} preferred by this crop.",
+        "heavyRainTitle": "Heavy rain in next 3 days",
+        "heavyRainBody": "Forecast shows {mm} mm peak daily rain ahead. Delay sowing until field drains.",
+        "waterPeakTitle": "Rainfed plot vs peak water need",
+        "waterPeakBody": "{crop} has {need} water demand; arrange mulch or life-saving irrigation during dry spells.",
+        "kccTitle": "Local verification & helpline",
+        "kccBody": "No pesticide or fertiliser dosage is given here. For local variety or dose guidance, call Kisan Call Centre (1800-180-1551) or your agriculture officer."
+      },
+      "whatIf": {
+        "waterAlt": "With drip irrigation: rank #{rank} ({delta} pts)",
+        "seasonAlt": "In {season} season: rank #{rank} ({delta} pts)",
+        "addSoilTest": "Add a Soil Health Card or lab test to score soil pH and NPK against this crop.",
+        "noBetterWater": "Irrigation change does not improve fit further."
+      },
+      "howSure": {
+        "inputsLabel": "Inputs supplied",
+        "completeness": "{provided} of {total} field signals provided",
+        "pendingNotice": "Unverified agronomy rules carry an Expert review pending flag until regional ICAR/UAS sign-off."
+      }
+    },
+    "breakdown": {
+      "tabs": {
+        "past": "Past",
+        "now": "Now",
+        "next": "Next"
+      },
+      "past": {
+        "rainTitle": "Past Seasonal Rainfall",
+        "rainNeedBand": "Crop need {min}–{max} mm",
+        "rainTakeaway": "Rain was enough in {adequate} of {total} past seasons (mean {mean} mm).",
+        "dryTitle": "Longest Dry Spells",
+        "dryToleranceLine": "Tolerance: {days} d",
+        "dryTakeaway": "Dry spells exceeded {days} days in {exceeded} of {total} past seasons.",
+        "yieldTitle": "District / State Yield History",
+        "yieldTakeaway": "5y avg {avg} kg/ha · trend {trend}/yr · variability CV {cv}% (n={n}).",
+        "yieldAssociation": "Spearman ρ = {rho} (n={n}) vs seasonal rain — association, not cause.",
+        "yieldNoData": "No yield data for {district}: {reason}",
+        "priceTitle": "Official MSP & Latest Mandi",
+        "priceTakeaway": "MSP {latest} · mandi modal {mandi} ({date}). Prices are historical/latest only.",
+        "mspOnlyTakeaway": "Official MSP {latest}. Latest mandi arrival unavailable right now.",
+        "tapHint": "Tap bars to inspect exact values",
+        "showTable": "Data table",
+        "hideTable": "Hide table",
+        "noData": "Data unavailable",
+        "yearCol": "Year",
+        "valueCol": "Value",
+        "statusCol": "Status"
+      },
+      "now": {
+        "soilTestTitle": "Your soil test ratings",
+        "noSoilTestBtn": "Add soil test",
+        "weatherTitle": "Current local weather",
+        "precipToday": "Rain today",
+        "tempMax": "Max temp",
+        "windMax": "Wind max"
+      },
+      "next": {
+        "sowingTitle": "7-Day Sowing & Field Windows",
+        "rainTitle": "7-Day Forecast Rainfall",
+        "rainTotal": "Total next 7 days: {mm} mm"
+      }
+    }
   }
 }
