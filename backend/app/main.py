@@ -30,6 +30,7 @@ from app.routers import (
     soil_card,
     voice,
     weather,
+    whatsapp,
 )
 from app.services.db import check_db_ready
 from app.services.kb import load_kb_index
@@ -181,6 +182,7 @@ def create_app(
     app.include_router(push.router)
     app.include_router(soil.router)
     app.include_router(community.router)
+    app.include_router(whatsapp.router)
     return app
 
 

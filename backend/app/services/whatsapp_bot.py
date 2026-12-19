@@ -1,0 +1,752 @@
+"""Conversation state machine for Advisior WhatsApp bot (5 languages, privacy-minimal)."""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+import time
+from collections import defaultdict, deque
+from functools import lru_cache
+from typing import Any
+
+from app.config import DATA_DIR, Settings
+from app.providers.registry import ProviderRegistry
+from app.schemas import (
+    AskCropContext,
+    AskRequest,
+    LangCode,
+    RainLevel,
+    RecommendRequest,
+    Season,
+    SoilType,
+    VoiceUnderstandRequest,
+    WaterSource,
+)
+from app.services.ask import answer_ask_question
+from app.services.mandi import get_mandi_prices
+from app.services.rules import recommend_crops
+from app.services.voice import transcribe_voice, understand_transcript
+from app.services.weather import get_outlook, get_weather
+from app.services.whatsapp_providers import (
+    InboundWhatsAppMessage,
+    MediaTooLargeError,
+    OutboundOption,
+    WhatsAppProviderAdapter,
+)
+
+logger = logging.getLogger("advisior.whatsapp.bot")
+
+SUPPORTED_LOCALES: tuple[LangCode, ...] = ("en", "kn", "hi", "te", "ta")
+LANG_TO_BCP47: dict[LangCode, str] = {
+    "en": "en-IN",
+    "kn": "kn-IN",
+    "hi": "hi-IN",
+    "te": "te-IN",
+    "ta": "ta-IN",
+}
+TWILIO_MAX_VOICE_BYTES = 512 * 1024
+
+
+class WhatsAppRateLimiter:
+    """In-memory sliding-window rate limiter keyed strictly by phone_hash."""
+
+    def __init__(self, *, max_requests: int, window_seconds: float = 60.0) -> None:
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def allow(self, key: str, now: float | None = None) -> bool:
+        t = time.monotonic() if now is None else now
+        bucket = self._hits[key]
+        cutoff = t - self.window_seconds
+        while bucket and bucket[0] <= cutoff:
+            bucket.popleft()
+        if len(bucket) >= self.max_requests:
+            return False
+        bucket.append(t)
+        return True
+
+
+@lru_cache(maxsize=1)
+def load_whatsapp_catalog() -> dict[str, Any]:
+    path = DATA_DIR / "whatsapp_messages.json"
+    with path.open("r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _msgs(locale: str | None) -> dict[str, Any]:
+    cat = load_whatsapp_catalog()
+    loc = locale if locale in SUPPORTED_LOCALES else "en"
+    return cat["messages"][loc]
+
+
+def _language_options() -> list[OutboundOption]:
+    cat = load_whatsapp_catalog()
+    return [
+        OutboundOption(id=item["id"], title=item["title"], description=item["description"])
+        for item in cat["languages"]
+    ]
+
+
+def _slot_options(slot: str, locale: str) -> list[OutboundOption]:
+    opts = _msgs(locale)["options"][slot]
+    return [OutboundOption(id=f"{slot}:{key}", title=label) for key, label in opts.items()]
+
+
+def _match_choice(msg: InboundWhatsAppMessage, options: list[OutboundOption]) -> str | None:
+    if msg.selection_id:
+        for opt in options:
+            if msg.selection_id == opt.id:
+                return opt.id
+    raw = msg.text.strip().lower()
+    if not raw:
+        return None
+    if raw.isdigit():
+        idx = int(raw)
+        if 1 <= idx <= len(options):
+            return options[idx - 1].id
+    for opt in options:
+        key = opt.id.split(":", 1)[-1].lower()
+        if raw == opt.id.lower() or raw == key or raw == opt.title.strip().lower():
+            return opt.id
+    return None
+
+
+def _is_stop_command(text: str) -> bool:
+    norm = text.strip().lower()
+    return norm in {w.lower() for w in load_whatsapp_catalog()["stop_words"]}
+
+
+def _is_start_command(text: str) -> bool:
+    norm = text.strip().lower()
+    return norm in {w.lower() for w in load_whatsapp_catalog()["start_words"]}
+
+
+def _save_session(
+    storage: Any,
+    phone_hash: str,
+    session: dict[str, Any],
+    settings: Settings,
+) -> None:
+    storage.upsert_whatsapp_session(
+        phone_hash,
+        locale=session.get("locale"),
+        opted_in=bool(session.get("opted_in")),
+        opted_out=bool(session.get("opted_out")),
+        step=str(session.get("step") or "welcome"),
+        answers=session.get("answers") or {},
+        ttl_minutes=settings.WHATSAPP_SESSION_TTL_MINUTES,
+    )
+
+
+async def _send_language_picker(
+    adapter: WhatsAppProviderAdapter, to_phone: str, locale: str
+) -> None:
+    m = _msgs(locale)
+    await adapter.send_list(to_phone, m["lang_prompt"], m["lang_button"], _language_options())
+
+
+async def _send_menu(adapter: WhatsAppProviderAdapter, to_phone: str, locale: str) -> None:
+    m = _msgs(locale)
+    await adapter.send_buttons(
+        to_phone,
+        m["menu_prompt"],
+        [
+            OutboundOption(id="menu:find", title=m["menu_find_crop"]),
+            OutboundOption(id="menu:ask", title=m["menu_ask"]),
+            OutboundOption(id="menu:lang", title=m["menu_lang"]),
+        ],
+    )
+
+
+async def _prompt_step(adapter: WhatsAppProviderAdapter, to_phone: str, step: str, locale: str) -> None:
+    m = _msgs(locale)
+    if step == "q_soil":
+        await adapter.send_list(to_phone, m["q_soil"], m["list_button"], _slot_options("soil", locale))
+    elif step == "q_season":
+        await adapter.send_buttons(to_phone, m["q_season"], _slot_options("season", locale))
+    elif step == "q_rain":
+        await adapter.send_buttons(to_phone, m["q_rain"], _slot_options("rain", locale))
+    elif step == "q_water":
+        await adapter.send_list(to_phone, m["q_water"], m["list_button"], _slot_options("water", locale))
+    else:
+        await _send_menu(adapter, to_phone, locale)
+
+
+def _next_missing_step(answers: dict[str, Any]) -> str | None:
+    for slot, step in (
+        ("soil", "q_soil"),
+        ("season", "q_season"),
+        ("rain", "q_rain"),
+        ("water", "q_water"),
+    ):
+        if not answers.get(slot):
+            return step
+    return None
+
+
+def _format_voice_summary(draft: dict[str, str], locale: str) -> str:
+    opts = _msgs(locale)["options"]
+    parts = []
+    for slot in ("soil", "season", "rain", "water"):
+        val = draft.get(slot)
+        if val and val in opts[slot]:
+            parts.append(opts[slot][val])
+    return ", ".join(parts)
+
+
+async def _maybe_send_voice_reply(
+    *,
+    adapter: WhatsAppProviderAdapter,
+    to_phone: str,
+    text: str,
+    locale: LangCode,
+    registry: ProviderRegistry,
+    settings: Settings,
+) -> None:
+    """Optionally send Sarvam bulbul:v3 native Ogg/Opus voice reply as an audio-only message."""
+    if not settings.WHATSAPP_SEND_VOICE_REPLIES or not registry.sarvam.configured:
+        return
+    try:
+        res = await registry.sarvam.tts(
+            text[:450],
+            language_code=LANG_TO_BCP47[locale],
+            output_audio_codec="opus",
+            speech_sample_rate=24000,
+            timeout_s=10.0,
+        )
+        audio_bytes = base64.b64decode(res.data.audio_base64)
+        if adapter.provider_name == "twilio" and len(audio_bytes) > TWILIO_MAX_VOICE_BYTES:
+            logger.info("Skipping Twilio voice reply: %d bytes > 512 KB.", len(audio_bytes))
+            return
+        await adapter.send_audio(to_phone, audio_bytes, mime_type="audio/ogg; codecs=opus")
+    except Exception:
+        logger.warning("Optional WhatsApp voice reply skipped due to TTS error.")
+
+
+async def _send_recommendations(
+    *,
+    adapter: WhatsAppProviderAdapter,
+    to_phone: str,
+    locale: LangCode,
+    answers: dict[str, Any],
+    registry: ProviderRegistry,
+    settings: Settings,
+) -> None:
+    m = _msgs(locale)
+    req = RecommendRequest(
+        soil=SoilType(answers["soil"]),
+        season=Season(answers["season"]),
+        rain=RainLevel(answers["rain"]),
+        water=WaterSource(answers["water"]),
+        locale=locale,
+    )
+    resp = recommend_crops(req, settings=settings)
+    if not resp.recommendations:
+        await adapter.send_text(to_phone, m["results_empty"])
+        return
+
+    lines = [m["results_header"], ""]
+    for idx, crop in enumerate(resp.recommendations[:3], start=1):
+        name = crop.local.get(locale) or crop.name
+        show_en = locale != "en" and name.lower() != crop.name.lower()
+        title = f"{idx}. {name}" + (f" ({crop.name})" if show_en else "")
+        reason = (crop.why[0] if crop.why else crop.reason or "").strip()
+        meta = f"   {crop.fit} · {crop.water} · {crop.duration} · {crop.risk}"
+        lines.append(title)
+        lines.append(meta)
+        if reason:
+            lines.append(f"   {reason}")
+    lines.append("")
+    lines.append(m["results_footer"])
+    if settings.WHATSAPP_PUBLIC_APP_URL.strip():
+        lines.append(m["results_more"].format(url=settings.WHATSAPP_PUBLIC_APP_URL.strip()))
+    body = "\n".join(lines)
+    await adapter.send_text(to_phone, body)
+    await _maybe_send_voice_reply(
+        adapter=adapter,
+        to_phone=to_phone,
+        text=body,
+        locale=locale,
+        registry=registry,
+        settings=settings,
+    )
+
+
+async def _handle_location(
+    *,
+    msg: InboundWhatsAppMessage,
+    session: dict[str, Any],
+    adapter: WhatsAppProviderAdapter,
+    registry: ProviderRegistry,
+    settings: Settings,
+) -> None:
+    locale: LangCode = session.get("locale") or "en"
+    m = _msgs(locale)
+    lat = round(float(msg.latitude or 0.0), 2)
+    lon = round(float(msg.longitude or 0.0), 2)
+    answers = session["answers"]
+    answers["lat"] = lat
+    answers["lon"] = lon
+
+    lines = [m["location_header"]]
+    if msg.location_label:
+        lines.append(msg.location_label)
+
+    weather = await get_weather(lat, lon, registry=registry, settings=settings)
+    if weather.status == "ok" and weather.daily:
+        tmax_vals = [d.temp_max_c for d in weather.daily if d.temp_max_c is not None]
+        tmin_vals = [d.temp_min_c for d in weather.daily if d.temp_min_c is not None]
+        tmax = round(max(tmax_vals), 1) if tmax_vals else "--"
+        tmin = round(min(tmin_vals), 1) if tmin_vals else "--"
+        rain = round(sum(d.precipitation_sum_mm or 0.0 for d in weather.daily), 1)
+        lines.append(m["location_weather"].format(tmax=tmax, tmin=tmin, rain=rain))
+    else:
+        lines.append(m["location_weather_none"])
+
+    has_season = answers.get("season") in {"kharif", "rabi", "zaid"}
+    season_enum = Season(answers["season"]) if has_season else Season.KHARIF
+    outlook = await get_outlook(lat, lon, season_enum, registry=registry, settings=settings)
+    if outlook.status == "ok" and outlook.rain_level and outlook.mean_precipitation_mm is not None:
+        lines.append(
+            m["location_outlook"].format(
+                level=outlook.rain_level, mean_mm=round(outlook.mean_precipitation_mm)
+            )
+        )
+
+    mandi = await get_mandi_prices(
+        state="Karnataka",
+        district="",
+        commodity="",
+        lat=lat,
+        lon=lon,
+        locale=locale,
+        registry=registry,
+        settings=settings,
+    )
+    if mandi.status == "ok" and mandi.records:
+        top = mandi.records[0]
+        lines.append(
+            m["location_mandi"].format(
+                crop=top.commodity,
+                price=top.modal_price if top.modal_price is not None else "--",
+                market=top.market,
+                date=top.arrival_date,
+            )
+        )
+    else:
+        lines.append(m["location_mandi_none"])
+
+    await adapter.send_text(msg.sender_phone, "\n".join(lines))
+
+
+async def _handle_ask(
+    *,
+    question: str,
+    session: dict[str, Any],
+    adapter: WhatsAppProviderAdapter,
+    to_phone: str,
+    registry: ProviderRegistry,
+    settings: Settings,
+) -> None:
+    locale: LangCode = session.get("locale") or "en"
+    m = _msgs(locale)
+    answers = session.get("answers") or {}
+    context = None
+    if answers.get("soil") or answers.get("season"):
+        context = AskCropContext(
+            soil=answers.get("soil"),
+            season=answers.get("season"),
+            rain=answers.get("rain"),
+            water=answers.get("water"),
+        )
+    has_season = answers.get("season") in {"kharif", "rabi", "zaid"}
+    season_enum = Season(answers["season"]) if has_season else Season.KHARIF
+    req = AskRequest(
+        question=question[: settings.WHATSAPP_MAX_TEXT_CHARS],
+        lang=locale,
+        ui_lang=locale,
+        lat=float(answers.get("lat") or 12.9716),
+        lon=float(answers.get("lon") or 77.5946),
+        season=season_enum,
+        context=context,
+    )
+    result = await answer_ask_question(req, registry=registry, settings=settings)
+    parts = [result.answer.strip()]
+    if result.citations:
+        cite_lines = [
+            f"- {c.title}: {c.url}" if c.url else f"- {c.title}" for c in result.citations[:3]
+        ]
+        parts.append(f"{m['sources_label']}:\n" + "\n".join(cite_lines))
+    body = "\n\n".join(p for p in parts if p)
+    await adapter.send_text(to_phone, body)
+    await _maybe_send_voice_reply(
+        adapter=adapter,
+        to_phone=to_phone,
+        text=result.answer,
+        locale=locale,
+        registry=registry,
+        settings=settings,
+    )
+
+
+async def _handle_voice(
+    *,
+    msg: InboundWhatsAppMessage,
+    session: dict[str, Any],
+    phone_hash: str,
+    adapter: WhatsAppProviderAdapter,
+    storage: Any,
+    registry: ProviderRegistry,
+    settings: Settings,
+) -> None:
+    locale: LangCode = session.get("locale") or "en"
+    m = _msgs(locale)
+    try:
+        downloaded = await adapter.download_media(msg.media_ref, fallback_mime=msg.media_mime)
+    except MediaTooLargeError:
+        await adapter.send_text(msg.sender_phone, m["media_too_large"])
+        return
+    except Exception:
+        logger.warning("WhatsApp media download failed (provider=%s).", adapter.provider_name)
+        await adapter.send_text(msg.sender_phone, m["voice_failed"])
+        return
+
+    try:
+        stt = await transcribe_voice(
+            downloaded.content,
+            filename=downloaded.filename,
+            content_type=downloaded.content_type,
+            lang=locale,
+            declared_duration_s=None,
+            registry=registry,
+        )
+    except Exception:
+        await adapter.send_text(msg.sender_phone, m["voice_failed"])
+        return
+
+    transcript = (stt.transcript or "").strip()
+    if not transcript:
+        await adapter.send_text(msg.sender_phone, m["voice_failed"])
+        return
+
+    # Always discard audio bytes immediately (never stored or logged).
+    del downloaded
+
+    step = session.get("step") or "menu"
+    if step == "ask":
+        await _handle_ask(
+            question=transcript,
+            session=session,
+            adapter=adapter,
+            to_phone=msg.sender_phone,
+            registry=registry,
+            settings=settings,
+        )
+        return
+
+    # Guided slot extraction -> ALWAYS confirm with the farmer before acting.
+    try:
+        understood = await understand_transcript(
+            VoiceUnderstandRequest(transcript=transcript, lang=locale),
+            registry=registry,
+            settings=settings,
+        )
+        draft: dict[str, str] = {}
+        for slot in ("soil", "season", "rain", "water"):
+            val = getattr(understood, slot, None)
+            if val is not None:
+                draft[slot] = val.value if hasattr(val, "value") else str(val)
+    except Exception:
+        draft = {}
+
+    if not draft:
+        # No structured slot recognised -> treat as a free question via /v1/ask pipeline.
+        await _handle_ask(
+            question=transcript,
+            session=session,
+            adapter=adapter,
+            to_phone=msg.sender_phone,
+            registry=registry,
+            settings=settings,
+        )
+        return
+
+    # Store ONLY normalized enum draft (never raw transcript text).
+    session["answers"]["pending_voice"] = draft
+    session["step"] = "confirm_voice"
+    _save_session(storage, phone_hash, session, settings)
+    summary = _format_voice_summary(draft, locale)
+    await adapter.send_buttons(
+        msg.sender_phone,
+        m["voice_confirm"].format(summary=summary),
+        [
+            OutboundOption(id="confirm:yes", title=m["btn_yes"]),
+            OutboundOption(id="confirm:no", title=m["btn_no"]),
+        ],
+    )
+
+
+async def handle_inbound_message(
+    msg: InboundWhatsAppMessage,
+    *,
+    phone_hash: str,
+    adapter: WhatsAppProviderAdapter,
+    storage: Any,
+    registry: ProviderRegistry,
+    settings: Settings,
+) -> None:
+    """Process one normalized WhatsApp message against the privacy-minimal state machine."""
+    try:
+        await _dispatch_message(
+            msg,
+            phone_hash=phone_hash,
+            adapter=adapter,
+            storage=storage,
+            registry=registry,
+            settings=settings,
+        )
+    except Exception:
+        logger.exception("Unhandled error in WhatsApp bot turn (provider=%s).", adapter.provider_name)
+        session = storage.get_whatsapp_session(phone_hash) or {}
+        locale = session.get("locale") or "en"
+        await adapter.send_text(msg.sender_phone, _msgs(locale)["error_generic"])
+
+
+async def _dispatch_message(
+    msg: InboundWhatsAppMessage,
+    *,
+    phone_hash: str,
+    adapter: WhatsAppProviderAdapter,
+    storage: Any,
+    registry: ProviderRegistry,
+    settings: Settings,
+) -> None:
+    session = storage.get_whatsapp_session(phone_hash)
+    text_clean = msg.text.strip()
+
+    # 1. Global STOP / opt-out check (highest priority).
+    if msg.kind in {"text", "button"} and (
+        msg.selection_id == "opt:stop" or _is_stop_command(text_clean)
+    ):
+        locale = session.get("locale") if session else "en"
+        storage.upsert_whatsapp_session(
+            phone_hash,
+            locale=locale,
+            opted_in=False,
+            opted_out=True,
+            step="stopped",
+            answers={},
+            ttl_minutes=settings.WHATSAPP_SESSION_TTL_MINUTES,
+        )
+        await adapter.send_text(msg.sender_phone, _msgs(locale)["stopped"])
+        return
+
+    # 2. If opted out, stay silent unless user explicitly sends START.
+    if session and session.get("opted_out"):
+        if msg.kind == "text" and _is_start_command(text_clean):
+            session = {
+                "locale": session.get("locale"),
+                "opted_in": True,
+                "opted_out": False,
+                "step": "lang",
+                "answers": {},
+            }
+            _save_session(storage, phone_hash, session, settings)
+            await _send_language_picker(adapter, msg.sender_phone, session.get("locale") or "en")
+        return
+
+    # 3. Abuse guards: unsupported media & oversized text.
+    if msg.kind == "unsupported":
+        locale = session.get("locale") if session else "en"
+        await adapter.send_text(msg.sender_phone, _msgs(locale)["media_unsupported"])
+        return
+    if msg.kind == "text" and len(text_clean) > settings.WHATSAPP_MAX_TEXT_CHARS:
+        locale = session.get("locale") if session else "en"
+        await adapter.send_text(
+            msg.sender_phone,
+            _msgs(locale)["text_too_long"].format(max_chars=settings.WHATSAPP_MAX_TEXT_CHARS),
+        )
+        return
+
+    # 4. First-time user -> send consent & opt-in notice with Start / Stop buttons.
+    if session is None:
+        session = {"locale": "en", "opted_in": False, "opted_out": False, "step": "welcome", "answers": {}}
+        _save_session(storage, phone_hash, session, settings)
+        m = _msgs("en")
+        await adapter.send_buttons(
+            msg.sender_phone,
+            m["welcome"],
+            [
+                OutboundOption(id="opt:start", title=m["btn_start"]),
+                OutboundOption(id="opt:stop", title=m["btn_stop"]),
+            ],
+        )
+        return
+
+    # 5. Handle pending opt-in confirmation.
+    if not session.get("opted_in"):
+        if msg.selection_id == "opt:start" or _is_start_command(text_clean) or text_clean == "1":
+            session["opted_in"] = True
+            session["step"] = "lang"
+            _save_session(storage, phone_hash, session, settings)
+            await _send_language_picker(adapter, msg.sender_phone, session.get("locale") or "en")
+        else:
+            m = _msgs("en")
+            await adapter.send_buttons(
+                msg.sender_phone,
+                m["welcome"],
+                [
+                    OutboundOption(id="opt:start", title=m["btn_start"]),
+                    OutboundOption(id="opt:stop", title=m["btn_stop"]),
+                ],
+            )
+        return
+
+    locale: LangCode = session.get("locale") or "en"
+    step = str(session.get("step") or "menu")
+
+    # 6. Shared location works from any opted-in step.
+    if msg.kind == "location":
+        await _handle_location(
+            msg=msg, session=session, adapter=adapter, registry=registry, settings=settings
+        )
+        _save_session(storage, phone_hash, session, settings)
+        return
+
+    # 7. Voice note transcription -> confirmation gate before acting.
+    if msg.kind == "audio":
+        await _handle_voice(
+            msg=msg,
+            session=session,
+            phone_hash=phone_hash,
+            adapter=adapter,
+            storage=storage,
+            registry=registry,
+            settings=settings,
+        )
+        return
+
+    # 8. Language selection step.
+    if step == "lang":
+        chosen = _match_choice(msg, _language_options())
+        if chosen and chosen.startswith("lang:"):
+            new_loc = chosen.split(":", 1)[1]
+            if new_loc in SUPPORTED_LOCALES:
+                session["locale"] = new_loc
+                session["step"] = "menu"
+                _save_session(storage, phone_hash, session, settings)
+                await _send_menu(adapter, msg.sender_phone, new_loc)
+                return
+        await _send_language_picker(adapter, msg.sender_phone, locale)
+        return
+
+    # 9. Voice confirmation gate.
+    if step == "confirm_voice":
+        m = _msgs(locale)
+        confirm_opts = [
+            OutboundOption(id="confirm:yes", title=m["btn_yes"]),
+            OutboundOption(id="confirm:no", title=m["btn_no"]),
+        ]
+        chosen = _match_choice(msg, confirm_opts)
+        draft = session["answers"].pop("pending_voice", None) or {}
+        if chosen == "confirm:yes" and draft:
+            for slot in ("soil", "season", "rain", "water"):
+                if slot in draft:
+                    session["answers"][slot] = draft[slot]
+            nxt = _next_missing_step(session["answers"])
+            if nxt is None:
+                session["step"] = "menu"
+                _save_session(storage, phone_hash, session, settings)
+                await _send_recommendations(
+                    adapter=adapter,
+                    to_phone=msg.sender_phone,
+                    locale=locale,
+                    answers=session["answers"],
+                    registry=registry,
+                    settings=settings,
+                )
+            else:
+                session["step"] = nxt
+                _save_session(storage, phone_hash, session, settings)
+                await _prompt_step(adapter, msg.sender_phone, nxt, locale)
+            return
+        nxt = _next_missing_step(session["answers"]) or "q_soil"
+        session["step"] = nxt
+        _save_session(storage, phone_hash, session, settings)
+        await adapter.send_text(msg.sender_phone, m["voice_cleared"])
+        await _prompt_step(adapter, msg.sender_phone, nxt, locale)
+        return
+
+    # 9b. Explicit menu button taps work from any opted-in step (never trapped in Q1-Q4).
+    m = _msgs(locale)
+    menu_opts = [
+        OutboundOption(id="menu:find", title=m["menu_find_crop"]),
+        OutboundOption(id="menu:ask", title=m["menu_ask"]),
+        OutboundOption(id="menu:lang", title=m["menu_lang"]),
+    ]
+    if msg.kind == "button" and msg.selection_id in {"menu:find", "menu:ask", "menu:lang"}:
+        menu_choice = msg.selection_id
+    elif step in {"menu", "ask"}:
+        menu_choice = _match_choice(msg, menu_opts)
+    else:
+        menu_choice = None
+    if menu_choice == "menu:find":
+        for slot in ("soil", "season", "rain", "water", "pending_voice"):
+            session["answers"].pop(slot, None)
+        session["step"] = "q_soil"
+        _save_session(storage, phone_hash, session, settings)
+        await _prompt_step(adapter, msg.sender_phone, "q_soil", locale)
+        return
+    if menu_choice == "menu:lang":
+        session["step"] = "lang"
+        _save_session(storage, phone_hash, session, settings)
+        await _send_language_picker(adapter, msg.sender_phone, locale)
+        return
+    if menu_choice == "menu:ask":
+        session["step"] = "ask"
+        _save_session(storage, phone_hash, session, settings)
+        await adapter.send_text(msg.sender_phone, m["ask_prompt"])
+        return
+
+    # 10. Guided Q1-Q4 selection steps.
+    if step in {"q_soil", "q_season", "q_rain", "q_water"}:
+        slot = step.split("_", 1)[1]
+        chosen = _match_choice(msg, _slot_options(slot, locale))
+        if chosen:
+            session["answers"][slot] = chosen.split(":", 1)[1]
+            nxt = _next_missing_step(session["answers"])
+            if nxt is None:
+                session["step"] = "menu"
+                _save_session(storage, phone_hash, session, settings)
+                await _send_recommendations(
+                    adapter=adapter,
+                    to_phone=msg.sender_phone,
+                    locale=locale,
+                    answers=session["answers"],
+                    registry=registry,
+                    settings=settings,
+                )
+            else:
+                session["step"] = nxt
+                _save_session(storage, phone_hash, session, settings)
+                await _prompt_step(adapter, msg.sender_phone, nxt, locale)
+            return
+        await _prompt_step(adapter, msg.sender_phone, step, locale)
+        return
+
+    # 11. Any free-form text goes through /v1/ask with identical safety rules & citations.
+    if text_clean:
+        await _handle_ask(
+            question=text_clean,
+            session=session,
+            adapter=adapter,
+            to_phone=msg.sender_phone,
+            registry=registry,
+            settings=settings,
+        )
+        session["step"] = "menu"
+        _save_session(storage, phone_hash, session, settings)
+    else:
+        await _send_menu(adapter, msg.sender_phone, locale)

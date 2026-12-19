@@ -202,6 +202,29 @@ class SQLiteStorageAdapter(StorageAdapter):
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS whatsapp_sessions (
+                    phone_hash TEXT PRIMARY KEY,
+                    locale TEXT,
+                    opted_in INTEGER NOT NULL DEFAULT 0,
+                    opted_out INTEGER NOT NULL DEFAULT 0,
+                    step TEXT NOT NULL DEFAULT 'welcome',
+                    answers_json TEXT NOT NULL DEFAULT '{}',
+                    expires_at_epoch REAL NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS whatsapp_seen_messages (
+                    message_key TEXT PRIMARY KEY,
+                    expires_at_epoch REAL NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
 
     def get_archive_cache(self, cache_key: str, max_age_s: float) -> tuple[str, str, float] | None:
         """Fetch cached Open-Meteo archive JSON if present and within TTL."""
@@ -235,6 +258,126 @@ class SQLiteStorageAdapter(StorageAdapter):
                     created_epoch = excluded.created_epoch
                 """,
                 (cache_key, payload_json, fetched_at, time.time()),
+            )
+
+    def prune_expired_whatsapp_state(self, now_epoch: float | None = None) -> tuple[int, int]:
+        """Delete expired WhatsApp sessions and seen-message idempotency keys."""
+        import time
+
+        now = time.time() if now_epoch is None else now_epoch
+        with self._connect() as conn:
+            s_cur = conn.execute(
+                "DELETE FROM whatsapp_sessions WHERE expires_at_epoch <= ? AND opted_out = 0",
+                (now,),
+            )
+            m_cur = conn.execute(
+                "DELETE FROM whatsapp_seen_messages WHERE expires_at_epoch <= ?",
+                (now,),
+            )
+        return int(s_cur.rowcount or 0), int(m_cur.rowcount or 0)
+
+    def claim_whatsapp_message(self, message_key: str, *, ttl_hours: int) -> bool:
+        """Atomically record a provider message key; return False if already seen (replay)."""
+        import time
+
+        now = time.time()
+        self.prune_expired_whatsapp_state(now)
+        expires_at = now + max(1, ttl_hours) * 3600.0
+        now_iso = datetime.now(UTC).isoformat()
+        with self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT OR IGNORE INTO whatsapp_seen_messages (message_key, expires_at_epoch, created_at)
+                VALUES (?, ?, ?)
+                """,
+                (message_key, expires_at, now_iso),
+            )
+        return cur.rowcount == 1
+
+    def get_whatsapp_session(self, phone_hash: str) -> dict[str, Any] | None:
+        """Load non-expired WhatsApp session (or opted-out flag) keyed strictly by phone_hash."""
+        import json
+        import time
+
+        now = time.time()
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT phone_hash, locale, opted_in, opted_out, step, answers_json,
+                       expires_at_epoch, updated_at
+                FROM whatsapp_sessions
+                WHERE phone_hash = ?
+                """,
+                (phone_hash,),
+            ).fetchone()
+        if not row:
+            return None
+        if int(row["opted_out"]) == 0 and float(row["expires_at_epoch"]) <= now:
+            with self._connect() as conn:
+                conn.execute("DELETE FROM whatsapp_sessions WHERE phone_hash = ?", (phone_hash,))
+            return None
+        try:
+            answers = json.loads(str(row["answers_json"] or "{}"))
+            if not isinstance(answers, dict):
+                answers = {}
+        except ValueError:
+            answers = {}
+        return {
+            "phone_hash": str(row["phone_hash"]),
+            "locale": str(row["locale"]) if row["locale"] else None,
+            "opted_in": bool(row["opted_in"]),
+            "opted_out": bool(row["opted_out"]),
+            "step": str(row["step"]),
+            "answers": answers,
+            "expires_at_epoch": float(row["expires_at_epoch"]),
+            "updated_at": str(row["updated_at"]),
+        }
+
+    def upsert_whatsapp_session(
+        self,
+        phone_hash: str,
+        *,
+        locale: str | None,
+        opted_in: bool,
+        opted_out: bool,
+        step: str,
+        answers: dict[str, Any],
+        ttl_minutes: int,
+    ) -> None:
+        """Persist minimal expiring WhatsApp session state (zero raw phone, text, or audio)."""
+        import json
+        import time
+
+        now = time.time()
+        expires_at = now + max(5, ttl_minutes) * 60.0
+        now_iso = datetime.now(UTC).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO whatsapp_sessions (
+                    phone_hash, locale, opted_in, opted_out, step, answers_json,
+                    expires_at_epoch, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(phone_hash) DO UPDATE SET
+                    locale = excluded.locale,
+                    opted_in = excluded.opted_in,
+                    opted_out = excluded.opted_out,
+                    step = excluded.step,
+                    answers_json = excluded.answers_json,
+                    expires_at_epoch = excluded.expires_at_epoch,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    phone_hash,
+                    locale,
+                    1 if opted_in else 0,
+                    1 if opted_out else 0,
+                    step,
+                    json.dumps(answers, ensure_ascii=False),
+                    expires_at,
+                    now_iso,
+                ),
             )
 
     def persistence_status(self) -> dict[str, Any]:

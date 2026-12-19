@@ -1107,4 +1107,8 @@ export interface ApiOperations {
   "/v1/weather": {
     get: { request: unknown; response: WeatherResponse };
   };
+  "/v1/whatsapp/webhook": {
+    get: { request: unknown; response: unknown };
+    post: { request: unknown; response: Record<string, unknown> };
+  };
 }

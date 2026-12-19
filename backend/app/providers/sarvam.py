@@ -148,15 +148,26 @@ class SarvamClient(BaseProviderClient):
         language_code: str = "hi-IN",
         speaker: str | None = None,
         model: str | None = None,
+        output_audio_codec: str | None = None,
+        speech_sample_rate: int | None = None,
         timeout_s: float | None = None,
     ) -> ProviderResult[SarvamTtsData]:
         """Synthesize speech via POST /text-to-speech (Bulbul)."""
-        body = {
+        if output_audio_codec == "opus" and speech_sample_rate not in {8000, 16000, 24000, 48000}:
+            raise ValueError(
+                "Sarvam TTS output_audio_codec='opus' requires speech_sample_rate "
+                "in {8000, 16000, 24000, 48000}."
+            )
+        body: dict[str, Any] = {
             "text": text,
             "language_code": language_code,
             "model": model or self.settings.SARVAM_TTS_MODEL,
             "speaker": speaker or self.settings.SARVAM_TTS_SPEAKER,
         }
+        if output_audio_codec is not None:
+            body["output_audio_codec"] = output_audio_codec
+        if speech_sample_rate is not None:
+            body["speech_sample_rate"] = speech_sample_rate
         payload, latency_ms = await self.request_json(
             "POST",
             "/text-to-speech",

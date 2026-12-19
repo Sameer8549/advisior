@@ -1,0 +1,545 @@
+"""Unit, security, privacy, and 5-language state-machine tests for WhatsApp webhook & bot."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+from urllib.parse import urlencode
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.main import create_app
+from app.providers.sarvam import SarvamClient
+from app.schemas import (
+    AskCitation,
+    AskResult,
+    DailyWeatherSummary,
+    MandiPricesResponse,
+    OutlookResponse,
+    RainLevel,
+    Season,
+    SoilType,
+    VoiceTranscribeResponse,
+    VoiceUnderstandResponse,
+    WeatherResponse,
+)
+from app.services.whatsapp_bot import load_whatsapp_catalog
+from app.services.whatsapp_providers import (
+    MetaWhatsAppAdapter,
+    OutboundOption,
+    TwilioWhatsAppAdapter,
+    chunk_whatsapp_text,
+    compute_meta_signature,
+    compute_twilio_signature,
+    hash_phone,
+)
+
+FIXTURES_DIR = Path(__file__).parent / "fixtures" / "whatsapp"
+TEST_SALT = "test-whatsapp-salt-0123456789abcdef"
+TEST_TWILIO_TOKEN = "twilio_test_auth_token_secret"
+TEST_TWILIO_SID = "AC" + "0" * 32
+TEST_META_SECRET = "meta_test_app_secret"
+TEST_META_VERIFY = "meta_test_verify_token"
+TEST_WEBHOOK_URL = "https://example.test/v1/whatsapp/webhook"
+RAW_PHONE = "+919876543210"
+
+
+class FakeAdapter(TwilioWhatsAppAdapter):
+    """Records outbound calls without touching the network while using real signature logic."""
+
+    def __init__(self, settings: Settings, media_bytes: bytes = b"OggSfakeopus") -> None:
+        super().__init__(settings)
+        self.sent: list[dict[str, object]] = []
+        self.media_bytes = media_bytes
+
+    async def send_text(self, to_phone: str, body: str) -> None:
+        self.sent.append({"kind": "text", "to": to_phone, "body": body})
+
+    async def send_buttons(self, to_phone: str, body: str, options: list[OutboundOption]) -> None:
+        assert len(options) <= 3
+        self.sent.append(
+            {"kind": "buttons", "to": to_phone, "body": body, "options": [o.id for o in options]}
+        )
+
+    async def send_list(
+        self, to_phone: str, body: str, button_label: str, options: list[OutboundOption]
+    ) -> None:
+        assert len(options) <= 10
+        self.sent.append(
+            {
+                "kind": "list",
+                "to": to_phone,
+                "body": body,
+                "button": button_label,
+                "options": [o.id for o in options],
+            }
+        )
+
+    async def download_media(self, media_ref: str, fallback_mime: str = ""):
+        from app.services.whatsapp_providers import DownloadedMedia, MediaTooLargeError
+
+        if len(self.media_bytes) > self.settings.WHATSAPP_MAX_MEDIA_BYTES:
+            raise MediaTooLargeError("too large")
+        return DownloadedMedia(
+            content=self.media_bytes,
+            content_type=fallback_mime or "audio/ogg",
+            filename="voice.ogg",
+        )
+
+
+def _twilio_settings(tmp_path: Path, **overrides) -> Settings:
+    base = {
+        "DB_PATH": str(tmp_path / "wa.db"),
+        "WHATSAPP_ENABLED": True,
+        "WHATSAPP_PROVIDER": "twilio",
+        "WHATSAPP_TWILIO_ACCOUNT_SID": TEST_TWILIO_SID,
+        "WHATSAPP_TWILIO_AUTH_TOKEN": TEST_TWILIO_TOKEN,
+        "WHATSAPP_TWILIO_FROM": "whatsapp:+14155238886",
+        "WHATSAPP_TWILIO_WEBHOOK_URL": TEST_WEBHOOK_URL,
+        "WHATSAPP_PHONE_HASH_SALT": TEST_SALT,
+        "WHATSAPP_RATE_LIMIT_PER_MIN": 20,
+        "WHATSAPP_MEDIA_RATE_LIMIT_PER_MIN": 2,
+        "WHATSAPP_MAX_TEXT_CHARS": 200,
+    }
+    base.update(overrides)
+    return Settings(**base)
+
+
+def _meta_settings(tmp_path: Path, **overrides) -> Settings:
+    base = {
+        "DB_PATH": str(tmp_path / "wa_meta.db"),
+        "WHATSAPP_ENABLED": True,
+        "WHATSAPP_PROVIDER": "meta",
+        "WHATSAPP_META_APP_SECRET": TEST_META_SECRET,
+        "WHATSAPP_META_ACCESS_TOKEN": "meta_test_token",
+        "WHATSAPP_META_PHONE_NUMBER_ID": "100000000000002",
+        "WHATSAPP_META_VERIFY_TOKEN": TEST_META_VERIFY,
+        "WHATSAPP_PHONE_HASH_SALT": TEST_SALT,
+    }
+    base.update(overrides)
+    return Settings(**base)
+
+
+def _post_twilio(client: TestClient, params: dict[str, str], *, bad_sig: bool = False):
+    sig = compute_twilio_signature(TEST_WEBHOOK_URL, params, TEST_TWILIO_TOKEN)
+    if bad_sig:
+        sig = "invalid="
+    body = urlencode(params)
+    return client.post(
+        "/v1/whatsapp/webhook",
+        content=body,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-Twilio-Signature": sig,
+        },
+    )
+
+
+def test_whatsapp_catalog_covers_all_five_languages_equally():
+    cat = load_whatsapp_catalog()
+    expected = {"en", "kn", "hi", "te", "ta"}
+    assert set(cat["messages"].keys()) == expected
+    assert {item["code"] for item in cat["languages"]} == expected
+    en_keys = set(cat["messages"]["en"].keys())
+    for loc in expected:
+        assert set(cat["messages"][loc].keys()) == en_keys
+        for slot in ("soil", "season", "rain", "water"):
+            assert set(cat["messages"][loc]["options"][slot].keys()) == set(
+                cat["messages"]["en"]["options"][slot].keys()
+            )
+
+
+def test_webhook_disabled_by_default_returns_404(tmp_path: Path):
+    cfg = Settings(DB_PATH=str(tmp_path / "off.db"), WHATSAPP_ENABLED=False)
+    app = create_app(cfg)
+    with TestClient(app) as client:
+        assert client.get("/v1/whatsapp/webhook").status_code == 404
+        assert client.post("/v1/whatsapp/webhook", json={}).status_code == 404
+
+
+def test_meta_challenge_and_raw_body_signature_and_status_ignore(tmp_path: Path):
+    cfg = _meta_settings(tmp_path)
+    app = create_app(cfg)
+    raw_text = (FIXTURES_DIR / "meta_text.json").read_bytes()
+    raw_status = (FIXTURES_DIR / "meta_status.json").read_bytes()
+
+    sent_meta: list[dict] = []
+
+    class FakeMeta(MetaWhatsAppAdapter):
+        async def send_buttons(self, to_phone: str, body: str, options: list[OutboundOption]) -> None:
+            sent_meta.append({"kind": "buttons", "to": to_phone, "opts": [o.id for o in options]})
+
+    app.state.whatsapp_adapter = FakeMeta(cfg)
+
+    with TestClient(app) as client:
+        ok = client.get(
+            "/v1/whatsapp/webhook",
+            params={
+                "hub.mode": "subscribe",
+                "hub.verify_token": TEST_META_VERIFY,
+                "hub.challenge": "123456",
+            },
+        )
+        assert ok.status_code == 200
+        assert ok.text == "123456"
+
+        bad = client.get(
+            "/v1/whatsapp/webhook",
+            params={
+                "hub.mode": "subscribe",
+                "hub.verify_token": "wrong",
+                "hub.challenge": "123456",
+            },
+        )
+        assert bad.status_code == 403
+
+        # Tampered signature rejected with 403
+        r_bad = client.post(
+            "/v1/whatsapp/webhook",
+            content=raw_text,
+            headers={"Content-Type": "application/json", "X-Hub-Signature-256": "sha256=deadbeef"},
+        )
+        assert r_bad.status_code == 403
+
+        # Valid signed text fixture triggers opt-in welcome
+        sig_text = compute_meta_signature(raw_text, TEST_META_SECRET)
+        r_ok = client.post(
+            "/v1/whatsapp/webhook",
+            content=raw_text,
+            headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig_text},
+        )
+        assert r_ok.status_code == 200
+        assert r_ok.json()["processed"] == 1
+        assert sent_meta[0]["opts"] == ["opt:start", "opt:stop"]
+
+        # Replay of identical message id is ignored
+        r_dup = client.post(
+            "/v1/whatsapp/webhook",
+            content=raw_text,
+            headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig_text},
+        )
+        assert r_dup.status_code == 200
+        assert r_dup.json()["duplicates"] == 1
+        assert len(sent_meta) == 1
+
+        # Delivery status callback returns 200 ignored
+        sig_status = compute_meta_signature(raw_status, TEST_META_SECRET)
+        r_stat = client.post(
+            "/v1/whatsapp/webhook",
+            content=raw_status,
+            headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig_status},
+        )
+        assert r_stat.status_code == 200
+        assert r_stat.json()["status"] == "ignored"
+
+
+def test_twilio_signature_chunking_retention_and_audio_only_rule(tmp_path: Path):
+    cfg = _twilio_settings(tmp_path)
+    recorded_posts: list[dict[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        from urllib.parse import parse_qsl
+
+        recorded_posts.append(dict(parse_qsl(request.content.decode("utf-8"))))
+        return httpx.Response(201, json={"sid": "SM0001"})
+
+    adapter = TwilioWhatsAppAdapter(cfg, transport=httpx.MockTransport(handler))
+    long_text = " ".join(["crop"] * 500)
+    chunks = chunk_whatsapp_text(long_text, max_len=1600)
+    assert len(chunks) >= 2
+    assert all(len(c) <= 1600 for c in chunks)
+
+    import asyncio
+
+    asyncio.run(adapter.send_text(RAW_PHONE, long_text))
+    assert len(recorded_posts) == len(chunks)
+    assert recorded_posts[0]["ContentRetention"] == "discard"
+    assert recorded_posts[0]["AddressRetention"] == "obfuscate"
+
+    # Audio send must NEVER include Body (Twilio docs rule: WhatsApp ignores Body with audio)
+    ok_audio = asyncio.run(
+        adapter.send_audio(RAW_PHONE, b"OggS", public_media_url="https://cdn.example.test/reply.ogg")
+    )
+    assert ok_audio is True
+    audio_post = recorded_posts[-1]
+    assert "MediaUrl" in audio_post
+    assert "Body" not in audio_post
+
+    # Without public_media_url, gracefully returns False
+    assert asyncio.run(adapter.send_audio(RAW_PHONE, b"OggS")) is False
+
+
+@pytest.mark.parametrize(
+    "lang_idx,lang_code", [("1", "en"), ("2", "kn"), ("3", "hi"), ("4", "te"), ("5", "ta")]
+)
+def test_full_five_language_flow_and_privacy_invariant(tmp_path: Path, lang_idx: str, lang_code: str):
+    cfg = _twilio_settings(tmp_path)
+    app = create_app(cfg)
+    adapter = FakeAdapter(cfg)
+    app.state.whatsapp_adapter = adapter
+
+    with TestClient(app) as client:
+        # Bad signature rejected
+        r_bad = _post_twilio(
+            client,
+            {"MessageSid": f"SM_BAD_{lang_code}", "From": f"whatsapp:{RAW_PHONE}", "Body": "hi"},
+            bad_sig=True,
+        )
+        assert r_bad.status_code == 403
+
+        # 1. First contact -> opt-in welcome
+        _post_twilio(
+            client, {"MessageSid": f"SM1_{lang_code}", "From": f"whatsapp:{RAW_PHONE}", "Body": "hi"}
+        )
+        assert adapter.sent[-1]["kind"] == "buttons"
+        assert adapter.sent[-1]["options"] == ["opt:start", "opt:stop"]
+
+        # 2. Opt in -> language picker (5 items list)
+        _post_twilio(
+            client,
+            {"MessageSid": f"SM2_{lang_code}", "From": f"whatsapp:{RAW_PHONE}", "ButtonPayload": "opt:start"},
+        )
+        assert adapter.sent[-1]["kind"] == "list"
+        assert len(adapter.sent[-1]["options"]) == 5
+
+        # 3. Choose language -> main menu
+        _post_twilio(
+            client, {"MessageSid": f"SM3_{lang_code}", "From": f"whatsapp:{RAW_PHONE}", "Body": lang_idx}
+        )
+        assert adapter.sent[-1]["kind"] == "buttons"
+        assert adapter.sent[-1]["options"] == ["menu:find", "menu:ask", "menu:lang"]
+
+        # 4. Find my crop -> Q1..Q4 -> Top 3 results
+        _post_twilio(
+            client,
+            {"MessageSid": f"SM4_{lang_code}", "From": f"whatsapp:{RAW_PHONE}", "ButtonPayload": "menu:find"},
+        )
+        _post_twilio(
+            client,
+            {"MessageSid": f"SM5_{lang_code}", "From": f"whatsapp:{RAW_PHONE}", "ListId": "soil:black"},
+        )
+        _post_twilio(
+            client,
+            {
+                "MessageSid": f"SM6_{lang_code}",
+                "From": f"whatsapp:{RAW_PHONE}",
+                "ButtonPayload": "season:kharif",
+            },
+        )
+        _post_twilio(
+            client,
+            {
+                "MessageSid": f"SM7_{lang_code}",
+                "From": f"whatsapp:{RAW_PHONE}",
+                "ButtonPayload": "rain:medium",
+            },
+        )
+        _post_twilio(
+            client,
+            {"MessageSid": f"SM8_{lang_code}", "From": f"whatsapp:{RAW_PHONE}", "ListId": "water:rainfed"},
+        )
+        res_msg = str(adapter.sent[-1]["body"])
+        assert "1800-180-1551" in res_msg
+        assert "1." in res_msg
+
+        # 5. STOP opt-out wipes answers and silences follow-ups until START
+        _post_twilio(
+            client, {"MessageSid": f"SM9_{lang_code}", "From": f"whatsapp:{RAW_PHONE}", "Body": "STOP"}
+        )
+        count_after_stop = len(adapter.sent)
+        _post_twilio(
+            client,
+            {"MessageSid": f"SM10_{lang_code}", "From": f"whatsapp:{RAW_PHONE}", "Body": "Should I sow?"},
+        )
+        assert len(adapter.sent) == count_after_stop
+
+        # 6. Privacy invariant: raw phone never stored anywhere in SQLite
+        with sqlite3.connect(str(tmp_path / "wa.db")) as conn:
+            dump = "\n".join(str(row) for row in conn.execute("SELECT * FROM whatsapp_sessions").fetchall())
+            dump += "\n".join(
+                str(row) for row in conn.execute("SELECT * FROM whatsapp_seen_messages").fetchall()
+            )
+        assert RAW_PHONE not in dump
+        assert "9876543210" not in dump
+        assert hash_phone(RAW_PHONE, TEST_SALT) in dump
+
+
+def test_voice_confirmation_location_ask_and_abuse_guards(tmp_path: Path, monkeypatch):
+    cfg = _twilio_settings(tmp_path, WHATSAPP_MEDIA_RATE_LIMIT_PER_MIN=2, WHATSAPP_MAX_TEXT_CHARS=120)
+    app = create_app(cfg)
+    adapter = FakeAdapter(cfg)
+    app.state.whatsapp_adapter = adapter
+
+    async def fake_transcribe(audio_bytes, **kwargs):
+        return VoiceTranscribeResponse(
+            transcript="black soil kharif", lang="en", provider="sarvam", latency_ms=12.0
+        )
+
+    async def fake_understand(req, **kwargs):
+        return VoiceUnderstandResponse(
+            soil=SoilType.BLACK,
+            season=Season.KHARIF,
+            confidence=0.9,
+            needs_confirmation=True,
+            provider="synonyms",
+        )
+
+    async def fake_weather(lat, lon, **kwargs):
+        return WeatherResponse(
+            status="ok",
+            latitude=lat,
+            longitude=lon,
+            timezone="Asia/Kolkata",
+            daily=[
+                DailyWeatherSummary(
+                    date="2026-12-20", temp_max_c=31.0, temp_min_c=20.0, precipitation_sum_mm=5.5
+                )
+            ],
+            fetched_at="2026-12-19T00:00:00+00:00",
+        )
+
+    async def fake_outlook(lat, lon, season, **kwargs):
+        return OutlookResponse(
+            status="ok",
+            latitude=lat,
+            longitude=lon,
+            season=season,
+            rain_level=RainLevel.MEDIUM,
+            mean_precipitation_mm=650.0,
+            fetched_at="2026-12-19T00:00:00+00:00",
+        )
+
+    async def fake_mandi(**kwargs):
+        return MandiPricesResponse(status="empty", state="Karnataka", fetched_at="2026-12-19T00:00:00+00:00")
+
+    async def fake_ask(req, **kwargs):
+        return AskResult(
+            answer="Check soil moisture before sowing.",
+            language="en",
+            detected_language="en",
+            safety_decision="in_scope",
+            safety_category="agronomy",
+            grounded=True,
+            citations=[AskCitation(id="c1", title="ICAR Guide", source="ICAR", url="https://icar.org.in")],
+        )
+
+    monkeypatch.setattr("app.services.whatsapp_bot.transcribe_voice", fake_transcribe)
+    monkeypatch.setattr("app.services.whatsapp_bot.understand_transcript", fake_understand)
+    monkeypatch.setattr("app.services.whatsapp_bot.get_weather", fake_weather)
+    monkeypatch.setattr("app.services.whatsapp_bot.get_outlook", fake_outlook)
+    monkeypatch.setattr("app.services.whatsapp_bot.get_mandi_prices", fake_mandi)
+    monkeypatch.setattr("app.services.whatsapp_bot.answer_ask_question", fake_ask)
+
+    with TestClient(app) as client:
+        _post_twilio(client, {"MessageSid": "V1", "From": f"whatsapp:{RAW_PHONE}", "Body": "hi"})
+        _post_twilio(
+            client, {"MessageSid": "V2", "From": f"whatsapp:{RAW_PHONE}", "ButtonPayload": "opt:start"}
+        )
+        _post_twilio(client, {"MessageSid": "V3", "From": f"whatsapp:{RAW_PHONE}", "Body": "1"})
+
+        # Oversized text rejected without hitting /v1/ask
+        _post_twilio(client, {"MessageSid": "V4", "From": f"whatsapp:{RAW_PHONE}", "Body": "x" * 200})
+        assert "120" in str(adapter.sent[-1]["body"])
+
+        # Voice note asks confirmation (never acts silently)
+        _post_twilio(
+            client,
+            {
+                "MessageSid": "V5",
+                "From": f"whatsapp:{RAW_PHONE}",
+                "NumMedia": "1",
+                "MediaUrl0": "https://api.twilio.com/media/1",
+                "MediaContentType0": "audio/ogg; codecs=opus",
+            },
+        )
+        assert adapter.sent[-1]["kind"] == "buttons"
+        assert adapter.sent[-1]["options"] == ["confirm:yes", "confirm:no"]
+        assert "Black soil" in str(adapter.sent[-1]["body"])
+
+        # No raw transcript stored in SQLite
+        with sqlite3.connect(str(tmp_path / "wa.db")) as conn:
+            dump = "\n".join(
+                str(row) for row in conn.execute("SELECT answers_json FROM whatsapp_sessions").fetchall()
+            )
+        assert "black soil kharif" not in dump.lower()
+
+        # Confirm Yes -> commits soil+season and prompts next missing step (rain)
+        _post_twilio(
+            client, {"MessageSid": "V6", "From": f"whatsapp:{RAW_PHONE}", "ButtonPayload": "confirm:yes"}
+        )
+        assert adapter.sent[-1]["options"] == ["rain:low", "rain:medium", "rain:high"]
+
+        # Shared location returns weather + outlook summary
+        _post_twilio(
+            client,
+            {
+                "MessageSid": "V7",
+                "From": f"whatsapp:{RAW_PHONE}",
+                "Latitude": "12.9716",
+                "Longitude": "77.5946",
+                "Label": "Bengaluru",
+            },
+        )
+        loc_text = str(adapter.sent[-1]["body"])
+        assert "31.0" in loc_text and "650" in loc_text and "Open-Meteo" in loc_text
+
+        # Free question calls /v1/ask pipeline with citations
+        _post_twilio(
+            client, {"MessageSid": "V8", "From": f"whatsapp:{RAW_PHONE}", "ButtonPayload": "menu:ask"}
+        )
+        _post_twilio(
+            client, {"MessageSid": "V9", "From": f"whatsapp:{RAW_PHONE}", "Body": "Should I sow tomorrow?"}
+        )
+        ask_text = str(adapter.sent[-1]["body"])
+        assert "Check soil moisture" in ask_text and "ICAR Guide" in ask_text
+
+        # Oversized audio triggers clean message without crashing
+        adapter.media_bytes = b"0" * (cfg.WHATSAPP_MAX_MEDIA_BYTES + 1)
+        _post_twilio(
+            client,
+            {
+                "MessageSid": "V10",
+                "From": f"whatsapp:{RAW_PHONE}",
+                "NumMedia": "1",
+                "MediaUrl0": "https://api.twilio.com/media/2",
+                "MediaContentType0": "audio/ogg",
+            },
+        )
+        assert "2 MB" in str(adapter.sent[-1]["body"])
+
+        # Media flood beyond limit=2 is throttled cleanly
+        r_flood = _post_twilio(
+            client,
+            {
+                "MessageSid": "V11",
+                "From": f"whatsapp:{RAW_PHONE}",
+                "NumMedia": "1",
+                "MediaUrl0": "https://api.twilio.com/media/3",
+                "MediaContentType0": "audio/ogg",
+            },
+        )
+        assert r_flood.status_code == 200
+        assert r_flood.json()["rate_limited"] == 1
+
+
+def test_sarvam_tts_opus_requires_supported_sample_rate():
+    import asyncio
+
+    cfg = Settings(SARVAM_API_KEY="test_sarvam_key")
+    captured: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(200, json={"audios": ["T2dnUw=="]})
+
+    client = SarvamClient(cfg, transport=httpx.MockTransport(handler))
+    with pytest.raises(ValueError, match="speech_sample_rate"):
+        asyncio.run(client.tts("hello", output_audio_codec="opus"))
+
+    asyncio.run(client.tts("hello", output_audio_codec="opus", speech_sample_rate=24000))
+    assert captured[-1]["output_audio_codec"] == "opus"
+    assert captured[-1]["speech_sample_rate"] == 24000

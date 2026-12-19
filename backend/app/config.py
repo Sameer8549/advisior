@@ -122,6 +122,32 @@ class Settings(BaseSettings):
         "(pending agronomist sign-off)"
     )
 
+    # WhatsApp webhook & bot integration (disabled by default; no public webhook registered)
+    WHATSAPP_ENABLED: bool = False
+    WHATSAPP_PROVIDER: Literal["meta", "twilio"] = "twilio"
+    WHATSAPP_META_GRAPH_VERSION: str = "v21.0"
+    WHATSAPP_META_APP_SECRET: str = ""
+    WHATSAPP_META_ACCESS_TOKEN: str = ""
+    WHATSAPP_META_PHONE_NUMBER_ID: str = ""
+    WHATSAPP_META_VERIFY_TOKEN: str = ""
+    WHATSAPP_TWILIO_ACCOUNT_SID: str = ""
+    WHATSAPP_TWILIO_AUTH_TOKEN: str = ""
+    WHATSAPP_TWILIO_FROM: str = ""
+    WHATSAPP_TWILIO_WEBHOOK_URL: str = ""
+    WHATSAPP_TWILIO_CONTENT_RETENTION: Literal["retain", "discard"] = "discard"
+    WHATSAPP_TWILIO_ADDRESS_RETENTION: Literal["retain", "obfuscate"] = "obfuscate"
+    WHATSAPP_TWILIO_LIST_LANG_SID: str = ""
+    WHATSAPP_TWILIO_QUICK_REPLY_SID: str = ""
+    WHATSAPP_PHONE_HASH_SALT: str = ""
+    WHATSAPP_SESSION_TTL_MINUTES: int = Field(default=60, ge=5, le=1440)
+    WHATSAPP_SEEN_TTL_HOURS: int = Field(default=48, ge=1, le=168)
+    WHATSAPP_RATE_LIMIT_PER_MIN: int = Field(default=12, ge=1, le=120)
+    WHATSAPP_MEDIA_RATE_LIMIT_PER_MIN: int = Field(default=4, ge=1, le=30)
+    WHATSAPP_MAX_TEXT_CHARS: int = Field(default=1000, ge=100, le=4096)
+    WHATSAPP_MAX_MEDIA_BYTES: int = Field(default=2_097_152, ge=65536, le=5_242_880)
+    WHATSAPP_SEND_VOICE_REPLIES: bool = False
+    WHATSAPP_PUBLIC_APP_URL: str = ""
+
     # Provider runtime & live-test budgets
     PROVIDER_TIMEOUT_SECONDS: float = Field(default=15.0, ge=1.0, le=120.0)
     PROVIDER_PROBE_TTL_SECONDS: float = Field(default=60.0, ge=1.0, le=600.0)
@@ -160,6 +186,11 @@ class Settings(BaseSettings):
             self.GROQ_API_KEY,
             self.DATA_GOV_IN_API_KEY,
             self.VAPID_PRIVATE_KEY,
+            self.WHATSAPP_META_APP_SECRET,
+            self.WHATSAPP_META_ACCESS_TOKEN,
+            self.WHATSAPP_META_VERIFY_TOKEN,
+            self.WHATSAPP_TWILIO_AUTH_TOKEN,
+            self.WHATSAPP_PHONE_HASH_SALT,
         ]
         return [val.strip() for val in raw if val and val.strip()]
 
@@ -184,6 +215,59 @@ def validate_startup_config(settings: Settings) -> list[str]:
         ("DATA_GOV_IN_API_KEY", settings.DATA_GOV_IN_API_KEY, "Agmarknet mandi prices disabled"),
         ("VAPID_PUBLIC_KEY", settings.VAPID_PUBLIC_KEY, "Web Push reminders disabled"),
     ]
+    if settings.WHATSAPP_ENABLED:
+        if not settings.WHATSAPP_PHONE_HASH_SALT.strip():
+            msg = (
+                "WHATSAPP_ENABLED=true but WHATSAPP_PHONE_HASH_SALT is missing: "
+                "using ephemeral per-process salt (sessions will reset on restart)."
+            )
+            logger.warning(msg)
+            warnings.append(msg)
+        if settings.WHATSAPP_PROVIDER == "twilio":
+            optional_features.extend(
+                [
+                    (
+                        "WHATSAPP_TWILIO_ACCOUNT_SID",
+                        settings.WHATSAPP_TWILIO_ACCOUNT_SID,
+                        "Twilio WhatsApp send disabled",
+                    ),
+                    (
+                        "WHATSAPP_TWILIO_AUTH_TOKEN",
+                        settings.WHATSAPP_TWILIO_AUTH_TOKEN,
+                        "Twilio webhook verification disabled",
+                    ),
+                    (
+                        "WHATSAPP_TWILIO_FROM",
+                        settings.WHATSAPP_TWILIO_FROM,
+                        "Twilio WhatsApp sender missing",
+                    ),
+                ]
+            )
+        else:
+            optional_features.extend(
+                [
+                    (
+                        "WHATSAPP_META_APP_SECRET",
+                        settings.WHATSAPP_META_APP_SECRET,
+                        "Meta webhook verification disabled",
+                    ),
+                    (
+                        "WHATSAPP_META_ACCESS_TOKEN",
+                        settings.WHATSAPP_META_ACCESS_TOKEN,
+                        "Meta WhatsApp send disabled",
+                    ),
+                    (
+                        "WHATSAPP_META_PHONE_NUMBER_ID",
+                        settings.WHATSAPP_META_PHONE_NUMBER_ID,
+                        "Meta WhatsApp sender missing",
+                    ),
+                    (
+                        "WHATSAPP_META_VERIFY_TOKEN",
+                        settings.WHATSAPP_META_VERIFY_TOKEN,
+                        "Meta webhook challenge disabled",
+                    ),
+                ]
+            )
     for name, value, disabled_msg in optional_features:
         if not value.strip():
             msg = f"Optional key {name} is missing: {disabled_msg}."
