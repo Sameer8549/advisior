@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="480" viewBox="0 0 980 480">
+<rect width="980" height="480" fill="#F6F4FF" rx="18"/>
+<rect x="16" y="16" width="948" height="448" fill="#FFFFFF" stroke="#1B1230" stroke-width="3" rx="14"/>
+<text x="48" y="62" font-family="sans-serif" font-size="26" font-weight="800" fill="#1B1230">Lighthouse Mobile Scores</text>
+<text x="48" y="90" font-family="sans-serif" font-size="15" fill="#554B63">Source: docs/TEST_RESULTS.md (2026-12-14T22:24:28+05:30)</text>
+<line x1="72" y1="402" x2="932" y2="402" stroke="#1B1230" stroke-width="2.5"/>
+<rect x="124.5" y="169.0" width="110.0" height="233.0" fill="#B8F04A" stroke="#1B1230" stroke-width="2.5" rx="6"/>
+<text x="179.5" y="159.0" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1B1230">91</text>
+<text x="179.5" y="428.0" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1B1230">Performance</text>
+<rect x="339.5" y="146.0" width="110.0" height="256.0" fill="#0B7A43" stroke="#1B1230" stroke-width="2.5" rx="6"/>
+<text x="394.5" y="136.0" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1B1230">100</text>
+<text x="394.5" y="428.0" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1B1230">Accessibility</text>
+<rect x="554.5" y="146.0" width="110.0" height="256.0" fill="#19C7D9" stroke="#1B1230" stroke-width="2.5" rx="6"/>
+<text x="609.5" y="136.0" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1B1230">100</text>
+<text x="609.5" y="428.0" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1B1230">Best Practices</text>
+<rect x="769.5" y="169.0" width="110.0" height="233.0" fill="#FFB000" stroke="#1B1230" stroke-width="2.5" rx="6"/>
+<text x="824.5" y="159.0" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1B1230">91</text>
+<text x="824.5" y="428.0" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1B1230">SEO</text>
+</svg>

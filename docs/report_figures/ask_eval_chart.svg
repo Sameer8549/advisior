@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="480" viewBox="0 0 980 480">
+<rect width="980" height="480" fill="#F6F4FF" rx="18"/>
+<rect x="16" y="16" width="948" height="448" fill="#FFFFFF" stroke="#1B1230" stroke-width="3" rx="14"/>
+<text x="48" y="62" font-family="sans-serif" font-size="26" font-weight="800" fill="#1B1230">Ask-the-Advisor Pass Rate by Language</text>
+<text x="48" y="90" font-family="sans-serif" font-size="15" fill="#554B63">Source: docs/ASK_EVAL.md (75-Q live eval; 15 per language)</text>
+<line x1="72" y1="402" x2="932" y2="402" stroke="#1B1230" stroke-width="2.5"/>
+<rect x="104.7" y="163.2" width="106.6" height="238.8" fill="#0B7A43" stroke="#1B1230" stroke-width="2.5" rx="6"/>
+<text x="158.0" y="153.2" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1B1230">93.3%</text>
+<text x="158.0" y="428.0" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1B1230">EN</text>
+<rect x="276.7" y="146.0" width="106.6" height="256.0" fill="#19C7D9" stroke="#1B1230" stroke-width="2.5" rx="6"/>
+<text x="330.0" y="136.0" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1B1230">100%</text>
+<text x="330.0" y="428.0" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1B1230">KN</text>
+<rect x="448.7" y="163.2" width="106.6" height="238.8" fill="#FFB000" stroke="#1B1230" stroke-width="2.5" rx="6"/>
+<text x="502.0" y="153.2" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1B1230">93.3%</text>
+<text x="502.0" y="428.0" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1B1230">HI</text>
+<rect x="620.7" y="163.2" width="106.6" height="238.8" fill="#C21555" stroke="#1B1230" stroke-width="2.5" rx="6"/>
+<text x="674.0" y="153.2" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1B1230">93.3%</text>
+<text x="674.0" y="428.0" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1B1230">TE</text>
+<rect x="792.7" y="146.0" width="106.6" height="256.0" fill="#3A2FD8" stroke="#1B1230" stroke-width="2.5" rx="6"/>
+<text x="846.0" y="136.0" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#1B1230">100%</text>
+<text x="846.0" y="428.0" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#1B1230">TA</text>
+</svg>

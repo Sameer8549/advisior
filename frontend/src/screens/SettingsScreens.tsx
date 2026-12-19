@@ -23,6 +23,7 @@ export function SettingsScreen({
   onClear,
   onHow,
   onStates,
+  onEthics,
 }: {
   locale: Locale;
   voiceOn: boolean;
@@ -38,6 +39,7 @@ export function SettingsScreen({
   onClear: () => void;
   onHow: () => void;
   onStates: () => void;
+  onEthics?: () => void;
 }) {
   const t = I18N_COPY[locale];
   const language = LANGUAGE_TILES.find((item) => item.locale === locale)?.label ?? "English";
@@ -154,6 +156,18 @@ export function SettingsScreen({
             </span>
             <Icon name="chevron" />
           </button>
+          {onEthics && (
+            <button className="settings-link" data-testid="settings-ethics-btn" onClick={onEthics} type="button">
+              <span className="settings-icon">
+                <Icon name="alert" />
+              </span>
+              <span>
+                <strong>{t.ux.ethicsPage.title}</strong>
+                <small>{t.ux.ethicsPage.navHint}</small>
+              </span>
+              <Icon name="chevron" />
+            </button>
+          )}
           {!isReviewedLanguage(locale) && (
             <div className="push-status-card" role="note">
               <strong>{language}</strong>

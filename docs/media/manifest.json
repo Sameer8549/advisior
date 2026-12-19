@@ -1,0 +1,15 @@
+{
+  "recorded_at": "2026-12-19T12:59:55.387Z",
+  "locale": "kn",
+  "viewport": "390x844",
+  "mocked_providers": false,
+  "base_url": "http://127.0.0.1:4173",
+  "video": "advisior_demo_kn.webm",
+  "screenshots": [
+    "screenshots/kn_01_language.png",
+    "screenshots/kn_02_location_or_home.png",
+    "screenshots/kn_03_home.png",
+    "screenshots/kn_04_offline_state.png",
+    "screenshots/kn_05_questions_or_soil_test.png"
+  ]
+}

@@ -934,6 +934,29 @@
     "reviewBadge": {
       "reviewedBy": "Reviewed by {name} ({institution}) on {date}",
       "reviewPending": "Expert review pending"
+    },
+    "ethicsPage": {
+      "title": "Limitations & Ethics",
+      "navHint": "What the app does not do, privacy & pilot plan",
+      "doesNotTitle": "What this app does NOT do",
+      "doesNotItems": [
+        "No pesticide or fertiliser dosage advice (card text only, labelled 'from your card').",
+        "No medical, legal, loan, or insurance advice.",
+        "No price, yield, or income predictions or guarantees.",
+        "LLMs never decide crop rankings; ranking is deterministic.",
+        "Not a replacement for your local KVK or agriculture officer."
+      ],
+      "privacyTitle": "Data protection",
+      "privacyItems": [
+        "Voice audio, transcripts, and Soil Health Card photos are never stored or logged.",
+        "WhatsApp phone numbers are stored only as expiring salted hashes.",
+        "No data sale and no ads. Reply STOP anytime on WhatsApp."
+      ],
+      "reviewTitle": "Expert review status",
+      "reviewPendingNote": "Agronomy thresholds remain marked TODO-VERIFY until human sign-off.",
+      "pilotTitle": "Real-world pilot plan",
+      "pilotText": "Stage A: 10–20 participant usability study -> Stage B: KVK agronomist sign-off -> Stage C: single-district seasonal pilot -> Stage D: wider rollout after verified persistent storage and licences.",
+      "helpline": "Kisan Call Centre: 1800-180-1551"
     }
   }
 }

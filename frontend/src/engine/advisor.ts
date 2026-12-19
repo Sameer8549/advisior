@@ -31,7 +31,8 @@ export type Screen =
   | "settings"
   | "system-states"
   | "dev-plants"
-  | "internal-review";
+  | "internal-review"
+  | "ethics";
 
 export type VoiceState = "idle" | "listening" | "denied";
 

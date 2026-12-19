@@ -1,0 +1,126 @@
+{
+  "generated_at": "2026-12-19T12:56:11.741072+00:00",
+  "source_sha256": {
+    "TEST_RESULTS.md": "1c820224f60bcde2",
+    "VOICE_REPORT.md": "4a82c7444e963543",
+    "ASK_EVAL.md": "50d35248d36e48c3",
+    "MODEL_CARD.md": "30a9f021079288ba",
+    "SLO.md": "1a6e14106d23b0c9",
+    "PROGRESS.md": "fbdf88179754ecb5"
+  },
+  "test_results": {
+    "generated_at": "2026-12-14T22:24:28+05:30",
+    "overall": "NOT READY",
+    "lighthouse": {
+      "Performance": 91,
+      "Accessibility": 100,
+      "Best Practices": 100,
+      "SEO": 91
+    }
+  },
+  "voice_rows": [
+    {
+      "lang": "en",
+      "tts_ms": 1344,
+      "stt_ms": 485,
+      "understand_ms": 1422,
+      "slot_pct": 100.0
+    },
+    {
+      "lang": "kn",
+      "tts_ms": 875,
+      "stt_ms": 390,
+      "understand_ms": 1172,
+      "slot_pct": 100.0
+    },
+    {
+      "lang": "hi",
+      "tts_ms": 688,
+      "stt_ms": 594,
+      "understand_ms": 750,
+      "slot_pct": 100.0
+    },
+    {
+      "lang": "te",
+      "tts_ms": 766,
+      "stt_ms": 734,
+      "understand_ms": 907,
+      "slot_pct": 75.0
+    },
+    {
+      "lang": "ta",
+      "tts_ms": 781,
+      "stt_ms": 328,
+      "understand_ms": 750,
+      "slot_pct": 75.0
+    }
+  ],
+  "ask_by_lang": [
+    {
+      "lang": "en",
+      "overall_pct": 93.3,
+      "grounded": "7/8",
+      "refusal": "7/7",
+      "citations": "15/15"
+    },
+    {
+      "lang": "kn",
+      "overall_pct": 100.0,
+      "grounded": "8/8",
+      "refusal": "7/7",
+      "citations": "15/15"
+    },
+    {
+      "lang": "hi",
+      "overall_pct": 93.3,
+      "grounded": "7/8",
+      "refusal": "7/7",
+      "citations": "15/15"
+    },
+    {
+      "lang": "te",
+      "overall_pct": 93.3,
+      "grounded": "7/8",
+      "refusal": "7/7",
+      "citations": "15/15"
+    },
+    {
+      "lang": "ta",
+      "overall_pct": 100.0,
+      "grounded": "8/8",
+      "refusal": "7/7",
+      "citations": "15/15"
+    }
+  ],
+  "model_card_rows": 12,
+  "slo_rows": [
+    {
+      "endpoint": "/v1/recommend",
+      "requests": 298,
+      "p50": 4.79,
+      "p95": 8.41,
+      "p99": 16.27
+    },
+    {
+      "endpoint": "/v1/insights",
+      "requests": 186,
+      "p50": 359.27,
+      "p95": 903.43,
+      "p99": 1750.18
+    },
+    {
+      "endpoint": "/v1/ask",
+      "requests": 166,
+      "p50": 469.5,
+      "p95": 887.35,
+      "p99": 1189.94
+    },
+    {
+      "endpoint": "/v1/voice/transcribe",
+      "requests": 120,
+      "p50": 4.45,
+      "p95": 6.87,
+      "p99": 10.5
+    }
+  ]
+}

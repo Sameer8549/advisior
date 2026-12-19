@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="520" viewBox="0 0 1040 520">
+<rect width="1040" height="520" fill="#F6F4FF" rx="18"/>
+<text x="42" y="44" font-family="sans-serif" font-size="24" font-weight="800" fill="#1B1230">Advisior (Crop Advisor) — System Architecture</text>
+<rect x="42" y="66" width="244" height="144" fill="#B8F04A" stroke="#1B1230" stroke-width="3" rx="14"/>
+<text x="58" y="98" font-family="sans-serif" font-size="16" font-weight="800" fill="#1B1230">Client PWA (React 19)</text>
+<text x="58" y="126" font-family="sans-serif" font-size="12.5" fill="#1B1230">• 5 langs: EN/KN/HI/TE/TA</text>
+<text x="58" y="150" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Offline SW (sw.js v3)</text>
+<text x="58" y="174" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Botanical SVG + 3D Soil</text>
+<text x="58" y="198" font-family="sans-serif" font-size="12.5" fill="#1B1230">• WhatsApp Sticky Link</text>
+<rect x="376" y="66" width="270" height="144" fill="#19C7D9" stroke="#1B1230" stroke-width="3" rx="14"/>
+<text x="392" y="98" font-family="sans-serif" font-size="16" font-weight="800" fill="#1B1230">FastAPI Core (Pure ASGI)</text>
+<text x="392" y="126" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Request ID + PII-free logs</text>
+<text x="392" y="150" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Rate limit + Body caps</text>
+<text x="392" y="174" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Feature flags (/v1/flags)</text>
+<text x="392" y="198" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Version & /ready probes</text>
+<rect x="736" y="66" width="262" height="144" fill="#FFB000" stroke="#1B1230" stroke-width="3" rx="14"/>
+<text x="752" y="98" font-family="sans-serif" font-size="16" font-weight="800" fill="#1B1230">External Providers</text>
+<text x="752" y="126" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Open-Meteo (Weather/ERA5)</text>
+<text x="752" y="150" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Agmarknet (data.gov.in)</text>
+<text x="752" y="174" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Sarvam + Gnani (Voice/Vision)</text>
+<text x="752" y="198" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Groq (Ask/Safety/Fallback)</text>
+<rect x="376" y="288" width="270" height="156" fill="#F8C8DC" stroke="#1B1230" stroke-width="3" rx="14"/>
+<text x="392" y="320" font-family="sans-serif" font-size="16" font-weight="800" fill="#1B1230">Deterministic & Local Data</text>
+<text x="392" y="348" font-family="sans-serif" font-size="12.5" fill="#1B1230">• crops.json / reasons.json</text>
+<text x="392" y="372" font-family="sans-serif" font-size="12.5" fill="#1B1230">• SoilGrids India 0.10 deg</text>
+<text x="392" y="396" font-family="sans-serif" font-size="12.5" fill="#1B1230">• APY Yield + MSP + WPI</text>
+<text x="392" y="420" font-family="sans-serif" font-size="12.5" fill="#1B1230">• BM25 KB + Season-Risk ML</text>
+<rect x="42" y="288" width="244" height="156" fill="#D5E8D4" stroke="#1B1230" stroke-width="3" rx="14"/>
+<text x="58" y="320" font-family="sans-serif" font-size="16" font-weight="800" fill="#1B1230">Channels & Ops</text>
+<text x="58" y="348" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Twilio & Meta WhatsApp</text>
+<text x="58" y="372" font-family="sans-serif" font-size="12.5" fill="#1B1230">• In-Chat PNG Cards (Pillow)</text>
+<text x="58" y="396" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Expert Review Console</text>
+<text x="58" y="420" font-family="sans-serif" font-size="12.5" fill="#1B1230">• CI/CD (No Deploy Workflows)</text>
+<rect x="736" y="288" width="262" height="156" fill="#E6E1FF" stroke="#1B1230" stroke-width="3" rx="14"/>
+<text x="752" y="320" font-family="sans-serif" font-size="16" font-weight="800" fill="#1B1230">Privacy & Safety</text>
+<text x="752" y="348" font-family="sans-serif" font-size="12.5" fill="#1B1230">• Zero audio/image storage</text>
+<text x="752" y="372" font-family="sans-serif" font-size="12.5" fill="#1B1230">• HMAC-hashed WA sessions</text>
+<text x="752" y="396" font-family="sans-serif" font-size="12.5" fill="#1B1230">• KCC 1800-180-1551 fallback</text>
+<text x="752" y="420" font-family="sans-serif" font-size="12.5" fill="#1B1230">• TODO-VERIFY review gates</text>
+<line x1="286" y1="138" x2="376" y2="138" stroke="#1B1230" stroke-width="4"/>
+<line x1="646" y1="138" x2="736" y2="138" stroke="#1B1230" stroke-width="4"/>
+<line x1="511" y1="210" x2="511" y2="288" stroke="#1B1230" stroke-width="4"/>
+<line x1="286" y1="366" x2="376" y2="366" stroke="#1B1230" stroke-width="4"/>
+<line x1="646" y1="366" x2="736" y2="366" stroke="#1B1230" stroke-width="4"/>
+</svg>

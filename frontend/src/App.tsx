@@ -85,6 +85,9 @@ const DevPlantsScreen = lazy(() =>
 const ExpertReviewScreen = lazy(() =>
   import("./screens/ExpertReviewScreen").then((m) => ({ default: m.ExpertReviewScreen })),
 );
+const EthicsLimitationsScreen = lazy(() =>
+  import("./screens/EthicsLimitationsScreen").then((m) => ({ default: m.EthicsLimitationsScreen })),
+);
 
 function isReviewConsoleRoute(): boolean {
   if (typeof window === "undefined") return false;
@@ -806,6 +809,7 @@ export default function App() {
             onHow={() => navigate("how-it-works")}
             onLanguage={() => navigate("language")}
             onStates={() => navigate("system-states")}
+            onEthics={() => navigate("ethics")}
             onTextSize={(value) => {
               setTextSize(value);
               showToast(t.saved);
@@ -820,6 +824,9 @@ export default function App() {
         )}
         {screen === "how-it-works" && (
           <HowItWorksScreen locale={locale} onBack={() => navigate("settings")} />
+        )}
+        {screen === "ethics" && (
+          <EthicsLimitationsScreen locale={locale} onBack={() => navigate("settings")} />
         )}
         {screen === "system-states" && (
           <SystemStatesScreen
