@@ -80,6 +80,16 @@ const SystemStatesScreen = lazy(() =>
 const DevPlantsScreen = lazy(() =>
   import("./screens/DevPlantsScreen").then((m) => ({ default: m.DevPlantsScreen })),
 );
+const WhatsAppCropAdvisorScreen = lazy(() =>
+  import("./screens/WhatsAppCropAdvisorScreen").then((m) => ({
+    default: m.WhatsAppCropAdvisorScreen,
+  })),
+);
+
+function isWhatsAppRoute(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.location.pathname === "/whatsapp";
+}
 
 function isDevPlantsRoute(): boolean {
   if (typeof window === "undefined") return false;
@@ -109,7 +119,10 @@ type NavHistoryState = {
 
 export default function App() {
   const devPlantsInitial = isDevPlantsRoute();
-  const [screen, setScreen] = useState<Screen>(devPlantsInitial ? "dev-plants" : "language");
+  const whatsappInitial = isWhatsAppRoute();
+  const [screen, setScreen] = useState<Screen>(
+    devPlantsInitial ? "dev-plants" : whatsappInitial ? "whatsapp" : "language",
+  );
   const [offlineMode, setOfflineMode] = useState(false);
   const [retryingServer, setRetryingServer] = useState(false);
   const [locale, setLocale] = useState<Locale>("en");
@@ -537,6 +550,10 @@ export default function App() {
                 season: seasonEnum,
               })
             }
+            onOpenWhatsApp={() => {
+              window.history.pushState({ advisiorScreen: "whatsapp" }, "", "/whatsapp");
+              setScreen("whatsapp");
+            }}
             onQuestions={() => navigate("questions", -1)}
             onScan={() => navigate("scan")}
             onSettings={() => navigate("settings")}
@@ -823,6 +840,22 @@ export default function App() {
               window.history.replaceState(null, "", "/");
               navigate("language", undefined, true);
             }}
+          />
+        )}
+        {screen === "whatsapp" && (
+          <WhatsAppCropAdvisorScreen
+            locale={locale}
+            location={location}
+            onBack={() => {
+              window.history.replaceState(null, "", "/");
+              navigate("home", undefined, true);
+            }}
+            onLocaleChange={(loc) => setLocale(loc)}
+            onOpenScan={() => {
+              window.history.replaceState(null, "", "/");
+              navigate("scan");
+            }}
+            weatherData={weatherQuery.data}
           />
         )}
       </Suspense>

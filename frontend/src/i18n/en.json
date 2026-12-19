@@ -908,6 +908,32 @@
         "fill": "Fill",
         "maturity": "Maturity"
       }
+    },
+    "whatsappPage": {
+      "navTitle": "WhatsApp Crop Advisor",
+      "navHint": "Visual image picker & live share cards",
+      "badge": "WhatsApp Advisor",
+      "headline": "Pick your field with pictures",
+      "subline": "Tap soil, season, rain, and water images to get live crops and a ready-to-share WhatsApp card.",
+      "stepSoil": "1. Soil type",
+      "stepSeason": "2. Season",
+      "stepRain": "3. Rainfall",
+      "stepWater": "4. Water source",
+      "liveResults": "Live matches for your field",
+      "offlineNote": "Showing instant offline rule results",
+      "stageScrubber": "Growth stage",
+      "dayLabel": "Day {day}",
+      "weatherLabel": "7-day rain: {mm} mm · {tmin}–{tmax}°C (Open-Meteo)",
+      "weatherUnavailable": "Live weather unavailable right now",
+      "previewTitle": "WhatsApp card preview",
+      "shareImage": "Share image to WhatsApp",
+      "downloadPng": "Download PNG card",
+      "openBot": "Open WhatsApp bot",
+      "copyText": "Copy message",
+      "copied": "Copied!",
+      "scanSoil": "Scan Soil Health Card",
+      "footerLine": "Guidance only · Kisan Call Centre: 1800-180-1551",
+      "backToApp": "Back"
     }
   }
 }
