@@ -77,19 +77,11 @@ const HowItWorksScreen = lazy(() =>
 const SystemStatesScreen = lazy(() =>
   import("./screens/SettingsScreens").then((m) => ({ default: m.SystemStatesScreen })),
 );
+import { WhatsAppStickyButton } from "./components/WhatsAppStickyButton";
+
 const DevPlantsScreen = lazy(() =>
   import("./screens/DevPlantsScreen").then((m) => ({ default: m.DevPlantsScreen })),
 );
-const WhatsAppCropAdvisorScreen = lazy(() =>
-  import("./screens/WhatsAppCropAdvisorScreen").then((m) => ({
-    default: m.WhatsAppCropAdvisorScreen,
-  })),
-);
-
-function isWhatsAppRoute(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.location.pathname === "/whatsapp";
-}
 
 function isDevPlantsRoute(): boolean {
   if (typeof window === "undefined") return false;
@@ -119,10 +111,7 @@ type NavHistoryState = {
 
 export default function App() {
   const devPlantsInitial = isDevPlantsRoute();
-  const whatsappInitial = isWhatsAppRoute();
-  const [screen, setScreen] = useState<Screen>(
-    devPlantsInitial ? "dev-plants" : whatsappInitial ? "whatsapp" : "language",
-  );
+  const [screen, setScreen] = useState<Screen>(devPlantsInitial ? "dev-plants" : "language");
   const [offlineMode, setOfflineMode] = useState(false);
   const [retryingServer, setRetryingServer] = useState(false);
   const [locale, setLocale] = useState<Locale>("en");
@@ -550,10 +539,6 @@ export default function App() {
                 season: seasonEnum,
               })
             }
-            onOpenWhatsApp={() => {
-              window.history.pushState({ advisiorScreen: "whatsapp" }, "", "/whatsapp");
-              setScreen("whatsapp");
-            }}
             onQuestions={() => navigate("questions", -1)}
             onScan={() => navigate("scan")}
             onSettings={() => navigate("settings")}
@@ -842,23 +827,10 @@ export default function App() {
             }}
           />
         )}
-        {screen === "whatsapp" && (
-          <WhatsAppCropAdvisorScreen
-            locale={locale}
-            location={location}
-            onBack={() => {
-              window.history.replaceState(null, "", "/");
-              navigate("home", undefined, true);
-            }}
-            onLocaleChange={(loc) => setLocale(loc)}
-            onOpenScan={() => {
-              window.history.replaceState(null, "", "/");
-              navigate("scan");
-            }}
-            weatherData={weatherQuery.data}
-          />
-        )}
       </Suspense>
+      {(screen === "home" || screen === "results" || screen === "fields" || screen === "settings") && (
+        <WhatsAppStickyButton locale={locale} />
+      )}
       {flooding && (
         <div className={`screen-flood ${fieldColor}`} onAnimationEnd={() => setFlooding(false)} />
       )}

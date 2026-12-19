@@ -30,8 +30,7 @@ export type Screen =
   | "how-it-works"
   | "settings"
   | "system-states"
-  | "dev-plants"
-  | "whatsapp";
+  | "dev-plants";
 
 export type VoiceState = "idle" | "listening" | "denied";
 

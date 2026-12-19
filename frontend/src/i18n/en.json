@@ -49,7 +49,12 @@
     "How much rain will your field get?",
     "What water can your field use?"
   ],
-  "transcriptSamples": ["Black soil", "Kharif", "Medium rain", "Rainfed only"],
+  "transcriptSamples": [
+    "Black soil",
+    "Kharif",
+    "Medium rain",
+    "Rainfed only"
+  ],
   "questionCounter": "Question {step} of 4",
   "fieldLabels": {
     "soil": "Your soil",
@@ -167,7 +172,20 @@
   "soilTestAction": "Choose my closest match",
   "analysingSubtitle": "Matching soil, season, rainfall and water.",
   "loadingWorkSafe": "Your work is safe on this phone.",
-  "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  "months": [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ],
   "whySwipeClose": "Swipe down to close",
   "whyPullOpen": "Pull up for your field reasons",
   "watchOutFor": "Watch out for",
@@ -909,31 +927,9 @@
         "maturity": "Maturity"
       }
     },
-    "whatsappPage": {
-      "navTitle": "WhatsApp Crop Advisor",
-      "navHint": "Visual image picker & live share cards",
-      "badge": "WhatsApp Advisor",
-      "headline": "Pick your field with pictures",
-      "subline": "Tap soil, season, rain, and water images to get live crops and a ready-to-share WhatsApp card.",
-      "stepSoil": "1. Soil type",
-      "stepSeason": "2. Season",
-      "stepRain": "3. Rainfall",
-      "stepWater": "4. Water source",
-      "liveResults": "Live matches for your field",
-      "offlineNote": "Showing instant offline rule results",
-      "stageScrubber": "Growth stage",
-      "dayLabel": "Day {day}",
-      "weatherLabel": "7-day rain: {mm} mm · {tmin}–{tmax}°C (Open-Meteo)",
-      "weatherUnavailable": "Live weather unavailable right now",
-      "previewTitle": "WhatsApp card preview",
-      "shareImage": "Share image to WhatsApp",
-      "downloadPng": "Download PNG card",
-      "openBot": "Open WhatsApp bot",
-      "copyText": "Copy message",
-      "copied": "Copied!",
-      "scanSoil": "Scan Soil Health Card",
-      "footerLine": "Guidance only · Kisan Call Centre: 1800-180-1551",
-      "backToApp": "Back"
+    "whatsappSticky": {
+      "label": "WhatsApp",
+      "aria": "Open Crop Advisor on WhatsApp (pre-filled with hi)"
     }
   }
 }

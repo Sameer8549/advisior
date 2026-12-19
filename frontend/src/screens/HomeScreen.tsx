@@ -29,7 +29,6 @@ export function HomeScreen({
   onOpenMandi,
   onOpenAsk,
   onOpenPlanner,
-  onOpenWhatsApp,
   fields = [],
   onFieldUpdate,
   onOpenCheckIn,
@@ -54,7 +53,6 @@ export function HomeScreen({
   onOpenMandi: () => void;
   onOpenAsk: () => void;
   onOpenPlanner: () => void;
-  onOpenWhatsApp?: () => void;
   fields?: SavedField[];
   onFieldUpdate?: (fieldId: string | number, patch: Partial<SavedField>) => void;
   onOpenCheckIn?: (field: SavedField) => void;
@@ -254,18 +252,6 @@ export function HomeScreen({
               </span>
               <Icon name="chevron" size={20} />
             </button>
-            {onOpenWhatsApp && (
-              <button data-testid="home-whatsapp-btn" onClick={onOpenWhatsApp} type="button">
-                <span className="quiet-icon scan-color">
-                  <Icon name="share" size={26} />
-                </span>
-                <span>
-                  <strong>{t.ux.whatsappPage.navTitle}</strong>
-                  <small>{t.ux.whatsappPage.navHint}</small>
-                </span>
-                <Icon name="chevron" size={20} />
-              </button>
-            )}
           </div>
         )}
 
