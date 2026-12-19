@@ -110,6 +110,13 @@ const PROVENANCE_LABEL_BY_KEY: Record<string, Record<Locale, string>> = {
     te: "సీజన్ ప్రమాద చారిత్రక దిగుబడి మోడల్",
     ta: "பருவ ஆபத்து வரலாற்று மகசூல் மாதிரி",
   },
+  provenance_msp_historical_income: {
+    en: "Official APY Yield × GoI MSP/SMP/FRP History (WPI-deflated)",
+    kn: "ಅಧಿಕೃತ ಇಳುವರಿ × ಸರ್ಕಾರಿ MSP/SMP/FRP ಇತಿಹಾಸ",
+    hi: "आधिकारिक उपज × सरकारी MSP/SMP/FRP इतिहास",
+    te: "అధికారిక దిగుబడి × ప్రభుత్వ MSP/SMP/FRP చరిత్ర",
+    ta: "அதிகாரப்பூர்வ மகசூல் × அரசு MSP/SMP/FRP வரலாறு",
+  },
 };
 
 const INTERNAL_FILENAME_RE = /\b[a-z0-9_/-]+\.(?:json|py|db|csv|joblib)\b/gi;

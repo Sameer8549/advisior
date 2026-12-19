@@ -45,6 +45,7 @@ from app.schemas import (
     YieldRecordSummary,
     YieldYearPoint,
 )
+from app.services.income_history import compute_income_history
 from app.services.mandi import get_mandi_prices
 from app.services.season_risk import (
     extract_latest_seasonal_weather,
@@ -1297,6 +1298,27 @@ async def get_insights(
             )
         )
 
+    # 9. Historical gross income band ("what past seasons paid", constant rupees, costs omitted honestly)
+    income_history_block = compute_income_history(
+        crop_id=crop_id,
+        state=req.state,
+        season=req.season,
+        yield_series=yield_block.series,
+        yield_scope=yield_block.scope,
+    )
+    if income_history_block.status == "ok":
+        provenance.append(
+            InsightProvenance(
+                id="income_history_msp_wpi",
+                label_key="provenance_msp_historical_income",
+                url=income_history_block.source_url or "https://rbi.org.in/",
+                period=income_history_block.year_range or "2005-06..2014-15",
+                fetched_at=now_iso,
+                licence="GODL-India + RBI/OEA Public Data (TODO-VERIFY)",
+                status="expert_review_pending",
+            )
+        )
+
     latency_ms = round((time.monotonic() - t_start) * 1000.0, 2)
     return InsightsResponse(
         crop_id=crop_id,
@@ -1312,6 +1334,7 @@ async def get_insights(
         price=price_block,
         soil_profile=soil_profile_block,
         season_risk=season_risk_block,
+        income_history=income_history_block,
         takeaways=takeaways,
         provenance=provenance,
         latency_ms=latency_ms,

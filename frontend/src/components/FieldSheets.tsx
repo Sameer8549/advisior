@@ -33,6 +33,7 @@ import {
   localizeOptionValue,
 } from "../engine/whyAnalysis";
 import { DynamicBreakdownGraph } from "./charts/DynamicBreakdownGraph";
+import { CompareIncomeBars, IncomeHistoryCard } from "./IncomeHistorySection";
 import { BottomSheet } from "./BottomSheet";
 import { CropIcon } from "./plants/CropIcon";
 import { CropPlant } from "./plants/CropPlant";
@@ -400,10 +401,18 @@ export function WhySheet({
 export function CompareSheet({
   locale,
   crops,
+  location,
+  answers,
+  seasonEnum,
+  soilTest,
   onClose,
 }: {
   locale: Locale;
   crops: UiCropResult[];
+  location?: FieldLocation;
+  answers?: Answers;
+  seasonEnum?: Season;
+  soilTest?: SoilTest | null;
   onClose: () => void;
 }) {
   const t = I18N_COPY[locale];
@@ -447,6 +456,14 @@ export function CompareSheet({
           ))}
         </div>
       </div>
+      <CompareIncomeBars
+        answers={answers}
+        crops={top3}
+        locale={locale}
+        location={location}
+        seasonEnum={seasonEnum}
+        soilTest={soilTest}
+      />
     </BottomSheet>
   );
 }
@@ -1330,6 +1347,14 @@ export function FitBreakdownSheet({
               </div>
             );
           })()}
+
+        {resolvedInsights?.income_history && (
+          <IncomeHistoryCard
+            block={resolvedInsights.income_history}
+            fetchedAt={resolvedInsights.fetched_at}
+            locale={locale}
+          />
+        )}
       </section>
 
       {/* 2. Dynamic graph analysis (past + present trends with live filters & explanation) */}

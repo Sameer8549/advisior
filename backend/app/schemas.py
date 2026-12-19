@@ -966,6 +966,72 @@ class SeasonRiskBlock(BaseModel):
     drivers: list[SeasonRiskDriver] = Field(default_factory=list)
 
 
+class IncomeBand(BaseModel):
+    """Constant-rupee range band (rounded to nearest Rs 100 for display)."""
+
+    min_inr: int
+    median_inr: int
+    max_inr: int
+    raw_min_inr: int
+    raw_median_inr: int
+    raw_max_inr: int
+
+
+class IncomeHistoryYearPoint(BaseModel):
+    """One overlapping season of district/state yield paired with official MSP/SMP/FRP."""
+
+    year: int
+    season_label: str
+    yield_kg_ha: float
+    price_inr_per_q: float
+    price_type: str
+    nominal_gross_inr_per_ha: int
+    nominal_gross_inr_per_acre: int
+    wpi_index: float | None = None
+    real_gross_inr_per_ha: int | None = None
+    real_gross_inr_per_acre: int | None = None
+    cost_inr_per_ha: int | None = None
+    cost_inr_per_acre: int | None = None
+    net_inr_per_ha: int | None = None
+    net_inr_per_acre: int | None = None
+
+
+class IncomeHistoryBlock(BaseModel):
+    """Historical gross value paid per acre / per ha using matched official yield & price series."""
+
+    status: Literal["ok", "empty", "unavailable"]
+    reason: str = ""
+    detail: str = ""
+    scope: Literal["district", "state", "none"] = "none"
+    price_series_used: Literal["msp_history", "fhp", "none"] = "none"
+    price_type: str = ""
+    price_basis_note: str = ""
+    season_alignment_note: str = ""
+    year_range: str = ""
+    latest_year: int | None = None
+    latest_official_yield_year_label: str = ""
+    base_year_label: str = ""
+    deflator_name: str = ""
+    deflator_url: str = ""
+    seasons_used: int = 0
+    window_size: int = 10
+    band_available: bool = False
+    gross_band_per_acre: IncomeBand | None = None
+    gross_band_per_ha: IncomeBand | None = None
+    costs_included: bool = False
+    cost_concept: str = ""
+    cost_year: int | None = None
+    cost_note: str = "costs_not_included"
+    net_band_per_acre: IncomeBand | None = None
+    net_band_per_ha: IncomeBand | None = None
+    latest_reference_msp_year: str = ""
+    latest_reference_msp_price: float | None = None
+    latest_reference_msp_type: str = ""
+    series: list[IncomeHistoryYearPoint] = Field(default_factory=list)
+    verification: str = "TODO-VERIFY"
+    source_url: str = ""
+
+
 class InsightsResponse(BaseModel):
     """Multi-block historical & soil-climate insights response."""
 
@@ -984,6 +1050,7 @@ class InsightsResponse(BaseModel):
     price: PriceInsightsBlock
     soil_profile: SoilProfileBlock
     season_risk: SeasonRiskBlock | None = None
+    income_history: IncomeHistoryBlock | None = None
     takeaways: list[InsightTakeaway] = Field(default_factory=list)
     provenance: list[InsightProvenance] = Field(default_factory=list)
     latency_ms: float = 0.0

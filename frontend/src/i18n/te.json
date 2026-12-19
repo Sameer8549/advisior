@@ -859,6 +859,37 @@
         "soil_uncertainty": "నేల మ్యాప్ వ్యత్యాసం",
         "soil_sub_clay": "లోపలి బంకమట్టి"
       }
+    },
+    "incomeHistory": {
+      "title": "ఆదాయ చరిత్ర",
+      "subtitleBeforeCosts": "గత సీజన్లలో లభించిన విలువ (సగటు ఖర్చులకు ముందు)",
+      "subtitleAfterCosts": "గత సీజన్లలో లభించిన విలువ (సగటు ఖర్చుల తర్వాత)",
+      "perAcre": "ఎకరానికి",
+      "perHectare": "హెక్టారుకు",
+      "unitAcre": "₹/ఎకరం",
+      "unitHa": "₹/హెక్టార్",
+      "constantRupees": "{year} రూపాయలలో",
+      "seasonsUsed": "{n} సరిపోలిన సీజన్లు ({range})",
+      "medianLabel": "మధ్యస్థం",
+      "rangeLabel": "పరిధి",
+      "costsNotIncluded": "ఖర్చులు కలపలేదు",
+      "costAverageLine": "రాష్ట్ర సగటు ఖర్చు ({concept}, {year}): {value}",
+      "fieldMayDiffer": "మీ పొలం ఫలితం భిన్నంగా ఉండవచ్చు.",
+      "dataAgeLine": "తాజా అధికారిక జిల్లా దిగుబడి: {year}; అప్పటి నుండి ధరలు, దిగుబడులు మారాయి.",
+      "todayMspRef": "నేటి అధికారిక {type} ({year}): ₹{price}/క్వింటాల్ (సూచనకు మాత్రమే, పాత దిగుబడికి గుణించలేదు)",
+      "tooFewSeasons": "కేవలం {n} సీజన్లు ఉన్నాయి; బ్యాండ్ లేకుండా వార్షిక పట్టిక చూపబడింది (8+ అవసరం).",
+      "unavailableRice": "చూపబడలేదు: వరి MSP పొట్టుతో ఉన్న వరికి; జిల్లా దిగుబడి బియ్యానికి ఉంది.",
+      "unavailableCotton": "చూపబడలేదు: పత్తి MSP గింజ పత్తికి; జిల్లా దిగుబడి శుద్ధ లింట్‌కు ఉంది.",
+      "unavailableGeneric": "ఈ పంట లేదా జిల్లాకు గత విలువ చరిత్ర ఇంకా అందుబాటులో లేదు.",
+      "showTable": "డేటా పట్టిక చూడండి",
+      "hideTable": "పట్టిక దాచండి",
+      "seasonCol": "సీజన్",
+      "yieldCol": "దిగుబడి (kg/ha)",
+      "priceCol": "MSP/FRP (₹/q)",
+      "nominalCol": "నామమాత్రపు",
+      "realCol": "స్థిర విలువ ({year} ₹)",
+      "compareTitle": "గత సీజన్లలో లభించిన విలువ (ఒకే స్కేల్)",
+      "loadingCompare": "మీ మొదటి 3 పంటల చరిత్ర లోడ్ అవుతోంది…"
     }
   }
 }

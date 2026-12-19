@@ -845,6 +845,37 @@
         "soil_uncertainty": "Soil map spread",
         "soil_sub_clay": "Subsoil clay"
       }
+    },
+    "incomeHistory": {
+      "title": "Income history",
+      "subtitleBeforeCosts": "What past seasons paid, before average costs",
+      "subtitleAfterCosts": "What past seasons paid, after average costs",
+      "perAcre": "Per acre",
+      "perHectare": "Per hectare",
+      "unitAcre": "₹/acre",
+      "unitHa": "₹/ha",
+      "constantRupees": "in {year} rupees",
+      "seasonsUsed": "{n} overlapping seasons ({range})",
+      "medianLabel": "Median",
+      "rangeLabel": "Range",
+      "costsNotIncluded": "Costs not included",
+      "costAverageLine": "State average cost ({concept}, {year}): {value}",
+      "fieldMayDiffer": "Your field may differ.",
+      "dataAgeLine": "Latest official district yield: {year}; prices and yields have changed since.",
+      "todayMspRef": "Today's official {type} ({year}): ₹{price}/q (reference only, not applied to old yields)",
+      "tooFewSeasons": "Only {n} overlapping seasons available; showing yearly table without a range band (needs 8+).",
+      "unavailableRice": "Not shown: official paddy MSP applies to unhusked paddy, while district yield reports milled rice.",
+      "unavailableCotton": "Not shown: official cotton MSP applies to seed cotton (kapas), while district yield reports ginned lint.",
+      "unavailableGeneric": "Past value history not yet available for this crop or district.",
+      "showTable": "Show data table",
+      "hideTable": "Hide data table",
+      "seasonCol": "Season",
+      "yieldCol": "Yield (kg/ha)",
+      "priceCol": "MSP/FRP (₹/q)",
+      "nominalCol": "Nominal",
+      "realCol": "Real ({year} ₹)",
+      "compareTitle": "What past seasons paid (same scale)",
+      "loadingCompare": "Loading historical bands for your top 3 crops…"
     }
   }
 }

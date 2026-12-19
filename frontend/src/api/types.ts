@@ -198,6 +198,66 @@ export interface HourlyWeatherPoint {
   et0_mm?: number | null;
 }
 
+export interface IncomeBand {
+  min_inr: number;
+  median_inr: number;
+  max_inr: number;
+  raw_min_inr: number;
+  raw_median_inr: number;
+  raw_max_inr: number;
+}
+
+export interface IncomeHistoryBlock {
+  status: "ok" | "empty" | "unavailable";
+  reason?: string;
+  detail?: string;
+  scope?: "district" | "state" | "none";
+  price_series_used?: "msp_history" | "fhp" | "none";
+  price_type?: string;
+  price_basis_note?: string;
+  season_alignment_note?: string;
+  year_range?: string;
+  latest_year?: number | null;
+  latest_official_yield_year_label?: string;
+  base_year_label?: string;
+  deflator_name?: string;
+  deflator_url?: string;
+  seasons_used?: number;
+  window_size?: number;
+  band_available?: boolean;
+  gross_band_per_acre?: IncomeBand | null;
+  gross_band_per_ha?: IncomeBand | null;
+  costs_included?: boolean;
+  cost_concept?: string;
+  cost_year?: number | null;
+  cost_note?: string;
+  net_band_per_acre?: IncomeBand | null;
+  net_band_per_ha?: IncomeBand | null;
+  latest_reference_msp_year?: string;
+  latest_reference_msp_price?: number | null;
+  latest_reference_msp_type?: string;
+  series?: IncomeHistoryYearPoint[];
+  verification?: string;
+  source_url?: string;
+}
+
+export interface IncomeHistoryYearPoint {
+  year: number;
+  season_label: string;
+  yield_kg_ha: number;
+  price_inr_per_q: number;
+  price_type: string;
+  nominal_gross_inr_per_ha: number;
+  nominal_gross_inr_per_acre: number;
+  wpi_index?: number | null;
+  real_gross_inr_per_ha?: number | null;
+  real_gross_inr_per_acre?: number | null;
+  cost_inr_per_ha?: number | null;
+  cost_inr_per_acre?: number | null;
+  net_inr_per_ha?: number | null;
+  net_inr_per_acre?: number | null;
+}
+
 export interface InsightProvenance {
   id: string;
   label_key: string;
@@ -241,6 +301,7 @@ export interface InsightsResponse {
   price: PriceInsightsBlock;
   soil_profile: SoilProfileBlock;
   season_risk?: SeasonRiskBlock | null;
+  income_history?: IncomeHistoryBlock | null;
   takeaways?: InsightTakeaway[];
   provenance?: InsightProvenance[];
   latency_ms?: number;

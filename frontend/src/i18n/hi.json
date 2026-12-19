@@ -859,6 +859,37 @@
         "soil_uncertainty": "मृदा मानचित्र प्रसार",
         "soil_sub_clay": "निचली परत चिकनी मिट्टी"
       }
+    },
+    "incomeHistory": {
+      "title": "आय का इतिहास",
+      "subtitleBeforeCosts": "पिछले मौसमों में मिला मूल्य (औसत लागत से पहले)",
+      "subtitleAfterCosts": "पिछले मौसमों में मिला मूल्य (औसत लागत के बाद)",
+      "perAcre": "प्रति एकड़",
+      "perHectare": "प्रति हेक्टेयर",
+      "unitAcre": "₹/एकड़",
+      "unitHa": "₹/हेक्टेयर",
+      "constantRupees": "{year} के रुपयों में",
+      "seasonsUsed": "{n} मिलान मौसम ({range})",
+      "medianLabel": "मध्यमान",
+      "rangeLabel": "सीमा",
+      "costsNotIncluded": "लागत शामिल नहीं है",
+      "costAverageLine": "राज्य औसत लागत ({concept}, {year}): {value}",
+      "fieldMayDiffer": "आपके खेत का परिणाम अलग हो सकता है।",
+      "dataAgeLine": "नवीनतम आधिकारिक ज़िला उपज: {year}; तब से कीमतें और उपज बदल चुकी हैं।",
+      "todayMspRef": "आज का आधिकारिक {type} ({year}): ₹{price}/क्विंटल (केवल संदर्भ के लिए, पुरानी उपज से गुणा नहीं)",
+      "tooFewSeasons": "केवल {n} मौसम उपलब्ध; बिना बैंड के वार्षिक तालिका दिखाई गई है (8+ आवश्यक)।",
+      "unavailableRice": "नहीं दिखाया गया: धान MSP बिना छिलके उतरे धान के लिए है, जबकि ज़िला उपज चावल की है।",
+      "unavailableCotton": "नहीं दिखाया गया: कपास MSP बिना ओटी कपास के लिए है, जबकि ज़िला उपज रुई की है।",
+      "unavailableGeneric": "इस फसल या ज़िले के लिए पिछला मूल्य इतिहास अभी उपलब्ध नहीं है।",
+      "showTable": "डेटा तालिका देखें",
+      "hideTable": "तालिका छिपाएँ",
+      "seasonCol": "मौसम",
+      "yieldCol": "उपज (kg/ha)",
+      "priceCol": "MSP/FRP (₹/q)",
+      "nominalCol": "उस वर्ष का मूल्य",
+      "realCol": "स्थिर मूल्य ({year} ₹)",
+      "compareTitle": "पिछले मौसमों में मिला मूल्य (समान पैमाना)",
+      "loadingCompare": "आपकी शीर्ष 3 फसलों का इतिहास लोड हो रहा है…"
     }
   }
 }

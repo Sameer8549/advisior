@@ -710,7 +710,15 @@ export function ResultsScreen({
         )}
 
         {compareOpen && (
-          <CompareSheet crops={crops} locale={locale} onClose={() => setCompareOpen(false)} />
+          <CompareSheet
+            answers={answers}
+            crops={crops}
+            locale={locale}
+            location={location}
+            onClose={() => setCompareOpen(false)}
+            seasonEnum={seasonEnum}
+            soilTest={soilTest}
+          />
         )}
 
         {shareOpen && (

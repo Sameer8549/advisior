@@ -1,0 +1,7 @@
+{
+  "verification": "TODO-VERIFY",
+  "source_name": "DES / CACP Comprehensive Scheme for Cost of Cultivation of Principal Crops",
+  "source_url": "https://desagri.gov.in/",
+  "note": "No machine-readable, verified state-level A2+FL / C2 cost series covering 1997-2015 for all 8 crops is currently ingested. App shows gross historical value only with 'Costs not included'. Schema supports records[STATE][crop_id][year] = { cost_concept: 'A2+FL'|'C2', cost_inr_per_ha: number, source_url: string, verification: 'TODO-VERIFY' }.",
+  "records": {}
+}
