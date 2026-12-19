@@ -1,4 +1,4 @@
-const CACHE_NAME = "crop-advisor-v2";
+const CACHE_NAME = "crop-advisor-v3";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.png"];
 const CACHEABLE_API_PREFIXES = [
   "/v1/weather",
@@ -74,6 +74,22 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin === self.location.origin) {
+    const isHtmlNav =
+      req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html";
+    if (isHtmlNav) {
+      event.respondWith(
+        fetch(req)
+          .then((resp) => {
+            if (resp.ok) {
+              const copy = resp.clone();
+              void caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            }
+            return resp;
+          })
+          .catch(async () => (await caches.match(req)) || (await caches.match("/index.html"))),
+      );
+      return;
+    }
     event.respondWith(
       caches.match(req).then((cached) => {
         const net = fetch(req)
@@ -84,7 +100,7 @@ self.addEventListener("fetch", (event) => {
             }
             return resp;
           })
-          .catch(() => cached || caches.match("/index.html"));
+          .catch(() => cached);
         return cached || net;
       }),
     );

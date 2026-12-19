@@ -11,7 +11,7 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --ink: #1b1230;
   --ink-muted: #554b63;
   --ink-subtle: #5d536b;
@@ -5111,6 +5111,7 @@
 
 .bottom-sheet {
   color: var(--ink) !important;
+  background: var(--mist) !important;
 }
 
 .bottom-sheet h1,
@@ -5121,7 +5122,8 @@
 .bottom-sheet span,
 .bottom-sheet small,
 .bottom-sheet strong,
-.bottom-sheet label {
+.bottom-sheet label,
+.bottom-sheet a {
   color: var(--ink) !important;
 }
 

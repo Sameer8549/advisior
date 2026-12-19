@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { I18N_COPY, type Locale } from "../i18n";
 import type { IconName } from "../engine/advisor";
 import { Icon } from "./Icons";
@@ -81,7 +82,7 @@ export function BottomSheet({
     };
   }, [onClose]);
 
-  return (
+  const sheetTree = (
     <div
       className={`sheet-backdrop ${backdropClass}`}
       onClick={(ev) => {
@@ -149,4 +150,6 @@ export function BottomSheet({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(sheetTree, document.body) : sheetTree;
 }
