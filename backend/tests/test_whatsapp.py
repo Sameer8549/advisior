@@ -630,3 +630,55 @@ def test_visual_png_cards_and_media_route_and_twilio_send_image(tmp_path: Path):
     assert ok_send is True
     assert posted[-1]["MediaUrl"] == "https://example.test/m.png"
     assert posted[-1]["Body"] == "Choose soil 1-6"
+
+
+def test_opted_in_hi_shows_menu_and_ask_strips_inline_tags(tmp_path: Path, monkeypatch):
+    cfg = _twilio_settings(tmp_path, WHATSAPP_SEND_IMAGES=False)
+    app = create_app(cfg)
+    adapter = FakeAdapter(cfg)
+    app.state.whatsapp_adapter = adapter
+
+    ask_called = 0
+
+    async def fake_ask(req, **kwargs):
+        nonlocal ask_called
+        ask_called += 1
+        return AskResult(
+            answer="Call Kisan Call Centre [helpline:kcc]. Verify locally [scheme:pm_kisan].",
+            language="en",
+            detected_language="en",
+            safety_decision="in_scope",
+            safety_category="schemes",
+            grounded=True,
+            citations=[
+                AskCitation(id="kcc", title="Kisan Call Centre Helpline", source="GoI", url="https://mkisan.gov.in")
+            ],
+        )
+
+    monkeypatch.setattr("app.services.whatsapp_bot.answer_ask_question", fake_ask)
+
+    with TestClient(app) as client:
+        # Opt in & pick English
+        _post_twilio(client, {"MessageSid": "G1", "From": f"whatsapp:{RAW_PHONE}", "Body": "hi"})
+        _post_twilio(
+            client, {"MessageSid": "G2", "From": f"whatsapp:{RAW_PHONE}", "ButtonPayload": "opt:start"}
+        )
+        _post_twilio(client, {"MessageSid": "G3", "From": f"whatsapp:{RAW_PHONE}", "Body": "1"})
+
+        # Sending 'hi' / 'menu' / 'namaste' while ALREADY opted in shows menu, NEVER calls /v1/ask
+        for idx, word in enumerate(("hi", "menu", "namaste"), start=4):
+            _post_twilio(client, {"MessageSid": f"G{idx}", "From": f"whatsapp:{RAW_PHONE}", "Body": word})
+            assert adapter.sent[-1]["kind"] == "buttons"
+            assert adapter.sent[-1]["options"] == ["menu:find", "menu:ask", "menu:lang"]
+        assert ask_called == 0
+
+        # Real question DOES call /v1/ask and strips raw [tag:id] tokens cleanly
+        _post_twilio(
+            client, {"MessageSid": "G7", "From": f"whatsapp:{RAW_PHONE}", "Body": "What is PM-KISAN?"}
+        )
+        assert ask_called == 1
+        reply = str(adapter.sent[-1]["body"])
+        assert "[helpline:kcc]" not in reply
+        assert "[scheme:pm_kisan]" not in reply
+        assert "Call Kisan Call Centre." in reply
+        assert "https://mkisan.gov.in" in reply

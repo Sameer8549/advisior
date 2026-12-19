@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import re
 import time
 from collections import defaultdict, deque
 from functools import lru_cache
@@ -55,6 +56,15 @@ LANG_TO_BCP47: dict[LangCode, str] = {
     "ta": "ta-IN",
 }
 TWILIO_MAX_VOICE_BYTES = 512 * 1024
+_INLINE_TAG_RE = re.compile(r"\s*\[[a-z_]+:[^\]]+\]")
+
+
+def _clean_whatsapp_answer(text: str) -> str:
+    """Remove internal inline citation tags like [helpline:kcc] for clean WhatsApp reading."""
+    cleaned = _INLINE_TAG_RE.sub("", text)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\s+([.,!?;:])", r"\1", cleaned)
+    return cleaned.strip()
 
 
 class WhatsAppRateLimiter:
@@ -499,7 +509,8 @@ async def _handle_ask(
         context=context,
     )
     result = await answer_ask_question(req, registry=registry, settings=settings)
-    parts = [result.answer.strip()]
+    clean_answer = _clean_whatsapp_answer(result.answer)
+    parts = [clean_answer]
     if result.citations:
         cite_lines = [
             f"- {c.title}: {c.url}" if c.url else f"- {c.title}" for c in result.citations[:3]
@@ -510,7 +521,7 @@ async def _handle_ask(
     await _maybe_send_voice_reply(
         adapter=adapter,
         to_phone=to_phone,
-        text=result.answer,
+        text=clean_answer,
         locale=locale,
         registry=registry,
         settings=settings,
@@ -745,6 +756,14 @@ async def _dispatch_message(
 
     locale: LangCode = session.get("locale") or "en"
     step = str(session.get("step") or "menu")
+
+    # 5b. Greeting/menu keyword always shows the Menu + options (never hits /v1/ask).
+    if msg.kind == "text" and _is_start_command(text_clean):
+        session["step"] = "menu"
+        session["answers"].pop("pending_voice", None)
+        _save_session(storage, phone_hash, session, settings)
+        await _send_menu(adapter, msg.sender_phone, locale, settings)
+        return
 
     # 6. Shared location works from any opted-in step.
     if msg.kind == "location":

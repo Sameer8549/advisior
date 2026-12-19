@@ -11,7 +11,9 @@
     "ನಿಲ್ಲಿಸಿ", "रोकें", "बंद", "ఆపండి", "நிறுத்து"
   ],
   "start_words": [
-    "start", "resume", "hi", "hello", "optin", "opt-in",
+    "start", "resume", "hi", "hello", "hey", "menu", "help", "restart", "home",
+    "namaste", "namaskar", "नमस्ते", "ನಮಸ್ಕಾರ", "నమస్కారం", "வணக்கம்",
+    "optin", "opt-in",
     "ಪ್ರಾರಂಭಿಸಿ", "शुरू", "ప్రారంభించండి", "தொடங்கு"
   ],
   "messages": {
