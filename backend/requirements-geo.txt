@@ -1,4 +1,4 @@
 # Build-only geospatial dependencies for scripts/build_soilgrids_india.py and live COG verification tests.
 # Runtime backend only needs numpy (already pinned in requirements.txt) to read backend/app/data/soil/*.npz.
-pyproj==3.7.2
+pyproj==3.8.0
 rasterio==1.4.4
