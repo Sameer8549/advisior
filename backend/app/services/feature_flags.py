@@ -75,6 +75,7 @@ def resolve_feature_flags(
     effective["sentry_error_reporting"] = bool(
         settings.SENTRY_ENABLED and settings.SENTRY_DSN.strip()
     )
+    effective["satellite_ndvi_plot"] = bool(settings.SATELLITE_NDVI_ENABLED)
 
     override_raw = settings.FEATURE_FLAGS_OVERRIDES_JSON.strip()
     if override_raw:
@@ -105,6 +106,7 @@ def resolve_feature_flags(
                 "whatsapp_webhook",
                 "expert_review_console",
                 "sentry_error_reporting",
+                "satellite_ndvi_plot",
             }:
                 continue
             effective[k] = v

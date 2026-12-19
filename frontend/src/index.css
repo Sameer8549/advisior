@@ -8711,3 +8711,167 @@ a.ask-kcc-link {
     transition: none;
   }
 }
+
+/* Satellite NDVI plot picker & timeline chart (flag-gated) */
+.ndvi-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ndvi-privacy-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.ndvi-honesty-banner,
+.ndvi-honesty-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--marigold);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+.plot-map-canvas,
+.plot-map-skeleton {
+  width: 100%;
+  height: 240px;
+  border: var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--mist);
+  box-shadow: var(--hard-shadow);
+}
+
+.plot-map-skeleton {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.plot-map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plot-area-readout {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.plot-map-btns,
+.ndvi-season-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ndvi-error {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface-error);
+  border: 2px solid var(--chilli);
+  border-radius: 12px;
+}
+
+.ndvi-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  background: #ffffff;
+  border: var(--border);
+  border-radius: 16px;
+  box-shadow: var(--hard-shadow);
+}
+
+.ndvi-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ndvi-meta-line {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.ndvi-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ndvi-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.ndvi-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  margin-right: 4px;
+  vertical-align: middle;
+  border: 1px solid var(--ink);
+}
+
+.ndvi-swatch-line {
+  background: var(--paddy);
+}
+
+.ndvi-swatch-gap {
+  background: rgba(116, 107, 130, 0.28);
+}
+
+.ndvi-table-toggle {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--mist);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+
+.ndvi-table-wrap {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+
+.ndvi-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.ndvi-table th,
+.ndvi-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(27, 18, 48, 0.16);
+  text-align: left;
+}

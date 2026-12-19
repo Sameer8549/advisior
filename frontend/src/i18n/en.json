@@ -957,6 +957,31 @@
       "pilotTitle": "Real-world pilot plan",
       "pilotText": "Stage A: 10–20 participant usability study -> Stage B: KVK agronomist sign-off -> Stage C: single-district seasonal pilot -> Stage D: wider rollout after verified persistent storage and licences.",
       "helpline": "Kisan Call Centre: 1800-180-1551"
+    },
+    "satelliteNdvi": {
+      "openButton": "Satellite crop check",
+      "title": "Plot satellite check",
+      "satelliteLabel": "Satellite estimate, 10 m, cloud gaps shown",
+      "deviceOnlyNote": "Plot boundaries stay on this phone only and are never saved on our server.",
+      "mapLoading": "Loading map…",
+      "mapAria": "Tap 3 or more corners to outline your plot. Map data OpenStreetMap contributors via OpenFreeMap.",
+      "tapCornersHint": "Tap 3+ corners on the map to outline your plot",
+      "undo": "Undo corner",
+      "clear": "Clear",
+      "areaLimitExceeded": "Plot is larger than the {max} ha limit. Draw a smaller plot.",
+      "areaTooSmall": "Plot is too small (minimum 0.01 ha). Spread the corners slightly.",
+      "seasonsLabel": "Seasons to inspect",
+      "seasonOption": "{n} season(s)",
+      "checkNdvi": "Load satellite NDVI",
+      "loading": "Loading satellite data…",
+      "unavailable": "Satellite NDVI is currently unavailable. Cloud or provider limits may apply.",
+      "chartTitle": "Vegetation index (NDVI) over time",
+      "observationsSummary": "{total} passes · {gaps} cloud gap(s) · {area} acres",
+      "cloudGapLabel": "Cloud gap",
+      "showTable": "Show data table",
+      "hideTable": "Hide data table",
+      "colDate": "Date",
+      "colStatus": "Clear pixels"
     }
   }
 }

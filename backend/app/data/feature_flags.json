@@ -100,6 +100,15 @@
       "owner": "advisior-ops",
       "tests_gate": "backend/tests/test_observability.py",
       "updated_at": "2026-12-19"
+    },
+    {
+      "key": "satellite_ndvi_plot",
+      "enabled": false,
+      "default": false,
+      "description": "Enable MapLibre plot polygon picker and CDSE Sentinel-2 L2A NDVI timeline with honest cloud gaps.",
+      "owner": "advisior-data",
+      "tests_gate": "backend/tests/test_ndvi.py",
+      "updated_at": "2026-12-19"
     }
   ]
 }

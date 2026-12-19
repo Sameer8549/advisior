@@ -50,3 +50,12 @@ Advisior never mixes simulated values into production outputs and surfaces licen
 - **Source**: Pathways Data Pvt. Ltd., `lgdirectory.gov.in` (boundary year represented: `2021`).
 - **Licence**: **Open Data Commons Open Database License 1.0 (ODbL 1.0)**.
 - **Use**: Polygon centroids computed offline in pure Python (`ml/build_season_risk_dataset.py`) to align district-level official APY yield statistics with Open-Meteo archive weather and SoilGrids features.
+
+## 8. Copernicus Sentinel-2 L2A & OpenFreeMap (Satellite NDVI Plot — Flag-Gated)
+- **Satellite Data**: **Copernicus Sentinel-2 L2A** via **Copernicus Data Space Ecosystem (CDSE) Sentinel Hub Statistical API** (`https://dataspace.copernicus.eu/`).
+  - **Licence**: Free, full, and open access under the Copernicus programme terms (attribution required: **`Contains modified Copernicus Sentinel data`**).
+  - **Free Quota**: `10,000` Processing Units/month and `10,000` requests/month per account (`300 req/min`, `300 PU/min`). Plot area is capped at `25 ha` and responses are cached by rounded polygon hash.
+  - **Display Rule**: Always labelled `"Satellite estimate, 10 m, cloud gaps shown"`; cloud gaps (`SCL` classes `3, 8, 9, 10, 11` or `valid_pixel_ratio < 0.5`) remain `null` and are never interpolated.
+- **Basemap Vector Tiles**: **OpenFreeMap** (`https://openfreemap.org/`, style `https://tiles.openfreemap.org/styles/liberty`) powered by OpenStreetMap data.
+  - **Licence**: **Open Data Commons Open Database License 1.0 (ODbL 1.0)** — visible attribution **`© OpenStreetMap contributors`** required on every map view.
+  - **Policy**: Never calls `tile.openstreetmap.org` directly. Polygons drawn by farmers are stored strictly on-device (`localStorage`) and never stored in the backend database.

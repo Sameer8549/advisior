@@ -165,6 +165,19 @@ class Settings(BaseSettings):
     EXPERT_REVIEW_ENABLED: bool = False
     EXPERT_REVIEW_TOKEN: str = ""
 
+    # Satellite NDVI plot timeline (CDSE Sentinel Hub Statistical API, off by default)
+    SATELLITE_NDVI_ENABLED: bool = False
+    SATELLITE_NDVI_PROVIDER: Literal["cdse"] = "cdse"
+    CDSE_CLIENT_ID: str = ""
+    CDSE_CLIENT_SECRET: str = ""
+    CDSE_AUTH_URL: str = (
+        "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
+    )
+    CDSE_STATS_URL: str = "https://sh.dataspace.copernicus.eu/api/v1/statistics"
+    SATELLITE_NDVI_MAX_AREA_HA: float = Field(default=25.0, ge=0.1, le=100.0)
+    SATELLITE_NDVI_CACHE_TTL_SECONDS: int = Field(default=86400, ge=300)
+    SATELLITE_NDVI_MIN_VALID_RATIO: float = Field(default=0.5, ge=0.1, le=1.0)
+
     # Provider runtime & live-test budgets
     PROVIDER_TIMEOUT_SECONDS: float = Field(default=15.0, ge=1.0, le=120.0)
     PROVIDER_PROBE_TTL_SECONDS: float = Field(default=60.0, ge=1.0, le=600.0)
@@ -210,6 +223,7 @@ class Settings(BaseSettings):
             self.WHATSAPP_PHONE_HASH_SALT,
             self.SENTRY_DSN,
             self.EXPERT_REVIEW_TOKEN,
+            self.CDSE_CLIENT_SECRET,
         ]
         return [val.strip() for val in raw if val and val.strip()]
 
@@ -287,6 +301,21 @@ def validate_startup_config(settings: Settings) -> list[str]:
                     ),
                 ]
             )
+    if settings.SATELLITE_NDVI_ENABLED:
+        optional_features.extend(
+            [
+                (
+                    "CDSE_CLIENT_ID",
+                    settings.CDSE_CLIENT_ID,
+                    "CDSE Sentinel-2 NDVI OAuth client ID missing",
+                ),
+                (
+                    "CDSE_CLIENT_SECRET",
+                    settings.CDSE_CLIENT_SECRET,
+                    "CDSE Sentinel-2 NDVI OAuth client secret missing",
+                ),
+            ]
+        )
     for name, value, disabled_msg in optional_features:
         if not value.strip():
             msg = f"Optional key {name} is missing: {disabled_msg}."

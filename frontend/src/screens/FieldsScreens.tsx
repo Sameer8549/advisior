@@ -18,6 +18,8 @@ import { BottomSheet } from "../components/BottomSheet";
 import { Icon } from "../components/Icons";
 import { InnerHeader, PrimaryButton } from "../components/Chrome";
 import { ProvenanceChip } from "../components/ProvenanceChip";
+import { useFeatureFlags } from "../api/useFeatureFlags";
+import { SatelliteNdviSheet } from "../components/map/SatelliteNdviSheet";
 
 function EmptyFields({ locale, onAdd }: { locale: Locale; onAdd: () => void }) {
   const t = I18N_COPY[locale];
@@ -323,7 +325,10 @@ export function MyFieldsScreen({
   onOpenPlanner: (cropId: string, season?: string) => void;
 }) {
   const t = I18N_COPY[locale];
+  const { isEnabled } = useFeatureFlags();
+  const ndviEnabled = isEnabled("satellite_ndvi_plot");
   const [addOpen, setAddOpen] = useState(false);
+  const [ndviField, setNdviField] = useState<SavedField | null>(null);
 
   return (
     <section className="my-fields-screen screen">
@@ -397,6 +402,15 @@ export function MyFieldsScreen({
                 >
                   {t.plannerTitle} <Icon name="calendar" size={19} />
                 </button>
+                {ndviEnabled && (
+                  <button
+                    data-testid={`open-ndvi-${field.id}`}
+                    onClick={() => setNdviField(field)}
+                    type="button"
+                  >
+                    {t.ux.satelliteNdvi.openButton} <Icon name="field" size={19} />
+                  </button>
+                )}
                 <button onClick={() => onCheckIn(field)} type="button">
                   {t.seasonCheckIn} <Icon name="chevron" size={19} />
                 </button>
@@ -414,6 +428,13 @@ export function MyFieldsScreen({
           onSave={onCreateField}
           soilCard={soilCard}
           soilTest={soilTest}
+        />
+      )}
+      {ndviField && (
+        <SatelliteNdviSheet
+          field={ndviField}
+          locale={locale}
+          onClose={() => setNdviField(null)}
         />
       )}
     </section>

@@ -505,6 +505,56 @@ export interface MspVariant {
   msp: number;
 }
 
+export interface NdviObservation {
+  date: string;
+  interval_end: string;
+  ndvi_mean?: number | null;
+  ndvi_min?: number | null;
+  ndvi_max?: number | null;
+  ndvi_stdev?: number | null;
+  valid_pixels?: number;
+  no_data_pixels?: number;
+  valid_pixel_ratio?: number;
+  cloud_gap?: boolean;
+}
+
+export interface NdviPolygonInput {
+  type?: "Polygon";
+  coordinates: number[][][];
+}
+
+export interface NdviProvenance {
+  provider?: string;
+  dataset?: string;
+  resolution_m?: number;
+  cloud_mask?: string;
+  label?: string;
+  licence?: string;
+  url?: string;
+  cached?: boolean;
+  fetched_at: string;
+}
+
+export interface NdviRequest {
+  polygon: NdviPolygonInput;
+  seasons?: number;
+  end_date?: string | null;
+}
+
+export interface NdviResponse {
+  status?: "ok" | "unavailable";
+  area_ha: number;
+  area_acres: number;
+  from_date: string;
+  to_date: string;
+  seasons: number;
+  total_observations: number;
+  cloud_gap_count: number;
+  observations: NdviObservation[];
+  provenance: NdviProvenance;
+  reason?: string | null;
+}
+
 export interface OutlookResponse {
   status: "ok" | "unavailable";
   latitude: number;
@@ -1032,6 +1082,9 @@ export interface ApiOperations {
   };
   "/v1/feedback": {
     post: { request: FeedbackRequest; response: FeedbackResponse };
+  };
+  "/v1/field/ndvi": {
+    post: { request: NdviRequest; response: NdviResponse };
   };
   "/v1/field/{field_id}/actions/state": {
     post: { request: FieldActionStateRequest; response: FieldActionStateOut };
