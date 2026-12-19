@@ -334,6 +334,12 @@ export default function App() {
     screen === "results" ||
     screen === "fields";
 
+  useEffect(() => {
+    if (screen === "questions" || screen === "review") {
+      void import("./screens/ResultsScreen");
+    }
+  }, [screen]);
+
   const weatherQuery = useCachedQuery<WeatherResponse>(
     allowLiveBackgroundQueries ? `weather:${location.lat}:${location.lon}` : null,
     (signal) => fetchWeather(location.lat, location.lon, signal),
@@ -558,6 +564,7 @@ export default function App() {
           <QuestionFlowScreen
             answers={answers}
             locale={locale}
+            location={location}
             onBack={() => navigate("home")}
             onReview={() => navigate("review")}
             onStepChange={(nextStep) => {

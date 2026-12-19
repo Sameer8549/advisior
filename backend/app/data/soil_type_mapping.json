@@ -1,0 +1,78 @@
+{
+  "version": "1.0.0",
+  "verification": "TODO-VERIFY",
+  "source": "https://nbsslup.icar.gov.in/ | https://www.nrcs.usda.gov/resources/education-and-teaching-materials/soil-texture-calculator | https://docs.isric.org/globaldata/soilgrids/",
+  "note": "Heuristic mapping from SoilGrids 0-30 cm topsoil properties (clay%, sand%, silt%, CEC cmol(c)/kg, pH, SOC g/kg) and USDA texture class to Advisior's six broad farmer soil tiles. SoilGrids predictions are global model estimates; farmers always confirm or override Q1.",
+  "profiles": {
+    "black": {
+      "label": "Black / Regur (Vertisol)",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "preferred_textures": ["Clay", "Silty Clay", "Clay Loam", "Silty Clay Loam", "Sandy Clay"],
+      "criteria": {
+        "clay_pct": {"ideal_min": 30.0, "ideal_max": 65.0, "tol": 14.0, "weight": 0.34},
+        "cec_cmol_kg": {"ideal_min": 24.0, "ideal_max": 55.0, "tol": 10.0, "weight": 0.36},
+        "phh2o": {"ideal_min": 6.6, "ideal_max": 8.4, "tol": 0.9, "weight": 0.20},
+        "sand_pct": {"ideal_min": 10.0, "ideal_max": 42.0, "tol": 15.0, "weight": 0.10}
+      }
+    },
+    "red": {
+      "label": "Red (Alfisol / Ustalf)",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "preferred_textures": ["Sandy Clay Loam", "Sandy Loam", "Loam", "Clay Loam"],
+      "criteria": {
+        "sand_pct": {"ideal_min": 42.0, "ideal_max": 72.0, "tol": 15.0, "weight": 0.32},
+        "clay_pct": {"ideal_min": 14.0, "ideal_max": 32.0, "tol": 12.0, "weight": 0.26},
+        "phh2o": {"ideal_min": 5.8, "ideal_max": 7.1, "tol": 0.7, "weight": 0.22},
+        "cec_cmol_kg": {"ideal_min": 8.0, "ideal_max": 22.0, "tol": 7.0, "weight": 0.20}
+      }
+    },
+    "alluvial": {
+      "label": "Alluvial (Inceptisol / Entisol)",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "preferred_textures": ["Silt Loam", "Loam", "Silty Clay Loam", "Silt", "Sandy Loam"],
+      "criteria": {
+        "silt_pct": {"ideal_min": 28.0, "ideal_max": 68.0, "tol": 14.0, "weight": 0.38},
+        "clay_pct": {"ideal_min": 12.0, "ideal_max": 34.0, "tol": 12.0, "weight": 0.22},
+        "phh2o": {"ideal_min": 6.4, "ideal_max": 8.2, "tol": 0.9, "weight": 0.20},
+        "cec_cmol_kg": {"ideal_min": 10.0, "ideal_max": 26.0, "tol": 8.0, "weight": 0.20}
+      }
+    },
+    "sandy": {
+      "label": "Sandy (Aridisol / Coastal Sand)",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "preferred_textures": ["Sand", "Loamy Sand", "Sandy Loam"],
+      "criteria": {
+        "sand_pct": {"ideal_min": 66.0, "ideal_max": 98.0, "tol": 14.0, "weight": 0.50},
+        "clay_pct": {"ideal_min": 0.0, "ideal_max": 14.0, "tol": 8.0, "weight": 0.25},
+        "cec_cmol_kg": {"ideal_min": 1.0, "ideal_max": 12.0, "tol": 6.0, "weight": 0.25}
+      }
+    },
+    "laterite": {
+      "label": "Laterite (Ultisol / Oxisol)",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "preferred_textures": ["Sandy Clay Loam", "Clay Loam", "Sandy Clay", "Clay"],
+      "criteria": {
+        "phh2o": {"ideal_min": 4.2, "ideal_max": 5.8, "tol": 0.7, "weight": 0.44},
+        "cec_cmol_kg": {"ideal_min": 4.0, "ideal_max": 18.0, "tol": 7.0, "weight": 0.24},
+        "clay_pct": {"ideal_min": 22.0, "ideal_max": 48.0, "tol": 14.0, "weight": 0.18},
+        "soc_g_kg": {"ideal_min": 8.0, "ideal_max": 35.0, "tol": 8.0, "weight": 0.14}
+      }
+    },
+    "clay": {
+      "label": "Clay (Heavy Clay)",
+      "verification": "TODO-VERIFY",
+      "source": "https://nbsslup.icar.gov.in/",
+      "preferred_textures": ["Clay", "Silty Clay", "Sandy Clay"],
+      "criteria": {
+        "clay_pct": {"ideal_min": 38.0, "ideal_max": 85.0, "tol": 12.0, "weight": 0.52},
+        "silt_pct": {"ideal_min": 18.0, "ideal_max": 48.0, "tol": 12.0, "weight": 0.20},
+        "cec_cmol_kg": {"ideal_min": 12.0, "ideal_max": 26.0, "tol": 9.0, "weight": 0.28}
+      }
+    }
+  }
+}

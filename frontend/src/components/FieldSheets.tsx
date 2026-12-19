@@ -7,7 +7,6 @@ import {
   type PlannerResponse,
   type WeatherResponse,
   downloadPlannerIcs,
-  fetchAdvisorDays,
   fetchCropList,
   fetchInsights,
   fetchMandiPrices,
@@ -33,18 +32,11 @@ import {
   getCropFactorRequirementText,
   localizeOptionValue,
 } from "../engine/whyAnalysis";
-import {
-  DrySpellsChart,
-  ForecastRainStripChart,
-  MspAndMandiChart,
-  RainHistoryChart,
-  YieldTrendChart,
-} from "./charts/InsightCharts";
+import { DynamicBreakdownGraph } from "./charts/DynamicBreakdownGraph";
 import { BottomSheet } from "./BottomSheet";
 import { CropIcon } from "./plants/CropIcon";
 import { CropPlant } from "./plants/CropPlant";
-import { FieldCrossSection } from "./soil/FieldCrossSection";
-import { getDefaultShowcaseDay, getStageForDay, normalizeCropId } from "../engine/growthStages";
+import { getDefaultShowcaseDay, normalizeCropId } from "../engine/growthStages";
 import { Icon, Logo } from "./Icons";
 import { PrimaryButton } from "./Chrome";
 import { ProvenanceChip } from "./ProvenanceChip";
@@ -212,7 +204,7 @@ export function WhySheet({
           {open && (
             <div className="why-head-controls">
               <button
-                aria-label={tw.listenAll}
+                aria-label={`${t.listen}: ${tw.listenAll}`}
                 className={`why-listen-btn ${speaking ? "is-speaking" : ""}`}
                 data-testid="why-listen-btn"
                 onClick={readWholeSheet}
@@ -732,7 +724,23 @@ export function MandiSheet({
               .replace("{price}", String(data.msp.msp))}
           </div>
           <small>
-            {data.msp.verification || t.todoVerifyBadge} · {data.msp.source_url}
+            {data.msp.verification === "TODO-VERIFY"
+              ? t.ux.sourcesSheet.expertReviewPending
+              : data.msp.verification || t.ux.sourcesSheet.expertReviewPending}
+            {data.msp.source_url && (
+              <>
+                {" · "}
+                <a href={data.msp.source_url} rel="noreferrer" target="_blank">
+                  {(() => {
+                    try {
+                      return new URL(data.msp.source_url).hostname.replace(/^www\./, "");
+                    } catch {
+                      return data.msp.source_url;
+                    }
+                  })()}
+                </a>
+              </>
+            )}
           </small>
         </div>
       )}
@@ -740,7 +748,7 @@ export function MandiSheet({
       {!isLoading && (!data || data.status === "unavailable") && (
         <>
           <p className="provenance-meta">{t.mandiUnavailable}</p>
-          <ProvenanceChip locale={locale} source={data?.source || "Agmarknet"} unavailable />
+          <ProvenanceChip locale={locale} source="Agmarknet (data.gov.in)" unavailable />
         </>
       )}
       {!isLoading && data?.status === "empty" && <p className="provenance-meta">{t.mandiEmpty}</p>}
@@ -778,7 +786,10 @@ export function MandiSheet({
             cached={fromCache || Boolean(data.cached)}
             fetchedAt={data.fetched_at || updatedAt}
             locale={locale}
-            source={data.source || "Agmarknet (data.gov.in)"}
+            source={(data.source || "Agmarknet (data.gov.in)").replace(
+              /\s*\(resource\s+[0-9a-f-]+\)/gi,
+              "",
+            )}
             unavailable={data.status === "unavailable"}
           />
           {data.trend_note && <p className="provenance-meta">{data.trend_note}</p>}
@@ -971,8 +982,8 @@ export function FitBreakdownSheet({
   insightsData,
   weatherData,
   daysData,
-  initialTab = "now",
-  dataSaver = false,
+  initialTab,
+  dataSaver,
   plantDay,
   onOpenSources,
   onOpenScan,
@@ -995,8 +1006,16 @@ export function FitBreakdownSheet({
   onOpenScan?: () => void;
   onClose: () => void;
 }) {
+  void daysData;
+  void initialTab;
+  void dataSaver;
+  void plantDay;
+  void onOpenSources;
+  void onOpenScan;
+
   const t = I18N_COPY[locale];
-  const tb = t.ux.breakdown;
+  const tb = t.ux.breakdownDynamic;
+  const tw = t.ux.why;
   const bd = crop.breakdown;
   const finalScore = bd?.final_score ?? crop.score * 20;
   const cropDisplay = crop.local[locale] || crop.name;
@@ -1007,11 +1026,8 @@ export function FitBreakdownSheet({
     lon: 77.5946,
   };
 
-  const [tab, setTab] = useState<"past" | "now" | "next">(initialTab);
   const soilEnum = (SOIL_UI_TO_ENUM[answers.soil] || "black") as SoilType;
   const cropId = normalizeCropId(crop.name);
-  const resolvedDay = plantDay ?? getDefaultShowcaseDay(cropId, "flowering");
-  const resolvedStage = getStageForDay(cropId, resolvedDay);
 
   const insightsQuery = useCachedQuery<InsightsResponse>(
     insightsData
@@ -1041,17 +1057,44 @@ export function FitBreakdownSheet({
     { staleTimeMs: 15 * 60 * 1000 },
   );
 
-  const daysQuery = useCachedQuery<AdvisorDaysResponse>(
-    daysData ? null : `advisor-days:${resolvedLocation.lat}:${resolvedLocation.lon}:${locale}`,
-    (signal) => fetchAdvisorDays(resolvedLocation.lat, resolvedLocation.lon, locale, signal),
-    { staleTimeMs: 15 * 60 * 1000 },
-  );
-
   const resolvedInsights = insightsData ?? insightsQuery.data;
   const resolvedWeather = weatherData ?? weatherQuery.data;
-  const resolvedDays = daysData ?? daysQuery.data;
-  const soilProfile = resolvedInsights?.soil_profile;
-  const todaySummary = resolvedWeather?.daily?.[0];
+
+  const soilLabel = localizeOptionValue("soil", answers.soil, locale);
+  const seasonLabel = localizeOptionValue("season", answers.season || seasonEnum, locale);
+  const rainLabel = localizeOptionValue("rain", answers.rain, locale);
+  const waterLabel = localizeOptionValue("water", answers.water, locale);
+
+  const soilTestDetails: string[] = [];
+  if (soilTest?.ph != null || soilCard?.ph != null) {
+    soilTestDetails.push(`pH ${(soilTest?.ph ?? soilCard?.ph)?.toFixed(1)}`);
+  }
+  const nTag = soilTest?.n_rating ?? (soilCard ? String(soilCard.n) : null);
+  const pTag = soilTest?.p_rating ?? (soilCard ? String(soilCard.p) : null);
+  const kTag = soilTest?.k_rating ?? (soilCard ? String(soilCard.k) : null);
+  if (nTag) soilTestDetails.push(`N ${nTag.toUpperCase()}`);
+  if (pTag) soilTestDetails.push(`P ${pTag.toUpperCase()}`);
+  if (kTag) soilTestDetails.push(`K ${kTag.toUpperCase()}`);
+
+  const enteredSentence =
+    tb.enteredSummary
+      .replace("{soil}", soilLabel)
+      .replace("{season}", seasonLabel)
+      .replace("{rain}", rainLabel)
+      .replace("{water}", waterLabel) +
+    (soilTestDetails.length > 0
+      ? tb.soilTestExtra.replace("{details}", soilTestDetails.join(", "))
+      : "");
+
+  const userSignalByFactor: Record<string, string> = {
+    soil: soilLabel,
+    season: seasonLabel,
+    rain: rainLabel,
+    water: waterLabel,
+    soil_test: soilTestDetails.join(", ") || t.crossSection.typicalNotMeasured,
+  };
+
+  const factors = bd?.factors ?? [];
 
   return (
     <BottomSheet
@@ -1060,245 +1103,248 @@ export function FitBreakdownSheet({
       locale={locale}
       onClose={onClose}
       sheetClass="info-sheet-scroll breakdown-full-sheet"
-      title={t.fitBreakdownTitle}
+      title={`${cropDisplay} · ${t.fitBreakdownTitle}`}
     >
-      <div className="breakdown-hero">
-        <div className="breakdown-soil-plant-stage">
-          <div className="breakdown-plant-mount">
-            <CropPlant
-              cropId={cropId}
-              day={resolvedStage.day}
-              locale={locale}
-              showRoots
-              size="sm"
-              soilType={soilEnum}
-              stage={resolvedStage.stage}
-            />
-          </div>
-          <div>
-            <strong style={{ fontSize: "20px", display: "block" }}>{cropDisplay}</strong>
-            <span>
-              {crop.fit} ({crop.score}/5 · {Math.round(finalScore)}%)
-            </span>
-          </div>
+      {/* 1. Proper reason why this crop fits the farmer's entries */}
+      <section
+        className="insight-chart-card breakdown-reason-card"
+        data-testid="breakdown-reason-section"
+      >
+        <div className="breakdown-reason-head">
+          <h3>{tb.reasonTitle.replace("{crop}", cropDisplay)}</h3>
+          <span className="breakdown-score-chip">
+            {crop.fit} · {crop.score}/5 ({Math.round(finalScore)}%)
+          </span>
         </div>
-        {onOpenSources && (
-          <button className="breakdown-sources-btn" onClick={onOpenSources} type="button">
-            {t.ux.sourcesLink}
-          </button>
+
+        <p className="breakdown-entered-summary">{enteredSentence}.</p>
+        {crop.reason && <p className="breakdown-reason-narrative">{crop.reason}</p>}
+
+        {crop.why && crop.why.length > 0 && (
+          <ul className="breakdown-why-bullets">
+            {crop.why.map((item, idx) => (
+              <li key={idx}>{item}</li>
+            ))}
+          </ul>
         )}
-      </div>
 
-      <div aria-label={t.fitBreakdownTitle} className="breakdown-segmented" role="tablist">
-        {(["past", "now", "next"] as const).map((tabId) => (
-          <button
-            aria-selected={tab === tabId}
-            className={tab === tabId ? "is-active" : ""}
-            data-breakdown-tab={tabId}
-            key={tabId}
-            onClick={() => setTab(tabId)}
-            role="tab"
-            type="button"
-          >
-            {tb.tabs[tabId]}
-          </button>
-        ))}
-      </div>
-
-      {tab === "past" && (
-        <div className="breakdown-tab-panel" data-testid="breakdown-panel-past" role="tabpanel">
-          <RainHistoryChart
-            block={resolvedInsights?.rain_history}
-            fetchedAt={resolvedInsights?.fetched_at}
-            locale={locale}
-          />
-          <DrySpellsChart
-            block={resolvedInsights?.dry_spells}
-            fetchedAt={resolvedInsights?.fetched_at}
-            locale={locale}
-          />
-          <YieldTrendChart
-            block={resolvedInsights?.yield}
-            district={resolvedLocation.district}
-            fetchedAt={resolvedInsights?.fetched_at}
-            locale={locale}
-          />
-          <MspAndMandiChart
-            block={resolvedInsights?.price}
-            fetchedAt={resolvedInsights?.fetched_at}
-            locale={locale}
-          />
-        </div>
-      )}
-
-      {tab === "now" && (
-        <div className="breakdown-tab-panel" data-testid="breakdown-panel-now" role="tabpanel">
-          <FieldCrossSection
-            cropDisplayName={cropDisplay}
-            cropName={crop.name}
-            dataSaver={dataSaver}
-            locale={locale}
-            location={resolvedLocation}
-            seasonEnum={seasonEnum}
-            soilCard={soilCard}
-            soilTest={soilTest}
-            soilType={soilEnum}
-          />
-
-          {(soilProfile?.moisture_layers?.length || soilProfile?.temperature_layers?.length) && (
-            <article className="insight-chart-card">
-              <strong>
-                {t.ux.sourcesSheet.weatherFriendlyName} · {resolvedLocation.district}
-              </strong>
-              <div className="depth-metrics-grid">
-                {(soilProfile.moisture_layers ?? []).map((m) => (
-                  <div className="depth-metric-pill" key={`m-${m.depth_cm}`}>
-                    <small>{m.depth_cm} cm</small>
-                    <strong>
-                      {m.current != null ? `${m.current.toFixed(2)} ${m.unit}` : "--"}
-                    </strong>
-                  </div>
-                ))}
-                {(soilProfile.temperature_layers ?? []).map((tm) => (
-                  <div className="depth-metric-pill" key={`t-${tm.depth_cm}`}>
-                    <small>{tm.depth_cm} cm</small>
-                    <strong>
-                      {tm.current != null ? `${tm.current.toFixed(1)} ${tm.unit}` : "--"}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-            </article>
-          )}
-
-          <article className="insight-chart-card">
-            <header className="insight-chart-head">
-              <strong>{tb.now.soilTestTitle}</strong>
-              {!soilTest && onOpenScan && (
-                <button
-                  className="chart-table-btn"
-                  onClick={() => {
-                    onClose();
-                    onOpenScan();
-                  }}
-                  type="button"
-                >
-                  {tb.now.noSoilTestBtn}
-                </button>
-              )}
-            </header>
-            {soilTest || soilCard ? (
-              <div className="soil-rating-chips-grid">
-                {(soilTest?.ph ?? soilCard?.ph) != null && (
-                  <span className="soil-rating-chip">
-                    {t.phLabel}: <b>{(soilTest?.ph ?? soilCard?.ph)?.toFixed(1)}</b>
-                  </span>
-                )}
-                {soilTest?.ec != null && (
-                  <span className="soil-rating-chip">
-                    {t.ecLabel}: <b>{soilTest.ec}</b>
-                  </span>
-                )}
-                {soilTest?.oc != null && (
-                  <span className="soil-rating-chip">
-                    {t.ocLabel}: <b>{soilTest.oc}%</b>
-                  </span>
-                )}
-                {(soilTest?.n_rating ?? (soilCard ? String(soilCard.n) : null)) && (
-                  <span className="soil-rating-chip">
-                    {t.nLabel}: <b>{String(soilTest?.n_rating ?? soilCard?.n).toUpperCase()}</b>
-                  </span>
-                )}
-                {(soilTest?.p_rating ?? (soilCard ? String(soilCard.p) : null)) && (
-                  <span className="soil-rating-chip">
-                    {t.pLabel}: <b>{String(soilTest?.p_rating ?? soilCard?.p).toUpperCase()}</b>
-                  </span>
-                )}
-                {(soilTest?.k_rating ?? (soilCard ? String(soilCard.k) : null)) && (
-                  <span className="soil-rating-chip">
-                    {t.kLabel}: <b>{String(soilTest?.k_rating ?? soilCard?.k).toUpperCase()}</b>
-                  </span>
-                )}
-              </div>
-            ) : (
-              <p className="chart-empty-msg">{t.crossSection.typicalNotMeasured}</p>
-            )}
-          </article>
-
-          <article className="insight-chart-card">
-            <strong>{tb.now.weatherTitle}</strong>
-            {todaySummary ? (
-              <div className="depth-metrics-grid">
-                <div className="depth-metric-pill">
-                  <small>{tb.now.precipToday}</small>
-                  <strong>{todaySummary.precipitation_sum_mm ?? 0} mm</strong>
-                </div>
-                <div className="depth-metric-pill">
-                  <small>{tb.now.tempMax}</small>
-                  <strong>{todaySummary.temp_max_c ?? "--"} °C</strong>
-                </div>
-                <div className="depth-metric-pill">
-                  <small>{tb.now.windMax}</small>
-                  <strong>{todaySummary.wind_speed_max_kmh ?? "--"} km/h</strong>
-                </div>
-              </div>
-            ) : (
-              <p className="chart-empty-msg">{t.weatherUnavailable}</p>
-            )}
-          </article>
-        </div>
-      )}
-
-      {tab === "next" && (
-        <div className="breakdown-tab-panel" data-testid="breakdown-panel-next" role="tabpanel">
-          <ForecastRainStripChart
-            cached={Boolean(resolvedWeather?.cached)}
-            daily={resolvedWeather?.daily ?? []}
-            fetchedAt={resolvedWeather?.fetched_at}
-            locale={locale}
-          />
-
-          <article className="insight-chart-card">
-            <strong>{tb.next.sowingTitle}</strong>
-            {resolvedDays?.status === "ok" && (resolvedDays.days?.length ?? 0) > 0 ? (
-              <div className="days-sheet-list">
-                {(resolvedDays.days ?? []).map((day) => (
-                  <div className="day-rule-card" key={day.date}>
-                    <header>
-                      <strong>{day.date}</strong>
-                      <small>{day.precipitation_sum_mm ?? 0} mm</small>
-                    </header>
-                    <div className="day-actions-grid">
-                      {(day.activities ?? []).map((act) => (
-                        <div className="day-action-row" key={act.action}>
-                          <span>
-                            <strong>{t.dayActions[act.action]}:</strong> {act.reason}
-                          </span>
-                          <span className={`status-badge status-${act.status}`}>
-                            <Icon
-                              name={
-                                act.status === "good"
-                                  ? "check"
-                                  : act.status === "wait"
-                                    ? "clock"
-                                    : "alert"
-                              }
-                              size={12}
-                            />{" "}
-                            {t.dayStatuses[act.status]}
-                          </span>
-                        </div>
-                      ))}
+        {factors.length > 0 && (
+          <div className="why-factor-list">
+            {factors.map((f) => {
+              const label =
+                t.ux.furrowFactors[f.factor as keyof typeof t.ux.furrowFactors] ?? f.factor;
+              const entered = userSignalByFactor[f.factor] || "--";
+              const needs = getCropFactorRequirementText(crop.name, f.factor, locale);
+              const pct =
+                f.max_points > 0
+                  ? Math.max(4, Math.min(100, Math.round((f.score_points / f.max_points) * 100)))
+                  : 0;
+              const matchWord =
+                f.match === "best"
+                  ? t.fitMatchBest
+                  : f.match === "ok"
+                    ? t.fitMatchOk
+                    : t.fitMatchMismatch;
+              const matchIcon =
+                f.match === "best" ? "check" : f.match === "ok" ? "sprout" : "alert";
+              const iconName =
+                f.factor === "soil"
+                  ? "field"
+                  : f.factor === "season"
+                    ? "calendar"
+                    : f.factor === "rain"
+                      ? "rain"
+                      : f.factor === "water"
+                        ? "water"
+                        : "sprout";
+              return (
+                <article className="why-factor-row" key={f.factor}>
+                  <header>
+                    <span className="why-factor-name">
+                      <Icon name={iconName} size={16} />
+                      <strong>{label}</strong>
+                    </span>
+                    <span className={`nutrient-band-pill match-${f.match}`}>
+                      <Icon name={matchIcon} size={13} /> {matchWord}
+                    </span>
+                  </header>
+                  <div className="why-factor-compare">
+                    <div>
+                      <small>{tw.youToldUs}</small>
+                      <span>{entered}</span>
+                    </div>
+                    <div>
+                      <small>{tw.cropNeeds}</small>
+                      <span>{needs}</span>
                     </div>
                   </div>
-                ))}
+                  <div aria-hidden="true" className="breakdown-bar-track">
+                    <div
+                      className={`breakdown-bar-fill match-${f.match}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {resolvedInsights?.soil_profile?.soilgrids_depths &&
+          resolvedInsights.soil_profile.soilgrids_depths.length > 0 &&
+          (() => {
+            const depths = resolvedInsights.soil_profile.soilgrids_depths;
+            const sad = t.ux.soilAutoDetect;
+            const hasMeasuredTopsoil = depths.some(
+              (d) => d.properties?.phh2o?.measured || d.properties?.soc?.measured,
+            );
+            return (
+              <div className="soil-depth-estimates-box" data-testid="breakdown-soil-depth-box">
+                <div className="soil-depth-head">
+                  <strong>{sad.depthEstimatesTitle}</strong>
+                  <span className="soil-est-disclaimer">
+                    {hasMeasuredTopsoil ? sad.measuredTopsoilBadge : sad.disclaimer}
+                  </span>
+                </div>
+                <div className="cross-table-scroll">
+                  <table className="cross-section-table">
+                    <thead>
+                      <tr>
+                        <th>{sad.depthCol}</th>
+                        <th>{sad.phCol}</th>
+                        <th>{sad.socCol}</th>
+                        <th>{sad.claySandCol}</th>
+                        <th>{sad.sourceTypeCol}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {depths.map((d) => {
+                        const ph = d.properties?.phh2o;
+                        const soc = d.properties?.soc;
+                        const clay = d.properties?.clay;
+                        const sand = d.properties?.sand;
+                        const rowMeasured = Boolean(ph?.measured || soc?.measured);
+                        return (
+                          <tr key={d.depth_cm}>
+                            <td>{d.depth_cm}</td>
+                            <td>
+                              {ph?.mean != null
+                                ? `${ph.mean.toFixed(1)}${!ph.measured && ph.q05 != null && ph.q95 != null ? ` (${ph.q05.toFixed(1)}–${ph.q95.toFixed(1)})` : ""}`
+                                : "--"}
+                            </td>
+                            <td>{soc?.mean != null ? soc.mean.toFixed(1) : "--"}</td>
+                            <td>
+                              {clay?.mean != null && sand?.mean != null
+                                ? `${Math.round(clay.mean)}% / ${Math.round(sand.mean)}%`
+                                : "--"}
+                            </td>
+                            <td>{rowMeasured ? sad.measuredTopsoilBadge : sad.disclaimer}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            ) : (
-              <p className="chart-empty-msg">{t.weatherUnavailable}</p>
-            )}
-          </article>
-        </div>
-      )}
+            );
+          })()}
+
+        {resolvedInsights?.season_risk &&
+          (() => {
+            const sr = resolvedInsights.season_risk;
+            const tsr = t.ux.seasonRisk;
+            const riskBadge =
+              sr.risk_level === "low"
+                ? tsr.levelLow
+                : sr.risk_level === "moderate"
+                  ? tsr.levelModerate
+                  : tsr.levelHigh;
+            const abstainText =
+              sr.reason === "outside_trained_states"
+                ? tsr.abstainedReasonState
+                : sr.reason === "missing_weather_features" ||
+                    sr.reason === "missing_soil_features"
+                  ? tsr.abstainedReasonData
+                  : tsr.abstainedReasonGeneric;
+            return (
+              <div
+                className={`season-risk-card is-${sr.status} risk-${sr.risk_level ?? "none"}`}
+                data-testid="breakdown-season-risk-card"
+              >
+                <div className="season-risk-head">
+                  <strong>{tsr.title}</strong>
+                  {sr.status === "ok" && sr.probability_below_normal != null ? (
+                    <span className={`season-risk-pill risk-${sr.risk_level ?? "moderate"}`}>
+                      {riskBadge}
+                    </span>
+                  ) : null}
+                </div>
+                {sr.status === "ok" && sr.probability_below_normal != null ? (
+                  <>
+                    <div className="season-risk-metric">
+                      <span className="season-risk-pct">
+                        {Math.round(sr.probability_below_normal * 100)}%
+                      </span>
+                      <div className="season-risk-meta">
+                        <span>{tsr.probabilityLabel}</span>
+                        {sr.uncertainty_low != null && sr.uncertainty_high != null && (
+                          <small>
+                            {tsr.uncertaintyLabel
+                              .replace("{low}", String(Math.round(sr.uncertainty_low * 100)))
+                              .replace("{high}", String(Math.round(sr.uncertainty_high * 100)))}
+                          </small>
+                        )}
+                      </div>
+                    </div>
+                    {sr.display_only && (
+                      <small className="season-risk-badge-note">{tsr.displayOnlyBadge}</small>
+                    )}
+                    {sr.drivers && sr.drivers.length > 0 && (
+                      <div className="season-risk-drivers">
+                        <small>{tsr.driversTitle}</small>
+                        <ul>
+                          {sr.drivers.map((d) => {
+                            const dlbl =
+                              tsr.driverLabels[d.label_key as keyof typeof tsr.driverLabels] ??
+                              d.label_key;
+                            const dirText =
+                              d.direction === "increases_risk"
+                                ? tsr.increasesRisk
+                                : tsr.decreasesRisk;
+                            return (
+                              <li className={`driver-${d.direction}`} key={d.feature}>
+                                <span>{dlbl}</span>
+                                <small>{dirText}</small>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="season-risk-abstain">
+                    {tsr.abstainedPrefix} {abstainText}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
+      </section>
+
+      {/* 2. Dynamic graph analysis (past + present trends with live filters & explanation) */}
+      <section className="breakdown-graph-section" data-testid="breakdown-graph-section">
+        <DynamicBreakdownGraph
+          answers={answers}
+          crop={crop}
+          cropId={cropId}
+          district={resolvedLocation.district}
+          insights={resolvedInsights}
+          locale={locale}
+          soilTest={soilTest}
+          weather={resolvedWeather}
+        />
+      </section>
     </BottomSheet>
   );
 }

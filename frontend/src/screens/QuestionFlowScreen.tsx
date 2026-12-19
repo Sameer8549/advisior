@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
 import {
+  type SoilEstimateResponse,
+  fetchSoilEstimate,
   parseSoilCard,
   speakText,
   understandVoiceTranscript,
   uploadAudioForTranscript,
 } from "../api/client";
 import type { SoilTest } from "../api/types";
-import { type Answers, ENUM_TO_UI, type IconName, type VoiceState } from "../engine/advisor";
+import {
+  type Answers,
+  ENUM_TO_UI,
+  type FieldLocation,
+  type IconName,
+  type VoiceState,
+} from "../engine/advisor";
 import {
   MAX_AUDIO_BYTES,
   MAX_AUDIO_SECONDS,
@@ -122,6 +130,7 @@ export function QuestionFlowScreen({
   locale,
   answers,
   setAnswers,
+  location,
   startStep,
   soilTest,
   setSoilTest,
@@ -134,6 +143,7 @@ export function QuestionFlowScreen({
   locale: Locale;
   answers: Answers;
   setAnswers: (answers: Answers) => void;
+  location?: FieldLocation;
   startStep: number;
   soilTest?: SoilTest | null;
   setSoilTest?: (test: SoilTest | null) => void;
@@ -154,6 +164,11 @@ export function QuestionFlowScreen({
   const [pendingConfirm, setPendingConfirm] = useState<PendingVoiceConfirm | null>(null);
   const [soilHelp, setSoilHelp] = useState(false);
   const [morphKey, setMorphKey] = useState(0);
+
+  // ISRIC SoilGrids optional global-map auto-detect state (never auto-selects silently)
+  const [soilEstimate, setSoilEstimate] = useState<SoilEstimateResponse | null>(null);
+  const [soilEstimating, setSoilEstimating] = useState(false);
+  const [soilEstimateUnavailable, setSoilEstimateUnavailable] = useState(false);
 
   // Soil test entry sheet & parsing state
   const [soilTestEntryOpen, setSoilTestEntryOpen] = useState(false);
@@ -190,6 +205,32 @@ export function QuestionFlowScreen({
   const choose = (value: string) => {
     setAnswers({ ...answers, [key]: value });
     setMorphKey((current) => current + 1);
+  };
+
+  const resolvedLocation: FieldLocation = location ?? {
+    state: "Karnataka",
+    district: "Bengaluru",
+    lat: 12.9716,
+    lon: 77.5946,
+  };
+
+  const runSoilAutoDetect = async () => {
+    setSoilEstimating(true);
+    setSoilEstimateUnavailable(false);
+    try {
+      const est = await fetchSoilEstimate(resolvedLocation.lat, resolvedLocation.lon);
+      if (est.status !== "ok" || !est.suggested_soil) {
+        setSoilEstimate(null);
+        setSoilEstimateUnavailable(true);
+      } else {
+        setSoilEstimate(est);
+      }
+    } catch {
+      setSoilEstimate(null);
+      setSoilEstimateUnavailable(true);
+    } finally {
+      setSoilEstimating(false);
+    }
   };
 
   const startVoice = async () => {
@@ -595,6 +636,126 @@ export function QuestionFlowScreen({
           </div>
         )}
         <h1>{t.questions[step]}</h1>
+        {step === 0 && (
+          <div className="soil-autodetect-wrap">
+            <button
+              className="soil-autodetect-btn"
+              data-testid="auto-detect-soil-btn"
+              disabled={soilEstimating}
+              onClick={() => void runSoilAutoDetect()}
+              type="button"
+            >
+              <Icon name="field" size={16} />
+              <span>
+                {soilEstimating ? t.ux.soilAutoDetect.loading : t.ux.soilAutoDetect.button}
+              </span>
+            </button>
+
+            {soilEstimateUnavailable && (
+              <p className="offline-question-note" data-testid="soil-estimate-unavailable">
+                {t.ux.soilAutoDetect.unavailable}
+              </p>
+            )}
+
+            {soilEstimate?.status === "ok" &&
+              soilEstimate.suggested_soil &&
+              (() => {
+                const sad = t.ux.soilAutoDetect;
+                const uiVal = ENUM_TO_UI.soil[soilEstimate.suggested_soil] ?? "Black / Regur";
+                const soilLabel = t.options.soil.find((o) => o.value === uiVal)?.label ?? uiVal;
+                const confLabel =
+                  soilEstimate.confidence === "high"
+                    ? sad.confidenceHigh
+                    : soilEstimate.confidence === "medium"
+                      ? sad.confidenceMedium
+                      : sad.confidenceLow;
+                const topDepth = soilEstimate.depths?.[0]?.properties;
+                const phEst = topDepth?.phh2o;
+                const alts = (soilEstimate.alternatives ?? []).filter(
+                  (a) => a.soil !== soilEstimate.suggested_soil,
+                );
+                return (
+                  <div
+                    className="soil-estimate-card"
+                    data-testid="soil-estimate-card"
+                    role="region"
+                    aria-label={sad.disclaimer}
+                  >
+                    <span className="soil-est-disclaimer">{sad.disclaimer}</span>
+                    <div className="soil-est-header">
+                      <strong>
+                        {sad.suggestionLabel.replace("{district}", resolvedLocation.district)}:{" "}
+                        {soilLabel}
+                      </strong>
+                      <span className="soil-est-conf">{confLabel}</span>
+                    </div>
+                    <div className="soil-est-meta">
+                      {soilEstimate.texture_class && (
+                        <span>
+                          {sad.textureLabel}: <b>{soilEstimate.texture_class}</b>
+                        </span>
+                      )}
+                      {phEst?.mean != null && (
+                        <span>
+                          pH <b>{phEst.mean.toFixed(1)}</b>{" "}
+                          {phEst.q05 != null && phEst.q95 != null
+                            ? `(${sad.uncertaintyLabel}: ${phEst.q05.toFixed(1)}–${phEst.q95.toFixed(1)})`
+                            : ""}
+                        </span>
+                      )}
+                      {soilEstimate.distance_km != null && (
+                        <span>
+                          {sad.distanceLabel.replace("{km}", String(soilEstimate.distance_km))}
+                        </span>
+                      )}
+                    </div>
+                    {soilEstimate.uncertainty_summary && (
+                      <p className="soil-est-uncertainty">{soilEstimate.uncertainty_summary}</p>
+                    )}
+                    <div className="soil-est-actions">
+                      <button
+                        className="soil-est-confirm-btn"
+                        data-testid="use-suggested-soil-btn"
+                        onClick={() => {
+                          choose(uiVal);
+                          setSoilEstimate(null);
+                        }}
+                        type="button"
+                      >
+                        {sad.useButton.replace("{soil}", soilLabel)}
+                      </button>
+                      {alts.map((alt) => {
+                        const altUi = ENUM_TO_UI.soil[alt.soil] ?? alt.soil;
+                        const altLabel =
+                          t.options.soil.find((o) => o.value === altUi)?.label ?? altUi;
+                        return (
+                          <button
+                            className="soil-est-alt-btn"
+                            data-alt-soil={alt.soil}
+                            key={alt.soil}
+                            onClick={() => {
+                              choose(altUi);
+                              setSoilEstimate(null);
+                            }}
+                            type="button"
+                          >
+                            {altLabel}
+                          </button>
+                        );
+                      })}
+                      <button
+                        className="soil-est-dismiss-btn"
+                        onClick={() => setSoilEstimate(null)}
+                        type="button"
+                      >
+                        {sad.dismiss}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+          </div>
+        )}
         {step === 2 && <p className="forecast-note">{t.forecast}</p>}
         {step === 2 && !navigator.onLine && (
           <p className="offline-question-note">

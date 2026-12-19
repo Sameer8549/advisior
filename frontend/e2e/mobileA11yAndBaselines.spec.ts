@@ -195,17 +195,19 @@ test.describe("Mobile Layout, History Back, Pseudo-Loc, Perf & WCAG 2.2 AA", () 
       await page.locator(".why-close-btn").click();
       await expect(page.locator(".why-sheet.is-open")).toHaveCount(0);
 
-      // Breakdown baseline (Past & Now)
+      // Breakdown baseline (2-section Reason + Dynamic Graph)
       await page.locator(".result-fit-button").click();
       await expect(page.getByRole("dialog")).toBeVisible();
+      await expect(page.getByTestId("breakdown-reason-section")).toBeVisible();
+      await expect(page.getByTestId("breakdown-graph-section")).toBeVisible();
       await page.screenshot({
         path: path.join(
           SCREENSHOT_DIR,
           `breakdown-now-${combo.code}-${combo.vp.width}x${combo.vp.height}.png`,
         ),
       });
-      await page.locator('[data-breakdown-tab="past"]').click();
-      await expect(page.getByTestId("breakdown-panel-past")).toBeVisible();
+      await page.locator('[data-graph-metric="rainfall"]').click();
+      await expect(page.getByTestId("dynamic-breakdown-svg")).toBeVisible();
       await page.screenshot({
         path: path.join(
           SCREENSHOT_DIR,

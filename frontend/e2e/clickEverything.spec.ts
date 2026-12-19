@@ -164,14 +164,21 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       expect(bodyText).not.toMatch(/\{[a-zA-Z_]+\}/);
       expect(bodyText).not.toContain("undefined");
 
-      // Top Crop Tabs + Past|Now|Next Breakdown + More/Compare + WhySheet
+      // Top Crop Tabs + 2-Section Dynamic Breakdown (Reason + Single-Line Month-Filtered Graph) + More/Compare + WhySheet
       await page.locator(".result-fit-button").click();
       await expect(page.getByRole("dialog")).toBeVisible();
-      await expect(page.getByTestId("breakdown-panel-now")).toBeVisible();
-      await page.locator('[data-breakdown-tab="past"]').click();
-      await expect(page.getByTestId("breakdown-panel-past")).toBeVisible();
-      await page.locator('[data-breakdown-tab="next"]').click();
-      await expect(page.getByTestId("breakdown-panel-next")).toBeVisible();
+      await expect(page.getByTestId("breakdown-reason-section")).toBeVisible();
+      await expect(page.getByTestId("breakdown-graph-section")).toBeVisible();
+      await page.locator('[data-filter-month="7"]').click();
+      await page.locator('[data-filter-rain="low"]').click();
+      await expect(page.getByTestId("breakdown-graph-analysis")).toBeVisible();
+      await page.locator('[data-graph-metric="rainfall"]').click();
+      await expect(page.getByTestId("dynamic-breakdown-svg")).toBeVisible();
+      await page.locator('[data-filter-month="all"]').click();
+      await page.locator('[data-graph-window="5y"]').click();
+      await page.getByTestId("graph-table-toggle").click();
+      await expect(page.locator("table.cross-section-table")).toBeVisible();
+      await page.locator('[data-graph-metric="price"]').click();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -187,6 +194,7 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await page.locator(".why-handle").click();
       await expect(page.locator(".why-sheet.is-open")).toBeVisible();
       await expect(page.getByTestId("why-sheet-content")).toBeVisible();
+      await expect(page.locator(".why-warnings-list .why-warning-item").first()).toBeVisible();
 
       guards.assertClean();
     });

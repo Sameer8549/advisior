@@ -96,6 +96,20 @@ const PROVENANCE_LABEL_BY_KEY: Record<string, Record<Locale, string>> = {
     te: "ప్రాంతీయ పంట మరియు వ్యవసాయ ప్రమాణాలు",
     ta: "பிராந்திய பயிர் மற்றும் வேளாண் தரவு",
   },
+  provenance_isric_soilgrids: {
+    en: "ISRIC SoilGrids 2.0 Global Soil Maps",
+    kn: "ISRIC SoilGrids 2.0 ಜಾಗತಿಕ ಮಣ್ಣಿನ ನಕ್ಷೆಗಳು",
+    hi: "ISRIC SoilGrids 2.0 वैश्विक मृदा मानचित्र",
+    te: "ISRIC SoilGrids 2.0 ప్రపంచ మట్టి పటాలు",
+    ta: "ISRIC SoilGrids 2.0 உலகளாவிய மண் வரைபடங்கள்",
+  },
+  provenance_season_risk_model: {
+    en: "Season-Risk Historical Yield Model (APY + Weather + Soil)",
+    kn: "ಋತು-ಅಪಾಯ ಐತಿಹಾಸಿಕ ಇಳುವರಿ ಮಾದರಿ",
+    hi: "सीज़न जोखिम ऐतिहासिक उपज मॉडल",
+    te: "సీజన్ ప్రమాద చారిత్రక దిగుబడి మోడల్",
+    ta: "பருவ ஆபத்து வரலாற்று மகசூல் மாதிரி",
+  },
 };
 
 const INTERNAL_FILENAME_RE = /\b[a-z0-9_/-]+\.(?:json|py|db|csv|joblib)\b/gi;

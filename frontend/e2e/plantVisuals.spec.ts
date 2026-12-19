@@ -119,10 +119,10 @@ test.describe("Botanical Crop SVGs, Growth Scrubber & /dev/plants Baselines", ()
       path: path.join(SCREENSHOT_DIR, "results-growth-scrubber.png"),
     });
 
-    // Open Fit Breakdown sheet and confirm crop stands on soil block with roots below ground
+    // Open Fit Breakdown sheet and confirm the 2 streamlined sections render cleanly
     await page.locator(".result-fit-button").click();
-    await expect(page.locator(".breakdown-soil-plant-stage svg[role='img']")).toBeVisible();
-    await expect(page.locator(".breakdown-soil-plant-stage .plant-roots")).toBeVisible();
+    await expect(page.getByTestId("breakdown-reason-section")).toBeVisible();
+    await expect(page.getByTestId("breakdown-graph-section")).toBeVisible();
 
     guards.assertClean();
   });

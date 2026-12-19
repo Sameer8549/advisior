@@ -26,6 +26,8 @@ from app.schemas import (
     InsightTakeaway,
     LangCode,
     LatestMandiSnapshot,
+    MonthlyRainSummary,
+    MonthlyRainYearPoint,
     MspHistoryPoint,
     PriceInsightsBlock,
     RainAdequacyCounts,
@@ -34,6 +36,8 @@ from app.schemas import (
     SeasonalDrySpellPoint,
     SeasonalRainPoint,
     SoilDepthMetric,
+    SoilGridDepthEstimate,
+    SoilGridQuantileValue,
     SoilHorizonItem,
     SoilProfileBlock,
     SpearmanCorrelation,
@@ -42,6 +46,12 @@ from app.schemas import (
     YieldYearPoint,
 )
 from app.services.mandi import get_mandi_prices
+from app.services.season_risk import (
+    extract_latest_seasonal_weather,
+    extract_soil_features_for_point,
+    get_season_risk_service,
+)
+from app.services.soil_estimate import estimate_soil
 from app.services.weather import SEASON_MONTHS
 
 CROPS_PATH = DATA_DIR / "crops.json"
@@ -255,6 +265,50 @@ def compute_seasonal_rain_and_dry_spells(
     return rain_points, dry_points
 
 
+def compute_monthly_rainfall(
+    archive: OpenMeteoArchiveData,
+    *,
+    start_year: int,
+    end_year: int,
+) -> list[MonthlyRainSummary]:
+    """Aggregate Open-Meteo daily rainfall into Jan-Dec monthly means and per-year totals."""
+    times = archive.daily.get("time") or []
+    precips = archive.daily.get("precipitation_sum") or []
+    totals_by_month_year: dict[int, dict[int, float]] = {m: {} for m in range(1, 13)}
+
+    for idx, dt_str in enumerate(times):
+        raw_p = precips[idx] if idx < len(precips) else None
+        if raw_p is None:
+            continue
+        try:
+            p_val = max(0.0, float(raw_p))
+            parsed = date.fromisoformat(str(dt_str)[:10])
+        except (TypeError, ValueError):
+            continue
+        if parsed.year < start_year or parsed.year > end_year:
+            continue
+        bucket = totals_by_month_year[parsed.month]
+        bucket[parsed.year] = bucket.get(parsed.year, 0.0) + p_val
+
+    summaries: list[MonthlyRainSummary] = []
+    for month in range(1, 13):
+        yr_map = totals_by_month_year[month]
+        year_pts = [MonthlyRainYearPoint(year=yr, total_mm=round(yr_map[yr], 1)) for yr in sorted(yr_map)]
+        n = len(year_pts)
+        mean_val = round(sum(pt.total_mm for pt in year_pts) / n, 1) if n > 0 else 0.0
+        wet_c = sum(1 for pt in year_pts if pt.total_mm >= 5.0)
+        summaries.append(
+            MonthlyRainSummary(
+                month=month,
+                mean_mm=mean_val,
+                wet_years=wet_c,
+                total_years=n,
+                years=year_pts,
+            )
+        )
+    return summaries
+
+
 def compute_yield_statistics(
     series: list[YieldYearPoint],
     rain_by_year: dict[int, float] | None = None,
@@ -392,8 +446,8 @@ async def _fetch_archive_cached(
             chunks.append((cs, ce))
             y = chunk_end_y + 1
 
-        # Fetch precipitation-only in <=10-year shards concurrently so Open-Meteo archive
-        # avoids slow single-request 30-year reads over carrier networks.
+        # Fetch precipitation (+ daily mean/max temperature when available) in <=10-year shards
+        # concurrently so Open-Meteo archive avoids slow single-request 30-year reads.
         chunk_results = await asyncio.gather(
             *(
                 registry.open_meteo.archive_daily(
@@ -401,32 +455,52 @@ async def _fetch_archive_cached(
                     grid_lon,
                     start_date=cs,
                     end_date=ce,
-                    daily="precipitation_sum",
+                    daily="precipitation_sum,temperature_2m_mean,temperature_2m_max",
                 )
                 for cs, ce in chunks
             )
         )
         merged_times: list[str] = []
         merged_precip: list[float | None] = []
+        merged_tmean: list[float | None] = []
+        merged_tmax: list[float | None] = []
+        has_tmean = False
+        has_tmax = False
         seen_dates: set[str] = set()
         for (cs, ce), chunk_res in zip(chunks, chunk_results, strict=True):
             daily_map = chunk_res.data.daily or {}
             times = daily_map.get("time") or []
             precips = daily_map.get("precipitation_sum") or []
-            for dt_raw, pr_raw in zip(times, precips, strict=False):
+            tmeans = daily_map.get("temperature_2m_mean") or []
+            tmaxs = daily_map.get("temperature_2m_max") or []
+            for idx, dt_raw in enumerate(times):
                 dt_str = str(dt_raw)
                 if not (cs <= dt_str <= ce) or dt_str in seen_dates:
                     continue
                 seen_dates.add(dt_str)
                 merged_times.append(dt_str)
-                merged_precip.append(pr_raw)
+                merged_precip.append(precips[idx] if idx < len(precips) else None)
+                tm_v = tmeans[idx] if idx < len(tmeans) else None
+                tx_v = tmaxs[idx] if idx < len(tmaxs) else None
+                if tm_v is not None:
+                    has_tmean = True
+                if tx_v is not None:
+                    has_tmax = True
+                merged_tmean.append(tm_v)
+                merged_tmax.append(tx_v)
+
+        merged_daily: dict[str, Any] = {"time": merged_times, "precipitation_sum": merged_precip}
+        if has_tmean:
+            merged_daily["temperature_2m_mean"] = merged_tmean
+        if has_tmax:
+            merged_daily["temperature_2m_max"] = merged_tmax
 
         first = chunk_results[0].data
         merged_data = OpenMeteoArchiveData(
             latitude=first.latitude,
             longitude=first.longitude,
             timezone=first.timezone,
-            daily={"time": merged_times, "precipitation_sum": merged_precip},
+            daily=merged_daily,
         )
         fetched_at = chunk_results[-1].fetched_at.isoformat()
         if cache is not None:
@@ -755,6 +829,11 @@ async def get_insights(
             rain_max_mm=crop_need.max_mm if crop_need else None,
             dry_tolerance_days=dry_tol_days,
         )
+        monthly_pts = compute_monthly_rainfall(
+            archive_data,
+            start_year=start_year,
+            end_year=end_year,
+        )
         rain_by_year = {p.year: p.total_mm for p in rain_pts}
         totals_sorted = sorted(p.total_mm for p in rain_pts)
         adequate_c = sum(1 for p in rain_pts if p.adequacy == "adequate")
@@ -786,6 +865,7 @@ async def get_insights(
                 total_seasons=len(rain_pts),
             ),
             seasons=rain_pts,
+            monthly=monthly_pts,
             cached=archive_cached,
             cache_age_seconds=archive_age,
         )
@@ -915,6 +995,32 @@ async def get_insights(
         "ok" if (fc_data is not None and horizons) else ("partial" if horizons or fc_data else "unavailable")
     )
     soil_test_summary = req.soil_test.model_dump(exclude_none=True) if req.soil_test is not None else None
+    sg_est = estimate_soil(req.lat, req.lon)
+    sg_depths: list[SoilGridDepthEstimate] = []
+    if sg_est.status == "ok" and sg_est.depths:
+        for d_item in sg_est.depths:
+            props_copy = {k: v.model_copy() for k, v in d_item.properties.items()}
+            # When a farmer supplied measured topsoil lab values, replace topsoil estimates (0-5 & 5-15 cm)
+            if req.soil_test is not None and d_item.depth_cm in ("0-5cm", "5-15cm"):
+                if req.soil_test.ph is not None:
+                    props_copy["phh2o"] = SoilGridQuantileValue(
+                        mean=round(float(req.soil_test.ph), 2),
+                        q05=None,
+                        q95=None,
+                        unit="pH",
+                        measured=True,
+                    )
+                if req.soil_test.oc is not None:
+                    # Organic carbon (%) * 10 = g/kg to match SoilGrids SOC unit
+                    props_copy["soc"] = SoilGridQuantileValue(
+                        mean=round(float(req.soil_test.oc) * 10.0, 2),
+                        q05=None,
+                        q95=None,
+                        unit="g/kg",
+                        measured=True,
+                    )
+            sg_depths.append(SoilGridDepthEstimate(depth_cm=d_item.depth_cm, properties=props_copy))
+
     soil_profile_block = SoilProfileBlock(
         status=soil_status,  # type: ignore[arg-type]
         detail=fc_err,
@@ -929,6 +1035,8 @@ async def get_insights(
         moisture_layers=moisture_layers,
         temperature_layers=temp_layers,
         soil_test_summary=soil_test_summary,
+        soilgrids_depths=sg_depths,
+        soilgrids_notice="Estimated from a global map, not a lab test" if sg_depths else "",
     )
 
     # 6. Deterministic takeaways[]
@@ -1140,7 +1248,54 @@ async def get_insights(
             licence="TODO-VERIFY pending agronomist sign-off",
             status="expert_review_pending",
         ),
+        *(
+            [
+                InsightProvenance(
+                    id="isric_soilgrids",
+                    label_key="provenance_isric_soilgrids",
+                    url="https://docs.isric.org/globaldata/soilgrids/",
+                    period="6 standard depths (0-200 cm)",
+                    fetched_at=sg_est.fetched_at or now_iso,
+                    licence="CC BY 4.0 (Poggio et al., 2021)",
+                    status="static",
+                )
+            ]
+            if sg_depths
+            else []
+        ),
     ]
+
+    # 8. Season-risk ML block (strict version pinning, abstention, display-only unless gated)
+    sr_ref_year, sr_weather = extract_latest_seasonal_weather(
+        archive_data.daily if archive_data is not None else None,
+        req.season,
+    )
+    sr_soil = extract_soil_features_for_point(req.lat, req.lon)
+    sr_svc = get_season_risk_service()
+    season_risk_block = sr_svc.predict(
+        crop_id=crop_id,
+        state=req.state,
+        season=req.season,
+        weather_features=sr_weather,
+        soil_features=sr_soil,
+        reference_year=sr_ref_year,
+    )
+    if season_risk_block.status == "ok":
+        sr_meta = sr_svc.meta or {}
+        provenance.append(
+            InsightProvenance(
+                id="season_risk_model",
+                label_key="provenance_season_risk_model",
+                url="https://data.gov.in/resource/35be999b-0208-4354-b557-f6ca9a5355de",
+                period=(
+                    f"{sr_meta.get('year_min', 1997)}-{sr_meta.get('year_max', 2014)}"
+                    f" (v{sr_meta.get('model_version', '1.0.0')})"
+                ),
+                fetched_at=str(sr_meta.get("trained_at") or now_iso),
+                licence="GODL-India + CC BY 4.0 + ODbL 1.0",
+                status="static",
+            )
+        )
 
     latency_ms = round((time.monotonic() - t_start) * 1000.0, 2)
     return InsightsResponse(
@@ -1156,6 +1311,7 @@ async def get_insights(
         yield_data=yield_block,
         price=price_block,
         soil_profile=soil_profile_block,
+        season_risk=season_risk_block,
         takeaways=takeaways,
         provenance=provenance,
         latency_ms=latency_ms,

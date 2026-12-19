@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import * as apiClient from "../api/client";
 import type { AdvisorDaysResponse, InsightsResponse, WeatherResponse } from "../api/types";
 import type { Answers, FieldLocation, UiCropResult, UiRecommendPayload } from "../engine/advisor";
-import { buildFriendlySourcesList, sanitizeFriendlySourceLabel } from "../engine/whyAnalysis";
+import {
+  buildFriendlySourcesList,
+  buildWhatIfHints,
+  sanitizeFriendlySourceLabel,
+} from "../engine/whyAnalysis";
 import { SourcesSheet } from "../components/SourcesSheet";
 import { FitBreakdownSheet, WhySheet } from "../components/FieldSheets";
 import { HomeScreen } from "../screens/HomeScreen";
@@ -162,6 +166,21 @@ const SAMPLE_INSIGHTS: InsightsResponse = {
       { year: 2022, total_mm: 840, adequacy: "adequate" },
       { year: 2023, total_mm: 540, adequacy: "short" },
     ],
+    monthly: Array.from({ length: 12 }, (_, idx) => {
+      const m = idx + 1;
+      const base = m >= 6 && m <= 10 ? 180 : 25;
+      return {
+        month: m,
+        mean_mm: base,
+        wet_years: m >= 6 && m <= 10 ? 15 : 4,
+        total_years: 15,
+        years: [
+          { year: 2021, total_mm: base - 20 },
+          { year: 2022, total_mm: base + 35 },
+          { year: 2023, total_mm: base - 10 },
+        ],
+      };
+    }),
   },
   dry_spells: {
     status: "ok",
@@ -432,7 +451,12 @@ describe("Prompt 16 UI Audit — Home, Results, Sources, Why & Breakdown", () =>
     expect(screen.getByTestId("results-more-menu")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("results-sources-link"));
-    expect(screen.getByTestId("sources-sheet-list")).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("sources-sheet-list")).toBeInTheDocument();
+      },
+      { timeout: 5000 },
+    );
 
     recSpy.mockRestore();
     insSpy.mockRestore();
@@ -467,7 +491,7 @@ describe("Prompt 16 UI Audit — Home, Results, Sources, Why & Breakdown", () =>
     expect(screen.getByTestId("why-listen-btn")).toBeInTheDocument();
   });
 
-  it("renders FitBreakdownSheet Past, Now, Next tabs with SVG charts, tables, and honest empty state", () => {
+  it("renders strictly 2 Breakdown sections (factor reason + dynamic filtered graph analysis) and honest empty yield state", () => {
     const noYieldInsights: InsightsResponse = {
       ...SAMPLE_INSIGHTS,
       yield: {
@@ -481,7 +505,6 @@ describe("Prompt 16 UI Audit — Home, Results, Sources, Why & Breakdown", () =>
         answers={SAMPLE_ANSWERS}
         crop={SAMPLE_CROPS[0]}
         daysData={SAMPLE_DAYS}
-        initialTab="past"
         insightsData={noYieldInsights}
         locale="en"
         location={SAMPLE_LOCATION}
@@ -492,25 +515,171 @@ describe("Prompt 16 UI Audit — Home, Results, Sources, Why & Breakdown", () =>
       />,
     );
 
-    const pastPanel = screen.getByTestId("breakdown-panel-past");
-    expect(pastPanel.textContent).toContain("Past Seasonal Rainfall");
-    expect(pastPanel.textContent).toContain(
+    // Strictly two sections inside Breakdown, zero legacy Past/Now/Next or 3D cross-section
+    const reasonSection = screen.getByTestId("breakdown-reason-section");
+    const graphSection = screen.getByTestId("breakdown-graph-section");
+    expect(reasonSection).toBeInTheDocument();
+    expect(graphSection).toBeInTheDocument();
+    expect(screen.queryByTestId("breakdown-panel-past")).toBeNull();
+    expect(screen.queryByTestId("breakdown-panel-now")).toBeNull();
+    expect(screen.queryByTestId("breakdown-panel-next")).toBeNull();
+    expect(screen.queryByTestId("field-cross-section")).toBeNull();
+
+    // Reason section explains fit based on farmer's entries
+    expect(reasonSection.textContent).toContain("Why Rice fits your field entries");
+    expect(reasonSection.textContent).toContain("soil test");
+    expect(reasonSection.textContent).toContain("pH 6.4");
+
+    // Graph section: filter entries and months live on single-line SVG charts
+    const analysisEl = screen.getByTestId("breakdown-graph-analysis");
+    const initialAnalysis = analysisEl.textContent ?? "";
+    expect(initialAnalysis).toContain("Farmer analysis & explanation");
+    expect(screen.getByTestId("dynamic-breakdown-svg").querySelector("polyline")).not.toBeNull();
+
+    const julMonthBtn = graphSection.querySelector('[data-filter-month="7"]');
+    expect(julMonthBtn).not.toBeNull();
+    if (julMonthBtn) fireEvent.click(julMonthBtn);
+    expect(analysisEl.textContent).toContain("In Jul");
+
+    const lowRainBtn = graphSection.querySelector('[data-filter-rain="low"]');
+    expect(lowRainBtn).not.toBeNull();
+    if (lowRainBtn) {
+      fireEvent.click(lowRainBtn);
+    }
+    expect(analysisEl.textContent).not.toBe(initialAnalysis);
+
+    // Switch to Rainfall: single-line Jan-Dec curve + single-month year trend + table toggle
+    const rainMetricBtn = graphSection.querySelector('[data-graph-metric="rainfall"]');
+    expect(rainMetricBtn).not.toBeNull();
+    if (rainMetricBtn) fireEvent.click(rainMetricBtn);
+    expect(screen.getByTestId("dynamic-breakdown-svg").querySelector("polyline")).not.toBeNull();
+    expect(analysisEl.textContent).toContain("In Jul over 3 years");
+
+    const allMonthsBtn = graphSection.querySelector('[data-filter-month="all"]');
+    if (allMonthsBtn) fireEvent.click(allMonthsBtn);
+    expect(analysisEl.textContent).toContain("Peak rainfall arrives");
+
+    const fiveYrBtn = graphSection.querySelector('[data-graph-window="5y"]');
+    expect(fiveYrBtn).not.toBeNull();
+    if (fiveYrBtn) fireEvent.click(fiveYrBtn);
+
+    const tableBtn = screen.getByTestId("graph-table-toggle");
+    fireEvent.click(tableBtn);
+    expect(graphSection.querySelector("table.cross-section-table")).not.toBeNull();
+
+    // Switch to Yield filter: honest unavailable reason shown
+    const yieldMetricBtn = graphSection.querySelector('[data-graph-metric="yield"]');
+    expect(yieldMetricBtn).not.toBeNull();
+    if (yieldMetricBtn) fireEvent.click(yieldMetricBtn);
+    expect(analysisEl.textContent).toContain(
       "No district or state APY records exist for this combination.",
     );
-    const tableBtn = pastPanel.querySelector(".chart-table-btn");
-    expect(tableBtn).not.toBeNull();
-    if (tableBtn) {
-      fireEvent.click(tableBtn);
-      expect(pastPanel.querySelector("table.cross-section-table")).not.toBeNull();
-    }
 
-    fireEvent.click(screen.getByRole("tab", { name: "Now" }));
-    const nowPanel = screen.getByTestId("breakdown-panel-now");
-    expect(nowPanel.textContent).toContain("0-1 cm");
-    expect(nowPanel.textContent).toContain("6.4");
+    // Switch to Price filter
+    const priceMetricBtn = graphSection.querySelector('[data-graph-metric="price"]');
+    expect(priceMetricBtn).not.toBeNull();
+    if (priceMetricBtn) fireEvent.click(priceMetricBtn);
+    expect(screen.getByTestId("dynamic-breakdown-svg").querySelector("polyline")).not.toBeNull();
+  });
 
-    fireEvent.click(screen.getByRole("tab", { name: "Next" }));
-    const nextPanel = screen.getByTestId("breakdown-panel-next");
-    expect(nextPanel.textContent).toContain("52 mm");
+  it("computes what-if suggestions in under 50 ms", () => {
+    const t0 = performance.now();
+    const hints = buildWhatIfHints({
+      crop: SAMPLE_CROPS[0],
+      answers: SAMPLE_ANSWERS,
+      soilTest: null,
+      locale: "en",
+    });
+    const elapsedMs = performance.now() - t0;
+    expect(hints.length).toBeGreaterThan(0);
+    expect(elapsedMs).toBeLessThan(50);
+  });
+
+  it("renders Season Risk card cleanly for ok (display-only) and abstained states", () => {
+    const withRiskOk: InsightsResponse = {
+      ...SAMPLE_INSIGHTS,
+      season_risk: {
+        status: "ok",
+        reason: "",
+        probability_below_normal: 0.34,
+        predicted_anomaly_pct: -6.2,
+        risk_level: "moderate",
+        uncertainty_low: 0.14,
+        uncertainty_high: 0.54,
+        reference_year: 2014,
+        model_name: "hist_gradient_boosting",
+        model_version: "1.0.0",
+        display_only: true,
+        beats_baselines_both_validations: false,
+        drivers: [
+          {
+            feature: "temp_anom_c",
+            value: 0.8,
+            direction: "increases_risk",
+            impact: 0.25,
+            label_key: "temp_anomaly",
+          },
+          {
+            feature: "rain_anom_pct",
+            value: 14.0,
+            direction: "decreases_risk",
+            impact: 0.18,
+            label_key: "rain_anomaly",
+          },
+        ],
+      },
+    };
+    const { rerender } = render(
+      <FitBreakdownSheet
+        answers={SAMPLE_ANSWERS}
+        crop={SAMPLE_CROPS[0]}
+        insightsData={withRiskOk}
+        locale="en"
+        location={SAMPLE_LOCATION}
+        onClose={vi.fn()}
+        soilCard={null}
+        weatherData={SAMPLE_WEATHER}
+      />,
+    );
+    const card = screen.getByTestId("breakdown-season-risk-card");
+    expect(card.textContent).toContain("34%");
+    expect(card.textContent).toContain("14% – 54%");
+    expect(card.textContent).toContain("Display only");
+    expect(card.textContent).toContain("Heat vs normal");
+    expect(card.textContent).toContain("Rain vs normal");
+
+    const withRiskAbstained: InsightsResponse = {
+      ...SAMPLE_INSIGHTS,
+      season_risk: {
+        status: "abstained",
+        reason: "outside_trained_states",
+        probability_below_normal: null,
+        predicted_anomaly_pct: null,
+        risk_level: null,
+        uncertainty_low: null,
+        uncertainty_high: null,
+        reference_year: null,
+        model_name: "hist_gradient_boosting",
+        model_version: "1.0.0",
+        display_only: true,
+        beats_baselines_both_validations: false,
+        drivers: [],
+      },
+    };
+    rerender(
+      <FitBreakdownSheet
+        answers={SAMPLE_ANSWERS}
+        crop={SAMPLE_CROPS[0]}
+        insightsData={withRiskAbstained}
+        locale="en"
+        location={SAMPLE_LOCATION}
+        onClose={vi.fn()}
+        soilCard={null}
+        weatherData={SAMPLE_WEATHER}
+      />,
+    );
+    expect(screen.getByTestId("breakdown-season-risk-card").textContent).toContain(
+      "outside the trained data",
+    );
   });
 });

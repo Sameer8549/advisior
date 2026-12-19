@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useMemo, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
 import {
   type AdvisorDaysResponse,
@@ -43,8 +43,21 @@ import { CropPlant } from "../components/plants/CropPlant";
 import { GrowthScrubber } from "../components/GrowthScrubber";
 import { Icon } from "../components/Icons";
 import { ActionLoading } from "../components/Chrome";
-import { CompareSheet, FitBreakdownSheet, ShareSheet, WhySheet } from "../components/FieldSheets";
-import { SourcesSheet } from "../components/SourcesSheet";
+const CompareSheet = lazy(() =>
+  import("../components/FieldSheets").then((m) => ({ default: m.CompareSheet })),
+);
+const FitBreakdownSheet = lazy(() =>
+  import("../components/FieldSheets").then((m) => ({ default: m.FitBreakdownSheet })),
+);
+const ShareSheet = lazy(() =>
+  import("../components/FieldSheets").then((m) => ({ default: m.ShareSheet })),
+);
+const WhySheet = lazy(() =>
+  import("../components/FieldSheets").then((m) => ({ default: m.WhySheet })),
+);
+const SourcesSheet = lazy(() =>
+  import("../components/SourcesSheet").then((m) => ({ default: m.SourcesSheet })),
+);
 
 const FACTOR_ICON_MAP = {
   soil: "field",
@@ -201,7 +214,6 @@ export function ResultsScreen({
   const [shareOpen, setShareOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  const [minSpinnerDone, setMinSpinnerDone] = useState(false);
   const [scrubDaysByCrop, setScrubDaysByCrop] = useState<Record<string, number>>({});
   const [hasScrubbed, setHasScrubbed] = useState(false);
 
@@ -228,16 +240,6 @@ export function ResultsScreen({
     ...(soilTest ? { soil_test: soilTest } : {}),
     locale,
   };
-
-  useEffect(() => {
-    if (offlineMode) {
-      setMinSpinnerDone(true);
-      return;
-    }
-    setMinSpinnerDone(false);
-    const id = window.setTimeout(() => setMinSpinnerDone(true), 250);
-    return () => window.clearTimeout(id);
-  }, [queryKey, offlineMode]);
 
   const { data, isLoading, error } = useCachedQuery<UiRecommendPayload>(
     queryKey,
@@ -289,7 +291,7 @@ export function ResultsScreen({
     { staleTimeMs: 5 * 60 * 1000 },
   );
 
-  if (!offlineMode && (isLoading || !minSpinnerDone) && !data && !error) {
+  if (!offlineMode && isLoading && !data && !error) {
     return <ActionLoading label={t.loadingResults} safeNote={t.loadingWorkSafe} />;
   }
 
@@ -379,7 +381,6 @@ export function ResultsScreen({
           <div className="result-more-wrap">
             <button
               aria-expanded={moreOpen}
-              aria-label={t.ux.moreActions}
               data-testid="results-more-btn"
               onClick={() => setMoreOpen((v) => !v)}
               type="button"
@@ -620,84 +621,107 @@ export function ResultsScreen({
         </div>
       </div>
 
-      {/* Bottom Sheets */}
-      {!breakdownTab && !compareOpen && !shareOpen && !sourcesOpen && (
-        <WhySheet
-          answers={answers}
-          crop={crop}
-          insightsData={insightsQuery.data}
-          locale={locale}
-          onOpenAsk={() => {
-            setWhyOpen(false);
-            onOpenAsk(askPayload);
-          }}
-          onOpenCompare={() => {
-            setWhyOpen(false);
-            setCompareOpen(true);
-          }}
-          onOpenShare={() => {
-            setWhyOpen(false);
-            setShareOpen(true);
-          }}
-          onOpenSources={() => {
-            setWhyOpen(false);
-            setSourcesOpen(true);
-          }}
-          onSave={() => {
-            if (!saved) {
-              setSaved(true);
-              void onSaveToFields?.(crop);
-            }
-          }}
-          onToggle={() => setWhyOpen(!whyOpen)}
-          open={whyOpen}
-          saved={saved}
-          soilTest={soilTest}
-          weatherData={weatherData}
-        />
+      {/* Bottom Sheets (lazy-loaded on interaction for fast Results first paint) */}
+      {!breakdownTab && !compareOpen && !shareOpen && !sourcesOpen && !whyOpen && (
+        <div className="why-sheet">
+          <div className="why-sticky-head">
+            <div className="why-head-row">
+              <button
+                aria-expanded={false}
+                className="why-handle"
+                onClick={() => setWhyOpen(true)}
+                type="button"
+              >
+                <span />
+                <div>
+                  <strong>{t.whyThisCrop}</strong>
+                  <small>{t.whyPullOpen}</small>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
-      {breakdownTab && (
-        <FitBreakdownSheet
-          answers={answers}
-          crop={crop}
-          dataSaver={dataSaver}
-          daysData={daysData}
-          initialTab={breakdownTab}
-          insightsData={insightsQuery.data}
-          locale={locale}
-          location={location}
-          onClose={() => setBreakdownTab(null)}
-          onOpenScan={onOpenScan}
-          onOpenSources={() => setSourcesOpen(true)}
-          plantDay={scrubDay}
-          seasonEnum={seasonEnum}
-          soilCard={soilCard}
-          soilTest={soilTest}
-          weatherData={weatherData}
-        />
-      )}
+      <Suspense fallback={null}>
+        {!breakdownTab && !compareOpen && !shareOpen && !sourcesOpen && whyOpen && (
+          <WhySheet
+            answers={answers}
+            crop={crop}
+            insightsData={insightsQuery.data}
+            locale={locale}
+            onOpenAsk={() => {
+              setWhyOpen(false);
+              onOpenAsk(askPayload);
+            }}
+            onOpenCompare={() => {
+              setWhyOpen(false);
+              setCompareOpen(true);
+            }}
+            onOpenShare={() => {
+              setWhyOpen(false);
+              setShareOpen(true);
+            }}
+            onOpenSources={() => {
+              setWhyOpen(false);
+              setSourcesOpen(true);
+            }}
+            onSave={() => {
+              if (!saved) {
+                setSaved(true);
+                void onSaveToFields?.(crop);
+              }
+            }}
+            onToggle={() => setWhyOpen(false)}
+            open
+            saved={saved}
+            soilTest={soilTest}
+            weatherData={weatherData}
+          />
+        )}
 
-      {sourcesOpen && (
-        <SourcesSheet
-          locale={locale}
-          onClose={() => setSourcesOpen(false)}
-          sources={friendlySources}
-        />
-      )}
+        {breakdownTab && (
+          <FitBreakdownSheet
+            answers={answers}
+            crop={crop}
+            dataSaver={dataSaver}
+            daysData={daysData}
+            initialTab={breakdownTab}
+            insightsData={insightsQuery.data}
+            locale={locale}
+            location={location}
+            onClose={() => setBreakdownTab(null)}
+            onOpenScan={onOpenScan}
+            onOpenSources={() => setSourcesOpen(true)}
+            plantDay={scrubDay}
+            seasonEnum={seasonEnum}
+            soilCard={soilCard}
+            soilTest={soilTest}
+            weatherData={weatherData}
+          />
+        )}
 
-      {compareOpen && (
-        <CompareSheet crops={crops} locale={locale} onClose={() => setCompareOpen(false)} />
-      )}
+        {sourcesOpen && (
+          <SourcesSheet
+            locale={locale}
+            onClose={() => setSourcesOpen(false)}
+            sources={friendlySources}
+          />
+        )}
 
-      {shareOpen && (
-        <ShareSheet
-          answers={answers}
-          crop={crop}
-          locale={locale}
-          onClose={() => setShareOpen(false)}
-        />
-      )}
+        {compareOpen && (
+          <CompareSheet crops={crops} locale={locale} onClose={() => setCompareOpen(false)} />
+        )}
+
+        {shareOpen && (
+          <ShareSheet
+            answers={answers}
+            crop={crop}
+            locale={locale}
+            onClose={() => setShareOpen(false)}
+          />
+        )}
+      </Suspense>
     </section>
   );
 }

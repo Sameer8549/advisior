@@ -1,0 +1,97 @@
+{
+  "version": "1.0.0",
+  "source_name": "ISRIC SoilGrids 2.0",
+  "source_urls": [
+    "https://docs.isric.org/globaldata/soilgrids/",
+    "https://files.isric.org/soilgrids/latest/data/",
+    "https://maps.isric.org/mapserv"
+  ],
+  "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+  "citation": "SoilGrids 2.0 by ISRIC - World Soil Information (CC BY 4.0). Citation: Poggio, L., de Sousa, L. M., Batjes, N. H., Heuvelink, G. B. M., Kempen, B., Ribeiro, E., and Rossiter, D. (2021). SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. SOIL, 7, 217-240. https://doi.org/10.5194/soil-7-217-2021",
+  "built_at": "2026-12-19T04:45:39.913299+00:00",
+  "step_deg": 0.1,
+  "approx_resolution_km": 11.1,
+  "resolution_tradeoff": "Aggregated to 0.1 deg (~11.1 km) so all 144 layers (8 properties x 6 standard depths x 3 quantiles: mean, Q0.05, Q0.95) pack cleanly under 20 MB (8.15 MB) and align with the 0.1 deg Open-Meteo archive grid without implying field-level precision on global predictions.",
+  "bounds": {
+    "lat_min": 6.5,
+    "lat_max": 37.5,
+    "lon_min": 68.0,
+    "lon_max": 97.5
+  },
+  "shape": {
+    "properties": 8,
+    "depths": 6,
+    "quantiles": 3,
+    "lat": 311,
+    "lon": 296
+  },
+  "valid_land_cells": 60221,
+  "total_grid_cells": 92056,
+  "nodata": -32768,
+  "properties": [
+    {
+      "id": "phh2o",
+      "divisor": 10.0,
+      "unit": "pH",
+      "mapped_unit": "pH*10"
+    },
+    {
+      "id": "sand",
+      "divisor": 10.0,
+      "unit": "%",
+      "mapped_unit": "g/kg"
+    },
+    {
+      "id": "silt",
+      "divisor": 10.0,
+      "unit": "%",
+      "mapped_unit": "g/kg"
+    },
+    {
+      "id": "clay",
+      "divisor": 10.0,
+      "unit": "%",
+      "mapped_unit": "g/kg"
+    },
+    {
+      "id": "soc",
+      "divisor": 10.0,
+      "unit": "g/kg",
+      "mapped_unit": "dg/kg"
+    },
+    {
+      "id": "nitrogen",
+      "divisor": 100.0,
+      "unit": "g/kg",
+      "mapped_unit": "cg/kg"
+    },
+    {
+      "id": "cec",
+      "divisor": 10.0,
+      "unit": "cmol(c)/kg",
+      "mapped_unit": "mmol(c)/kg"
+    },
+    {
+      "id": "bdod",
+      "divisor": 100.0,
+      "unit": "kg/dm3",
+      "mapped_unit": "cg/cm3"
+    }
+  ],
+  "depths": [
+    "0-5cm",
+    "5-15cm",
+    "15-30cm",
+    "30-60cm",
+    "60-100cm",
+    "100-200cm"
+  ],
+  "quantiles": [
+    "mean",
+    "Q0.05",
+    "Q0.95"
+  ],
+  "archive_filename": "soilgrids_india_v1.npz",
+  "archive_size_bytes": 8542722,
+  "archive_sha256": "7b342308eb1c3ae64b7ce97bef59a11caafb17b068ed9b694d5a041e61d3444d"
+}

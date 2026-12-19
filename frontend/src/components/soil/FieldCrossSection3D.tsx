@@ -273,6 +273,14 @@ export const FieldCrossSection3D = forwardRef<CrossSectionCameraHandle, Props>(
       [typicalRootCm, totalDepthCm],
     );
 
+    const applyImmediateControlUpdate = (ctrl: OrbitControls) => {
+      const prevDamp = ctrl.enableDamping;
+      ctrl.enableDamping = false;
+      ctrl.update();
+      ctrl.enableDamping = prevDamp;
+      requestRenderRef.current();
+    };
+
     useImperativeHandle(ref, () => ({
       rotateBy(deltaAzimuthRad: number) {
         const cam = cameraRef.current;
@@ -285,8 +293,7 @@ export const FieldCrossSection3D = forwardRef<CrossSectionCameraHandle, Props>(
         offset.x = radius * Math.sin(phi) * Math.sin(theta);
         offset.z = radius * Math.sin(phi) * Math.cos(theta);
         cam.position.copy(ctrl.target).add(offset);
-        ctrl.update();
-        requestRenderRef.current();
+        applyImmediateControlUpdate(ctrl);
       },
       tiltBy(deltaPolarRad: number) {
         const cam = cameraRef.current;
@@ -301,8 +308,7 @@ export const FieldCrossSection3D = forwardRef<CrossSectionCameraHandle, Props>(
         offset.y = radius * Math.cos(phi);
         offset.z = radius * Math.sin(phi) * Math.cos(theta);
         cam.position.copy(ctrl.target).add(offset);
-        ctrl.update();
-        requestRenderRef.current();
+        applyImmediateControlUpdate(ctrl);
       },
       zoomBy(scale: number) {
         const cam = cameraRef.current;
@@ -312,8 +318,7 @@ export const FieldCrossSection3D = forwardRef<CrossSectionCameraHandle, Props>(
         const dist = Math.max(3.2, Math.min(7.2, offset.length()));
         offset.setLength(dist);
         cam.position.copy(ctrl.target).add(offset);
-        ctrl.update();
-        requestRenderRef.current();
+        applyImmediateControlUpdate(ctrl);
       },
       resetView() {
         const cam = cameraRef.current;
@@ -321,8 +326,7 @@ export const FieldCrossSection3D = forwardRef<CrossSectionCameraHandle, Props>(
         if (!cam || !ctrl) return;
         ctrl.target.set(0, -0.08, 0);
         cam.position.set(2.55, 1.35, 3.85);
-        ctrl.update();
-        requestRenderRef.current();
+        applyImmediateControlUpdate(ctrl);
       },
     }));
 

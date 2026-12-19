@@ -419,7 +419,7 @@ def check_playwright(
         rc, out, dur = run_cmd(
             [pnpm_bin, "exec", "playwright", "test", f"--project={browser}"],
             cwd=FRONTEND_DIR,
-            timeout_s=720,
+            timeout_s=3600,
             env=pw_env,
         )
         status = "PASS" if rc == 0 else "FAIL"

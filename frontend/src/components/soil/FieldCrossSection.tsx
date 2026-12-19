@@ -175,14 +175,18 @@ export function FieldCrossSection({
         ))}
       </div>
 
-      {/* Overlay real-data callout bar (moisture / temperature / soil test measured vs typical) */}
+      {/* Overlay real-data callout bar (moisture / temperature / soil test measured vs global-map estimate) */}
       <div className="cross-overlay-hud" data-testid="cross-overlay-hud">
         {overlay === "soilTest" && (
           <div className="cross-hud-row" data-testid="topsoil-test-callout">
             <span
               className={`cross-badge ${topsoilCallouts.measured ? "badge-measured" : "badge-typical"}`}
             >
-              {topsoilCallouts.measured ? cs.measuredTag : cs.typicalTag}
+              {topsoilCallouts.measured
+                ? t.ux.soilAutoDetect.measuredTopsoilBadge
+                : profile?.soilgrids_depths?.length
+                  ? t.ux.soilAutoDetect.disclaimer
+                  : cs.typicalTag}
             </span>
             {topsoilCallouts.measured ? (
               <div className="cross-hud-pills">
@@ -191,6 +195,22 @@ export function FieldCrossSection({
                     {it.label}: {it.value}
                   </strong>
                 ))}
+              </div>
+            ) : profile?.soilgrids_depths?.[0] ? (
+              <div className="cross-hud-pills">
+                {profile.soilgrids_depths[0].properties?.phh2o?.mean != null && (
+                  <strong>
+                    pH {profile.soilgrids_depths[0].properties.phh2o.mean.toFixed(1)} (
+                    {profile.soilgrids_depths[0].properties.phh2o.q05?.toFixed(1)}–
+                    {profile.soilgrids_depths[0].properties.phh2o.q95?.toFixed(1)})
+                  </strong>
+                )}
+                {profile.soilgrids_depths[0].properties?.soc?.mean != null && (
+                  <strong>SOC {profile.soilgrids_depths[0].properties.soc.mean} g/kg</strong>
+                )}
+                {profile.soilgrids_depths[0].properties?.clay?.mean != null && (
+                  <strong>Clay {profile.soilgrids_depths[0].properties.clay.mean}%</strong>
+                )}
               </div>
             ) : (
               <strong>{cs.typicalNotMeasured}</strong>
@@ -466,6 +486,59 @@ export function FieldCrossSection({
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* SoilGrids 6-depth estimates (replaced cleanly by measured topsoil values when provided) */}
+      {profile?.soilgrids_depths && profile.soilgrids_depths.length > 0 && (
+        <div className="soil-depth-estimates-box" data-testid="soilgrids-depth-panel">
+          <div className="soil-depth-head">
+            <strong>{t.ux.soilAutoDetect.depthEstimatesTitle}</strong>
+            <span className="soil-est-disclaimer">{t.ux.soilAutoDetect.disclaimer}</span>
+          </div>
+          <div className="cross-table-scroll">
+            <table className="cross-section-table">
+              <thead>
+                <tr>
+                  <th>{t.ux.soilAutoDetect.depthCol}</th>
+                  <th>{t.ux.soilAutoDetect.phCol}</th>
+                  <th>{t.ux.soilAutoDetect.socCol}</th>
+                  <th>{t.ux.soilAutoDetect.claySandCol}</th>
+                  <th>{t.ux.soilAutoDetect.sourceTypeCol}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {profile.soilgrids_depths.map((d) => {
+                  const ph = d.properties?.phh2o;
+                  const soc = d.properties?.soc;
+                  const clay = d.properties?.clay;
+                  const sand = d.properties?.sand;
+                  const hasMeasured = Boolean(ph?.measured || soc?.measured);
+                  return (
+                    <tr key={d.depth_cm}>
+                      <td>{d.depth_cm}</td>
+                      <td>
+                        {ph?.mean != null
+                          ? `${ph.mean.toFixed(1)}${!ph.measured && ph.q05 != null && ph.q95 != null ? ` (${ph.q05.toFixed(1)}–${ph.q95.toFixed(1)})` : ""}`
+                          : "--"}
+                      </td>
+                      <td>{soc?.mean != null ? soc.mean.toFixed(1) : "--"}</td>
+                      <td>
+                        {clay?.mean != null && sand?.mean != null
+                          ? `${Math.round(clay.mean)}% / ${Math.round(sand.mean)}%`
+                          : "--"}
+                      </td>
+                      <td>
+                        {hasMeasured
+                          ? t.ux.soilAutoDetect.measuredTopsoilBadge
+                          : t.ux.soilAutoDetect.disclaimer}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

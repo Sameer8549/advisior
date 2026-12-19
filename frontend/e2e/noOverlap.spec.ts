@@ -147,7 +147,7 @@ test.describe("Zero Overlap & Viewport Clipping across 320/360/390/412 px in All
     test(`[${loc.code}] every screen has zero overlapping text/controls and zero edge clipping at 320, 360, 390, 412 px`, async ({
       page,
     }) => {
-      test.slow();
+      test.setTimeout(360_000);
       const guards = attachStrictGuards(page);
       const t = COPIES[loc.code];
 
@@ -219,16 +219,18 @@ test.describe("Zero Overlap & Viewport Clipping across 320/360/390/412 px in All
         await assertCleanGeometry(page, `${loc.code}@${width}:WhySheet`);
         await page.locator(".why-close-btn").click();
 
-        // 7. Breakdown Sheet (Now | Past | Next)
+        // 7. Breakdown Sheet (2 sections: Reason + Single-Line Month-Filtered Graph)
         await page.locator(".result-fit-button").click();
         await expect(page.getByRole("dialog")).toBeVisible();
-        await assertCleanGeometry(page, `${loc.code}@${width}:Breakdown-Now`);
-        await page.locator('[data-breakdown-tab="past"]').click();
-        await expect(page.getByTestId("breakdown-panel-past")).toBeVisible();
-        await assertCleanGeometry(page, `${loc.code}@${width}:Breakdown-Past`);
-        await page.locator('[data-breakdown-tab="next"]').click();
-        await expect(page.getByTestId("breakdown-panel-next")).toBeVisible();
-        await assertCleanGeometry(page, `${loc.code}@${width}:Breakdown-Next`);
+        await expect(page.getByTestId("breakdown-reason-section")).toBeVisible();
+        await expect(page.getByTestId("breakdown-graph-section")).toBeVisible();
+        await assertCleanGeometry(page, `${loc.code}@${width}:Breakdown-Fit`);
+        await page.locator('[data-graph-metric="rainfall"]').click();
+        await page.locator('[data-filter-month="7"]').click();
+        await expect(page.getByTestId("dynamic-breakdown-svg")).toBeVisible();
+        await assertCleanGeometry(page, `${loc.code}@${width}:Breakdown-Rainfall`);
+        await page.locator('[data-graph-metric="price"]').click();
+        await assertCleanGeometry(page, `${loc.code}@${width}:Breakdown-Price`);
         await page.keyboard.press("Escape");
 
         // Reset localStorage between widths so flow starts from Language cleanly

@@ -11,6 +11,7 @@
 }
 
 :root {
+  color-scheme: light;
   --ink: #1b1230;
   --ink-muted: #554b63;
   --ink-subtle: #5d536b;
@@ -2867,30 +2868,33 @@
 
 .compare-head strong {
   display: flex;
+  flex-direction: column;
+  gap: 3px;
   align-items: center;
   justify-content: center;
   text-align: center;
   white-space: normal;
   word-break: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   hyphens: auto;
   color: var(--ink);
-  font-size: clamp(10px, 2.8vw, 13px);
+  font-size: clamp(10px, 2.7vw, 12.5px);
   line-height: 1.15;
-  padding: 6px 3px;
+  padding: 6px 2px;
   width: 100%;
   height: 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .compare-crop-name {
   display: block;
   width: 100%;
+  max-width: 100%;
   text-align: center;
   white-space: normal;
   word-break: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .compare-head strong.crop-tur {
@@ -3947,7 +3951,7 @@
 
 .app-shell > .sticker-toast {
   position: fixed;
-  top: max(18px, env(safe-area-inset-top));
+  bottom: max(18px, env(safe-area-inset-bottom));
   left: 50%;
   z-index: 100;
   animation: toast-pop 220ms ease-out both;
@@ -4367,7 +4371,7 @@
     min-height: 96px;
   }
 
-  .utility-chips button span {
+  .utility-chips button:not(.connection-dot-btn) span {
     display: none;
   }
 
@@ -5238,6 +5242,14 @@
 .bottom-sheet .compare-head strong.crop-ragi .compare-crop-name,
 .bottom-sheet .compare-head strong.crop-sugarcane .compare-crop-name {
   color: #ffffff !important;
+}
+
+.bottom-sheet .compare-head strong.crop-jowar svg,
+.bottom-sheet .compare-head strong.crop-rice svg,
+.bottom-sheet .compare-head strong.crop-ragi svg,
+.bottom-sheet .compare-head strong.crop-sugarcane svg {
+  color: #ffffff !important;
+  stroke: currentColor !important;
 }
 
 .bottom-sheet .compare-head strong.crop-tur .compare-crop-name,
@@ -7630,6 +7642,499 @@ a.ask-kcc-link {
 .depth-metric-pill small {
   display: block;
   font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* Breakdown 2-section layout + Dynamic trend graph & filters */
+.breakdown-reason-card {
+  display: grid;
+  gap: 10px;
+}
+
+.breakdown-reason-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.breakdown-reason-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 850;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.breakdown-score-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--lime);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.breakdown-entered-summary {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--mist);
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.breakdown-reason-narrative {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.breakdown-why-bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.breakdown-graph-section {
+  display: grid;
+  gap: 10px;
+}
+
+.dynamic-graph-card {
+  display: grid;
+  gap: 10px;
+}
+
+.graph-filter-row,
+.graph-window-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.graph-filter-chip,
+.graph-window-chip {
+  min-height: 44px;
+  padding: 6px 12px;
+  background: var(--mist);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.graph-filter-chip.is-active {
+  background: var(--lime);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.graph-window-chip.is-active {
+  background: var(--indigo);
+  color: #ffffff;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.graph-month-section {
+  display: grid;
+  gap: 6px;
+}
+
+.graph-filter-caption {
+  font-size: 11px;
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+}
+
+.graph-month-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.graph-month-chip {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 10px;
+  background: #ffffff;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.graph-month-chip.is-season {
+  border-style: dashed;
+  background: #f5fae8;
+}
+
+.graph-month-chip.is-active {
+  background: var(--lime);
+  border-style: solid;
+  font-weight: 900;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.graph-entry-filters {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--mist);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+}
+
+.entry-filter-group {
+  display: grid;
+  gap: 4px;
+}
+
+.entry-filter-group > span {
+  font-size: 11px;
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+}
+
+.entry-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.entry-filter-pills button {
+  min-height: 44px;
+  padding: 6px 12px;
+  background: #ffffff;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.entry-filter-pills button.is-active {
+  background: var(--lime);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.graph-analysis-box {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--mist);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+
+.graph-analysis-box strong {
+  font-size: 12px;
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+}
+
+.graph-analysis-box p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* Auto-detect soil suggestion & SoilGrids depth estimate box */
+.soil-autodetect-wrap {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.soil-autodetect-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 14px;
+  background: var(--mist);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  font-size: 14px;
+  font-weight: 850;
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+}
+
+.soil-estimate-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.soil-est-disclaimer {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 8px;
+  background: #fff3cc;
+  color: #5a3c00;
+  border: 1.5px solid #946200;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.soil-est-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.soil-est-header strong {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.soil-est-conf {
+  padding: 3px 9px;
+  background: var(--lime);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 850;
+  color: var(--ink);
+}
+
+.soil-est-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.soil-est-uncertainty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.soil-est-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.soil-est-confirm-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--lime);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.soil-est-alt-btn,
+.soil-est-dismiss-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--mist);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-chip);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.soil-depth-estimates-box {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--mist);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+}
+
+.soil-depth-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.soil-depth-head strong {
+  font-size: 13px;
+  font-weight: 850;
+  color: var(--ink);
+}
+
+.season-risk-card {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 3px 3px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.season-risk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.season-risk-head strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.season-risk-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--mist);
+}
+
+.season-risk-pill.risk-low {
+  background: var(--lime);
+}
+
+.season-risk-pill.risk-moderate {
+  background: var(--marigold);
+}
+
+.season-risk-pill.risk-high {
+  background: #ffb3a7;
+}
+
+.season-risk-metric {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.season-risk-pct {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.season-risk-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.season-risk-meta small {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.season-risk-badge-note {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--mist);
+  border: 1.5px solid var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.season-risk-drivers > small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.season-risk-drivers ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.season-risk-drivers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--mist);
+  border: 1.5px solid var(--ink);
+}
+
+.season-risk-drivers li.driver-increases_risk small {
+  font-weight: 700;
+  color: #7d1d11;
+}
+
+.season-risk-drivers li.driver-decreases_risk small {
+  font-weight: 700;
+  color: #164f2a;
+}
+
+.season-risk-abstain {
+  margin: 0;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 

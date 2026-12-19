@@ -34,3 +34,18 @@ Advisior never mixes simulated values into production outputs and surfaces licen
 - **Typical Soil Horizons**: ICAR–NBSS&LUP benchmark soil orders (https://nbsslup.icar.gov.in/, explicitly labelled `typical`, `TODO-VERIFY`).
 - **Crop Water, Dry-Spell & Root-Depth Thresholds**: ICAR / FAO-56 conservative baseline parameters (`TODO-VERIFY`).
 - **MSP & Sugarcane FRP History**: PIB / CACP / DFPD Government notifications (`https://pib.gov.in/`, `https://dfpd.gov.in/`, `TODO-VERIFY`).
+- **SoilGrids Texture & Soil Tile Mapping Rules**: `backend/app/data/soil_type_mapping.json` (`TODO-VERIFY`, source `https://nbsslup.icar.gov.in/`).
+
+## 6. ISRIC SoilGrids 2.0 (Global Gridded Soil Information)
+- **Documentation & Data Hosting**: https://docs.isric.org/globaldata/soilgrids/ and https://files.isric.org/soilgrids/latest/
+- **Licence**: **Creative Commons Attribution 4.0 International (CC BY 4.0)** (`https://creativecommons.org/licenses/by/4.0/`).
+- **Required Citation**:
+  > Poggio, L., de Sousa, L. M., Batjes, N. H., Heuvelink, G. B. M., Kempen, B., Ribeiro, E., and Rossiter, D. (2021). SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. *SOIL*, 7, 217–240. https://doi.org/10.5194/soil-7-217-2021
+- **Runtime Policy**: The SoilGrids REST API (`https://rest.isric.org/`) is beta without an uptime guarantee and enforces a fair-use cap of 5 requests/minute; the application therefore **never** calls `rest.isric.org` at runtime and instead reads a pre-sampled regional subset over India (`backend/app/data/soil/soilgrids_india_v1.npz`) derived from ISRIC's official Cloud Optimized GeoTIFFs / WCS layers.
+- **Display & Ranking Separation**: Every UI surface presenting SoilGrids values carries `"Estimated from a global map, not a lab test"`; estimates are never used as crop ranking inputs beyond the farmer-confirmed Q1 soil tile suggestion.
+
+## 7. geoBoundaries India ADM2 District Boundaries (`IND-ADM2-76128533`)
+- **URL**: https://www.geoboundaries.org/api/current/gbOpen/IND/ADM2/
+- **Source**: Pathways Data Pvt. Ltd., `lgdirectory.gov.in` (boundary year represented: `2021`).
+- **Licence**: **Open Data Commons Open Database License 1.0 (ODbL 1.0)**.
+- **Use**: Polygon centroids computed offline in pure Python (`ml/build_season_risk_dataset.py`) to align district-level official APY yield statistics with Open-Meteo archive weather and SoilGrids features.

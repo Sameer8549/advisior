@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     RULE_WEIGHT_RAIN_WITH_TEST: float = 0.15
     RULE_WEIGHT_WATER_WITH_TEST: float = 0.10
     ML_ADJUSTMENT_MAX: float = 10.0
+    SEASON_RISK_ENABLE_RANKING: bool = True
+    SEASON_RISK_MAX_ADJUSTMENT: float = Field(default=10.0, ge=0.0, le=10.0)
     RULES_VERSION: str = "2026.12.0-todo-verify"
 
     # External provider keys (secrets: never log or expose values)

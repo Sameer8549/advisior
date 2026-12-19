@@ -1,0 +1,1394 @@
+{
+  "loyo": {
+    "district_mean": {
+      "n": 4386,
+      "positive_rate": 0.3518,
+      "reg_mae_pct_pts": 23.574,
+      "reg_r2": 0.0727,
+      "cls_precision": 0.5348,
+      "cls_recall": 0.2191,
+      "cls_f1": 0.3108,
+      "cls_brier": 0.2238,
+      "cls_roc_auc": 0.6139,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 226,
+          "mean_pred": 0.0489,
+          "empirical_rate": 0.2389
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 714,
+          "mean_pred": 0.154,
+          "empirical_rate": 0.2129
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 1065,
+          "mean_pred": 0.2555,
+          "empirical_rate": 0.3052
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 959,
+          "mean_pred": 0.3484,
+          "empirical_rate": 0.4129
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 790,
+          "mean_pred": 0.4391,
+          "empirical_rate": 0.3519
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 491,
+          "mean_pred": 0.5408,
+          "empirical_rate": 0.5642
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 133,
+          "mean_pred": 0.6354,
+          "empirical_rate": 0.4135
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 8,
+          "mean_pred": 0.7635,
+          "empirical_rate": 0.75
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 1986,
+          "brier": 0.2057,
+          "mae": 19.867,
+          "positive_rate": 0.2971
+        },
+        "TAMIL NADU": {
+          "n": 2400,
+          "brier": 0.2387,
+          "mae": 26.642,
+          "positive_rate": 0.3971
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 325,
+          "brier": 0.2504,
+          "mae": 29.922
+        },
+        "groundnut": {
+          "n": 545,
+          "brier": 0.2338,
+          "mae": 22.516
+        },
+        "jowar": {
+          "n": 328,
+          "brier": 0.2509,
+          "mae": 28.28
+        },
+        "maize": {
+          "n": 630,
+          "brier": 0.2189,
+          "mae": 28.13
+        },
+        "ragi": {
+          "n": 689,
+          "brier": 0.2315,
+          "mae": 21.459
+        },
+        "rice": {
+          "n": 857,
+          "brier": 0.1824,
+          "mae": 15.949
+        },
+        "sugarcane": {
+          "n": 534,
+          "brier": 0.2225,
+          "mae": 26.1
+        },
+        "tur": {
+          "n": 478,
+          "brier": 0.2463,
+          "mae": 25.131
+        }
+      }
+    },
+    "linear_trend": {
+      "n": 4386,
+      "positive_rate": 0.3518,
+      "reg_mae_pct_pts": 24.361,
+      "reg_r2": -0.0012,
+      "cls_precision": 0.5348,
+      "cls_recall": 0.2191,
+      "cls_f1": 0.3108,
+      "cls_brier": 0.2238,
+      "cls_roc_auc": 0.6139,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 226,
+          "mean_pred": 0.0489,
+          "empirical_rate": 0.2389
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 714,
+          "mean_pred": 0.154,
+          "empirical_rate": 0.2129
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 1065,
+          "mean_pred": 0.2555,
+          "empirical_rate": 0.3052
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 959,
+          "mean_pred": 0.3484,
+          "empirical_rate": 0.4129
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 790,
+          "mean_pred": 0.4391,
+          "empirical_rate": 0.3519
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 491,
+          "mean_pred": 0.5408,
+          "empirical_rate": 0.5642
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 133,
+          "mean_pred": 0.6354,
+          "empirical_rate": 0.4135
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 8,
+          "mean_pred": 0.7635,
+          "empirical_rate": 0.75
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 1986,
+          "brier": 0.2057,
+          "mae": 18.585,
+          "positive_rate": 0.2971
+        },
+        "TAMIL NADU": {
+          "n": 2400,
+          "brier": 0.2387,
+          "mae": 29.141,
+          "positive_rate": 0.3971
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 325,
+          "brier": 0.2504,
+          "mae": 28.202
+        },
+        "groundnut": {
+          "n": 545,
+          "brier": 0.2338,
+          "mae": 20.176
+        },
+        "jowar": {
+          "n": 328,
+          "brier": 0.2509,
+          "mae": 31.952
+        },
+        "maize": {
+          "n": 630,
+          "brier": 0.2189,
+          "mae": 20.421
+        },
+        "ragi": {
+          "n": 689,
+          "brier": 0.2315,
+          "mae": 20.573
+        },
+        "rice": {
+          "n": 857,
+          "brier": 0.1824,
+          "mae": 15.4
+        },
+        "sugarcane": {
+          "n": 534,
+          "brier": 0.2225,
+          "mae": 42.723
+        },
+        "tur": {
+          "n": 478,
+          "brier": 0.2463,
+          "mae": 27.522
+        }
+      }
+    },
+    "random_forest": {
+      "n": 4386,
+      "positive_rate": 0.3518,
+      "reg_mae_pct_pts": 24.887,
+      "reg_r2": -0.0878,
+      "cls_precision": 0.4973,
+      "cls_recall": 0.4128,
+      "cls_f1": 0.4511,
+      "cls_brier": 0.2307,
+      "cls_roc_auc": 0.6159,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 1,
+          "mean_pred": 0.0823,
+          "empirical_rate": 0.0
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 46,
+          "mean_pred": 0.1645,
+          "empirical_rate": 0.1087
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 276,
+          "mean_pred": 0.2679,
+          "empirical_rate": 0.2319
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 1289,
+          "mean_pred": 0.3565,
+          "empirical_rate": 0.2808
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 1493,
+          "mean_pred": 0.4491,
+          "empirical_rate": 0.3182
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 743,
+          "mean_pred": 0.5448,
+          "empirical_rate": 0.4845
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 428,
+          "mean_pred": 0.643,
+          "empirical_rate": 0.5654
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 86,
+          "mean_pred": 0.7434,
+          "empirical_rate": 0.407
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 24,
+          "mean_pred": 0.8286,
+          "empirical_rate": 0.0
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 1986,
+          "brier": 0.218,
+          "mae": 18.603,
+          "positive_rate": 0.2971
+        },
+        "TAMIL NADU": {
+          "n": 2400,
+          "brier": 0.2413,
+          "mae": 30.087,
+          "positive_rate": 0.3971
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 325,
+          "brier": 0.2293,
+          "mae": 27.675
+        },
+        "groundnut": {
+          "n": 545,
+          "brier": 0.2352,
+          "mae": 20.62
+        },
+        "jowar": {
+          "n": 328,
+          "brier": 0.2374,
+          "mae": 31.866
+        },
+        "maize": {
+          "n": 630,
+          "brier": 0.2194,
+          "mae": 19.704
+        },
+        "ragi": {
+          "n": 689,
+          "brier": 0.2248,
+          "mae": 20.007
+        },
+        "rice": {
+          "n": 857,
+          "brier": 0.2094,
+          "mae": 15.812
+        },
+        "sugarcane": {
+          "n": 534,
+          "brier": 0.2551,
+          "mae": 46.54
+        },
+        "tur": {
+          "n": 478,
+          "brier": 0.2566,
+          "mae": 29.013
+        }
+      }
+    },
+    "hist_gradient_boosting": {
+      "n": 4386,
+      "positive_rate": 0.3518,
+      "reg_mae_pct_pts": 25.398,
+      "reg_r2": -0.1448,
+      "cls_precision": 0.5229,
+      "cls_recall": 0.1847,
+      "cls_f1": 0.273,
+      "cls_brier": 0.2292,
+      "cls_roc_auc": 0.594,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 35,
+          "mean_pred": 0.0802,
+          "empirical_rate": 0.1143
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 821,
+          "mean_pred": 0.1648,
+          "empirical_rate": 0.2753
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 1508,
+          "mean_pred": 0.2491,
+          "empirical_rate": 0.3037
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 930,
+          "mean_pred": 0.3458,
+          "empirical_rate": 0.3591
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 547,
+          "mean_pred": 0.444,
+          "empirical_rate": 0.4314
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 318,
+          "mean_pred": 0.546,
+          "empirical_rate": 0.5786
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 159,
+          "mean_pred": 0.6454,
+          "empirical_rate": 0.5472
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 46,
+          "mean_pred": 0.7417,
+          "empirical_rate": 0.3043
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 16,
+          "mean_pred": 0.826,
+          "empirical_rate": 0.0
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 6,
+          "mean_pred": 0.9204,
+          "empirical_rate": 0.0
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 1986,
+          "brier": 0.2106,
+          "mae": 18.814,
+          "positive_rate": 0.2971
+        },
+        "TAMIL NADU": {
+          "n": 2400,
+          "brier": 0.2446,
+          "mae": 30.846,
+          "positive_rate": 0.3971
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 325,
+          "brier": 0.2317,
+          "mae": 27.727
+        },
+        "groundnut": {
+          "n": 545,
+          "brier": 0.2295,
+          "mae": 20.778
+        },
+        "jowar": {
+          "n": 328,
+          "brier": 0.2462,
+          "mae": 31.65
+        },
+        "maize": {
+          "n": 630,
+          "brier": 0.2121,
+          "mae": 20.192
+        },
+        "ragi": {
+          "n": 689,
+          "brier": 0.2202,
+          "mae": 20.2
+        },
+        "rice": {
+          "n": 857,
+          "brier": 0.1883,
+          "mae": 16.096
+        },
+        "sugarcane": {
+          "n": 534,
+          "brier": 0.291,
+          "mae": 49.52
+        },
+        "tur": {
+          "n": 478,
+          "brier": 0.2553,
+          "mae": 28.877
+        }
+      }
+    }
+  },
+  "ldgo": {
+    "district_mean": {
+      "n": 4386,
+      "positive_rate": 0.3855,
+      "reg_mae_pct_pts": 26.654,
+      "reg_r2": -0.0437,
+      "cls_precision": 0.0,
+      "cls_recall": 0.0,
+      "cls_f1": 0.0,
+      "cls_brier": 0.2357,
+      "cls_roc_auc": 0.5798,
+      "calibration_bins": [
+        {
+          "bin": "0.1-0.2",
+          "count": 175,
+          "mean_pred": 0.1773,
+          "empirical_rate": 0.2686
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 1356,
+          "mean_pred": 0.2486,
+          "empirical_rate": 0.3097
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 2086,
+          "mean_pred": 0.3491,
+          "empirical_rate": 0.406
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 769,
+          "mean_pred": 0.4575,
+          "empirical_rate": 0.4902
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 1986,
+          "brier": 0.233,
+          "mae": 22.891,
+          "positive_rate": 0.36
+        },
+        "TAMIL NADU": {
+          "n": 2400,
+          "brier": 0.238,
+          "mae": 29.768,
+          "positive_rate": 0.4067
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 325,
+          "brier": 0.2416,
+          "mae": 31.625
+        },
+        "groundnut": {
+          "n": 545,
+          "brier": 0.2431,
+          "mae": 24.775
+        },
+        "jowar": {
+          "n": 328,
+          "brier": 0.2697,
+          "mae": 38.297
+        },
+        "maize": {
+          "n": 630,
+          "brier": 0.2105,
+          "mae": 28.9
+        },
+        "ragi": {
+          "n": 689,
+          "brier": 0.2318,
+          "mae": 23.786
+        },
+        "rice": {
+          "n": 857,
+          "brier": 0.2244,
+          "mae": 19.327
+        },
+        "sugarcane": {
+          "n": 534,
+          "brier": 0.2527,
+          "mae": 29.089
+        },
+        "tur": {
+          "n": 478,
+          "brier": 0.2401,
+          "mae": 29.018
+        }
+      }
+    },
+    "linear_trend": {
+      "n": 4386,
+      "positive_rate": 0.3855,
+      "reg_mae_pct_pts": 26.512,
+      "reg_r2": -0.0006,
+      "cls_precision": 0.0,
+      "cls_recall": 0.0,
+      "cls_f1": 0.0,
+      "cls_brier": 0.2357,
+      "cls_roc_auc": 0.5798,
+      "calibration_bins": [
+        {
+          "bin": "0.1-0.2",
+          "count": 175,
+          "mean_pred": 0.1773,
+          "empirical_rate": 0.2686
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 1356,
+          "mean_pred": 0.2486,
+          "empirical_rate": 0.3097
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 2086,
+          "mean_pred": 0.3491,
+          "empirical_rate": 0.406
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 769,
+          "mean_pred": 0.4575,
+          "empirical_rate": 0.4902
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 1986,
+          "brier": 0.233,
+          "mae": 21.526,
+          "positive_rate": 0.36
+        },
+        "TAMIL NADU": {
+          "n": 2400,
+          "brier": 0.238,
+          "mae": 30.638,
+          "positive_rate": 0.4067
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 325,
+          "brier": 0.2416,
+          "mae": 30.792
+        },
+        "groundnut": {
+          "n": 545,
+          "brier": 0.2431,
+          "mae": 22.58
+        },
+        "jowar": {
+          "n": 328,
+          "brier": 0.2697,
+          "mae": 38.781
+        },
+        "maize": {
+          "n": 630,
+          "brier": 0.2105,
+          "mae": 21.879
+        },
+        "ragi": {
+          "n": 689,
+          "brier": 0.2318,
+          "mae": 22.512
+        },
+        "rice": {
+          "n": 857,
+          "brier": 0.2244,
+          "mae": 19.045
+        },
+        "sugarcane": {
+          "n": 534,
+          "brier": 0.2527,
+          "mae": 43.111
+        },
+        "tur": {
+          "n": 478,
+          "brier": 0.2401,
+          "mae": 26.38
+        }
+      }
+    },
+    "random_forest": {
+      "n": 4386,
+      "positive_rate": 0.3855,
+      "reg_mae_pct_pts": 26.5,
+      "reg_r2": -0.0061,
+      "cls_precision": 0.444,
+      "cls_recall": 0.5577,
+      "cls_f1": 0.4944,
+      "cls_brier": 0.2463,
+      "cls_roc_auc": 0.5872,
+      "calibration_bins": [
+        {
+          "bin": "0.1-0.2",
+          "count": 7,
+          "mean_pred": 0.1829,
+          "empirical_rate": 0.2857
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 73,
+          "mean_pred": 0.2887,
+          "empirical_rate": 0.2466
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 1061,
+          "mean_pred": 0.3569,
+          "empirical_rate": 0.3195
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 1121,
+          "mean_pred": 0.4461,
+          "empirical_rate": 0.347
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 1142,
+          "mean_pred": 0.5532,
+          "empirical_rate": 0.3844
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 775,
+          "mean_pred": 0.6473,
+          "empirical_rate": 0.4968
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 207,
+          "mean_pred": 0.7277,
+          "empirical_rate": 0.5749
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 1986,
+          "brier": 0.2375,
+          "mae": 21.663,
+          "positive_rate": 0.36
+        },
+        "TAMIL NADU": {
+          "n": 2400,
+          "brier": 0.2537,
+          "mae": 30.503,
+          "positive_rate": 0.4067
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 325,
+          "brier": 0.2478,
+          "mae": 30.392
+        },
+        "groundnut": {
+          "n": 545,
+          "brier": 0.2629,
+          "mae": 23.615
+        },
+        "jowar": {
+          "n": 328,
+          "brier": 0.2457,
+          "mae": 37.269
+        },
+        "maize": {
+          "n": 630,
+          "brier": 0.2248,
+          "mae": 21.391
+        },
+        "ragi": {
+          "n": 689,
+          "brier": 0.2468,
+          "mae": 22.748
+        },
+        "rice": {
+          "n": 857,
+          "brier": 0.2408,
+          "mae": 19.432
+        },
+        "sugarcane": {
+          "n": 534,
+          "brier": 0.2501,
+          "mae": 42.18
+        },
+        "tur": {
+          "n": 478,
+          "brier": 0.2602,
+          "mae": 27.054
+        }
+      }
+    },
+    "hist_gradient_boosting": {
+      "n": 4386,
+      "positive_rate": 0.3855,
+      "reg_mae_pct_pts": 26.396,
+      "reg_r2": 0.0058,
+      "cls_precision": 0.4842,
+      "cls_recall": 0.2892,
+      "cls_f1": 0.3621,
+      "cls_brier": 0.2417,
+      "cls_roc_auc": 0.5817,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 55,
+          "mean_pred": 0.0814,
+          "empirical_rate": 0.3455
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 789,
+          "mean_pred": 0.1615,
+          "empirical_rate": 0.3004
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 928,
+          "mean_pred": 0.2496,
+          "empirical_rate": 0.3384
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 802,
+          "mean_pred": 0.3478,
+          "empirical_rate": 0.3691
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 802,
+          "mean_pred": 0.4495,
+          "empirical_rate": 0.419
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 607,
+          "mean_pred": 0.5464,
+          "empirical_rate": 0.4547
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 326,
+          "mean_pred": 0.6433,
+          "empirical_rate": 0.5399
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 74,
+          "mean_pred": 0.727,
+          "empirical_rate": 0.5
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 3,
+          "mean_pred": 0.8116,
+          "empirical_rate": 0.0
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 1986,
+          "brier": 0.2399,
+          "mae": 21.692,
+          "positive_rate": 0.36
+        },
+        "TAMIL NADU": {
+          "n": 2400,
+          "brier": 0.2432,
+          "mae": 30.288,
+          "positive_rate": 0.4067
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 325,
+          "brier": 0.2428,
+          "mae": 30.08
+        },
+        "groundnut": {
+          "n": 545,
+          "brier": 0.2569,
+          "mae": 23.536
+        },
+        "jowar": {
+          "n": 328,
+          "brier": 0.262,
+          "mae": 36.962
+        },
+        "maize": {
+          "n": 630,
+          "brier": 0.207,
+          "mae": 21.576
+        },
+        "ragi": {
+          "n": 689,
+          "brier": 0.2484,
+          "mae": 22.68
+        },
+        "rice": {
+          "n": 857,
+          "brier": 0.2344,
+          "mae": 19.37
+        },
+        "sugarcane": {
+          "n": 534,
+          "brier": 0.2637,
+          "mae": 41.387
+        },
+        "tur": {
+          "n": 478,
+          "brier": 0.234,
+          "mae": 27.456
+        }
+      }
+    }
+  },
+  "causal": {
+    "district_mean": {
+      "n": 1630,
+      "positive_rate": 0.2301,
+      "reg_mae_pct_pts": 22.886,
+      "reg_r2": 0.2463,
+      "cls_precision": 0.1783,
+      "cls_recall": 0.1227,
+      "cls_f1": 0.1453,
+      "cls_brier": 0.2098,
+      "cls_roc_auc": 0.4997,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 183,
+          "mean_pred": 0.0288,
+          "empirical_rate": 0.2568
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 226,
+          "mean_pred": 0.1479,
+          "empirical_rate": 0.1327
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 442,
+          "mean_pred": 0.2486,
+          "empirical_rate": 0.2715
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 305,
+          "mean_pred": 0.3454,
+          "empirical_rate": 0.2328
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 216,
+          "mean_pred": 0.4293,
+          "empirical_rate": 0.2824
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 217,
+          "mean_pred": 0.5352,
+          "empirical_rate": 0.1843
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 41,
+          "mean_pred": 0.6339,
+          "empirical_rate": 0.1463
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 809,
+          "brier": 0.2124,
+          "mae": 18.88,
+          "positive_rate": 0.2806
+        },
+        "TAMIL NADU": {
+          "n": 821,
+          "brier": 0.2073,
+          "mae": 26.834,
+          "positive_rate": 0.1803
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 109,
+          "brier": 0.199,
+          "mae": 35.034
+        },
+        "groundnut": {
+          "n": 193,
+          "brier": 0.1806,
+          "mae": 27.836
+        },
+        "jowar": {
+          "n": 79,
+          "brier": 0.1979,
+          "mae": 26.749
+        },
+        "maize": {
+          "n": 275,
+          "brier": 0.2325,
+          "mae": 31.32
+        },
+        "ragi": {
+          "n": 264,
+          "brier": 0.2108,
+          "mae": 21.963
+        },
+        "rice": {
+          "n": 331,
+          "brier": 0.1425,
+          "mae": 17.006
+        },
+        "sugarcane": {
+          "n": 199,
+          "brier": 0.2819,
+          "mae": 4.839
+        },
+        "tur": {
+          "n": 180,
+          "brier": 0.2608,
+          "mae": 27.762
+        }
+      }
+    },
+    "linear_trend": {
+      "n": 1630,
+      "positive_rate": 0.2301,
+      "reg_mae_pct_pts": 31.255,
+      "reg_r2": -0.2132,
+      "cls_precision": 0.1783,
+      "cls_recall": 0.1227,
+      "cls_f1": 0.1453,
+      "cls_brier": 0.2098,
+      "cls_roc_auc": 0.4997,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 183,
+          "mean_pred": 0.0288,
+          "empirical_rate": 0.2568
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 226,
+          "mean_pred": 0.1479,
+          "empirical_rate": 0.1327
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 442,
+          "mean_pred": 0.2486,
+          "empirical_rate": 0.2715
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 305,
+          "mean_pred": 0.3454,
+          "empirical_rate": 0.2328
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 216,
+          "mean_pred": 0.4293,
+          "empirical_rate": 0.2824
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 217,
+          "mean_pred": 0.5352,
+          "empirical_rate": 0.1843
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 41,
+          "mean_pred": 0.6339,
+          "empirical_rate": 0.1463
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 809,
+          "brier": 0.2124,
+          "mae": 20.018,
+          "positive_rate": 0.2806
+        },
+        "TAMIL NADU": {
+          "n": 821,
+          "brier": 0.2073,
+          "mae": 42.327,
+          "positive_rate": 0.1803
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 109,
+          "brier": 0.199,
+          "mae": 42.014
+        },
+        "groundnut": {
+          "n": 193,
+          "brier": 0.1806,
+          "mae": 29.567
+        },
+        "jowar": {
+          "n": 79,
+          "brier": 0.1979,
+          "mae": 49.047
+        },
+        "maize": {
+          "n": 275,
+          "brier": 0.2325,
+          "mae": 25.613
+        },
+        "ragi": {
+          "n": 264,
+          "brier": 0.2108,
+          "mae": 23.22
+        },
+        "rice": {
+          "n": 331,
+          "brier": 0.1425,
+          "mae": 17.272
+        },
+        "sugarcane": {
+          "n": 199,
+          "brier": 0.2819,
+          "mae": 59.354
+        },
+        "tur": {
+          "n": 180,
+          "brier": 0.2608,
+          "mae": 33.794
+        }
+      }
+    },
+    "random_forest": {
+      "n": 1630,
+      "positive_rate": 0.2301,
+      "reg_mae_pct_pts": 30.969,
+      "reg_r2": -0.2427,
+      "cls_precision": 0.2805,
+      "cls_recall": 0.264,
+      "cls_f1": 0.272,
+      "cls_brier": 0.2274,
+      "cls_roc_auc": 0.5528,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 1,
+          "mean_pred": 0.0843,
+          "empirical_rate": 0.0
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 22,
+          "mean_pred": 0.1783,
+          "empirical_rate": 0.0455
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 183,
+          "mean_pred": 0.2569,
+          "empirical_rate": 0.2568
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 578,
+          "mean_pred": 0.358,
+          "empirical_rate": 0.173
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 493,
+          "mean_pred": 0.4426,
+          "empirical_rate": 0.2596
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 211,
+          "mean_pred": 0.5408,
+          "empirical_rate": 0.2986
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 77,
+          "mean_pred": 0.6436,
+          "empirical_rate": 0.3766
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 38,
+          "mean_pred": 0.7518,
+          "empirical_rate": 0.1842
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 18,
+          "mean_pred": 0.8532,
+          "empirical_rate": 0.0
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 9,
+          "mean_pred": 0.9401,
+          "empirical_rate": 0.0
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 809,
+          "brier": 0.2178,
+          "mae": 20.01,
+          "positive_rate": 0.2806
+        },
+        "TAMIL NADU": {
+          "n": 821,
+          "brier": 0.2369,
+          "mae": 41.767,
+          "positive_rate": 0.1803
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 109,
+          "brier": 0.1833,
+          "mae": 39.576
+        },
+        "groundnut": {
+          "n": 193,
+          "brier": 0.2122,
+          "mae": 29.148
+        },
+        "jowar": {
+          "n": 79,
+          "brier": 0.2067,
+          "mae": 46.922
+        },
+        "maize": {
+          "n": 275,
+          "brier": 0.2092,
+          "mae": 25.398
+        },
+        "ragi": {
+          "n": 264,
+          "brier": 0.2038,
+          "mae": 22.133
+        },
+        "rice": {
+          "n": 331,
+          "brier": 0.194,
+          "mae": 17.198
+        },
+        "sugarcane": {
+          "n": 199,
+          "brier": 0.3201,
+          "mae": 58.574
+        },
+        "tur": {
+          "n": 180,
+          "brier": 0.3009,
+          "mae": 36.982
+        }
+      }
+    },
+    "hist_gradient_boosting": {
+      "n": 1630,
+      "positive_rate": 0.2301,
+      "reg_mae_pct_pts": 31.705,
+      "reg_r2": -0.3092,
+      "cls_precision": 0.2611,
+      "cls_recall": 0.1093,
+      "cls_f1": 0.1541,
+      "cls_brier": 0.1984,
+      "cls_roc_auc": 0.5449,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "count": 51,
+          "mean_pred": 0.0819,
+          "empirical_rate": 0.2353
+        },
+        {
+          "bin": "0.1-0.2",
+          "count": 444,
+          "mean_pred": 0.1579,
+          "empirical_rate": 0.2095
+        },
+        {
+          "bin": "0.2-0.3",
+          "count": 592,
+          "mean_pred": 0.2419,
+          "empirical_rate": 0.1875
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 272,
+          "mean_pred": 0.3434,
+          "empirical_rate": 0.3199
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 114,
+          "mean_pred": 0.438,
+          "empirical_rate": 0.2719
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 66,
+          "mean_pred": 0.546,
+          "empirical_rate": 0.3333
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 42,
+          "mean_pred": 0.6464,
+          "empirical_rate": 0.3333
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 27,
+          "mean_pred": 0.7305,
+          "empirical_rate": 0.1852
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 9,
+          "mean_pred": 0.8383,
+          "empirical_rate": 0.0
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 13,
+          "mean_pred": 0.9212,
+          "empirical_rate": 0.0
+        }
+      ],
+      "fairness_by_state": {
+        "KARNATAKA": {
+          "n": 809,
+          "brier": 0.2097,
+          "mae": 20.258,
+          "positive_rate": 0.2806
+        },
+        "TAMIL NADU": {
+          "n": 821,
+          "brier": 0.1872,
+          "mae": 42.984,
+          "positive_rate": 0.1803
+        }
+      },
+      "by_crop": {
+        "cotton": {
+          "n": 109,
+          "brier": 0.1566,
+          "mae": 39.805
+        },
+        "groundnut": {
+          "n": 193,
+          "brier": 0.1762,
+          "mae": 29.109
+        },
+        "jowar": {
+          "n": 79,
+          "brier": 0.1769,
+          "mae": 46.449
+        },
+        "maize": {
+          "n": 275,
+          "brier": 0.206,
+          "mae": 25.351
+        },
+        "ragi": {
+          "n": 264,
+          "brier": 0.1793,
+          "mae": 21.997
+        },
+        "rice": {
+          "n": 331,
+          "brier": 0.1487,
+          "mae": 17.356
+        },
+        "sugarcane": {
+          "n": 199,
+          "brier": 0.2524,
+          "mae": 63.127
+        },
+        "tur": {
+          "n": 180,
+          "brier": 0.3049,
+          "mae": 38.704
+        }
+      }
+    }
+  }
+}

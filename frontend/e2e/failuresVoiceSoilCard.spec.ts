@@ -52,6 +52,18 @@ test.describe("Failure States, Offline Deterministic Fallback, Permissions, Voic
       await expect(page2.getByTestId("results-counter")).toBeVisible();
       await page2.getByTestId("results-sources-link").click();
       await expect(page2.getByTestId("sources-sheet-list")).toBeVisible();
+
+      // Also verify live browser offline -> back online transition toggles header status cleanly
+      const page3 = await context.newPage();
+      await page3.setViewportSize({ width: 390, height: 844 });
+      await enterHome(page3, "en");
+      await expect(page3.getByTestId("home-connection-dot")).toHaveClass(/is-online/);
+      await context.setOffline(true);
+      await page3.evaluate(() => window.dispatchEvent(new Event("offline")));
+      await expect(page3.getByTestId("home-connection-dot")).toHaveClass(/is-offline/);
+      await context.setOffline(false);
+      await page3.evaluate(() => window.dispatchEvent(new Event("online")));
+      await expect(page3.getByTestId("home-connection-dot")).toHaveClass(/is-online/);
     } finally {
       await context.close();
     }

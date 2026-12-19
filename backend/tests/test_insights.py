@@ -14,6 +14,7 @@ from app.main import create_app
 from app.providers.openmeteo import OpenMeteoArchiveData
 from app.schemas import CropRainfallNeed, Season, YieldYearPoint
 from app.services.insights import (
+    compute_monthly_rainfall,
     compute_percentile,
     compute_seasonal_rain_and_dry_spells,
     compute_spearman_rho,
@@ -330,3 +331,34 @@ def test_licences_and_data_sources_docs_exist_and_ask_trends_tool_enabled(tmp_pa
     cfg = Settings(_env_file=None, DB_PATH=str(tmp_path / "ask.db"))
     assert cfg.ENABLE_TRENDS_TOOL is True
     _ = CropRainfallNeed(min_mm=400, max_mm=750)
+
+
+def test_monthly_rainfall_aggregation() -> None:
+    arch = OpenMeteoArchiveData(
+        latitude=12.9,
+        longitude=77.6,
+        timezone="Asia/Kolkata",
+        daily={
+            "time": [
+                "2021-01-05",
+                "2021-07-02",
+                "2021-07-03",
+                "2022-07-10",
+                "2022-10-12",
+            ],
+            "precipitation_sum": [2.0, 50.0, 70.0, 80.0, 40.0],
+        },
+    )
+    monthly = compute_monthly_rainfall(arch, start_year=2021, end_year=2022)
+    assert len(monthly) == 12
+    jan = monthly[0]
+    jul = monthly[6]
+    oct_m = monthly[9]
+    assert jan.month == 1 and jan.mean_mm == 2.0 and jan.wet_years == 0
+    # July: 2021 total = 120.0, 2022 total = 80.0 => mean = 100.0, 2 wet years
+    assert jul.month == 7
+    assert jul.mean_mm == 100.0
+    assert jul.total_years == 2
+    assert jul.wet_years == 2
+    assert [pt.total_mm for pt in jul.years] == [120.0, 80.0]
+    assert oct_m.month == 10 and oct_m.mean_mm == 40.0 and oct_m.wet_years == 1

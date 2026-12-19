@@ -26,6 +26,7 @@ from app.routers import (
     mandi,
     planner,
     push,
+    soil,
     soil_card,
     voice,
     weather,
@@ -178,6 +179,7 @@ def create_app(
     app.include_router(soil_card.router)
     app.include_router(planner.router)
     app.include_router(push.router)
+    app.include_router(soil.router)
     app.include_router(community.router)
     return app
 

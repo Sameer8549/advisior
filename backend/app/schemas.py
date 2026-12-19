@@ -701,6 +701,19 @@ class SeasonalRainPoint(BaseModel):
     adequacy: Literal["short", "adequate", "excess"]
 
 
+class MonthlyRainYearPoint(BaseModel):
+    year: int
+    total_mm: float
+
+
+class MonthlyRainSummary(BaseModel):
+    month: int
+    mean_mm: float
+    wet_years: int = 0
+    total_years: int = 0
+    years: list[MonthlyRainYearPoint] = Field(default_factory=list)
+
+
 class RainAdequacyCounts(BaseModel):
     adequate_seasons: int = 0
     short_seasons: int = 0
@@ -723,6 +736,7 @@ class RainHistoryBlock(BaseModel):
     crop_need_mm: CropRainfallNeed | None = None
     adequacy: RainAdequacyCounts = Field(default_factory=RainAdequacyCounts)
     seasons: list[SeasonalRainPoint] = Field(default_factory=list)
+    monthly: list[MonthlyRainSummary] = Field(default_factory=list)
     cached: bool = False
     cache_age_seconds: float = 0.0
 
@@ -844,6 +858,51 @@ class SoilDepthMetric(BaseModel):
     unit: str
 
 
+class SoilGridQuantileValue(BaseModel):
+    mean: float | None = None
+    q05: float | None = None
+    q95: float | None = None
+    unit: str
+    measured: bool = False
+
+
+class SoilGridDepthEstimate(BaseModel):
+    depth_cm: str
+    properties: dict[str, SoilGridQuantileValue] = Field(default_factory=dict)
+
+
+class SoilTileCandidate(BaseModel):
+    soil: SoilType
+    score: float
+    confidence: Literal["high", "medium", "low"]
+
+
+class SoilEstimateResponse(BaseModel):
+    status: Literal["ok", "unavailable"]
+    detail: str = ""
+    notice: str = "Estimated from a global map, not a lab test"
+    lat: float
+    lon: float
+    grid_lat: float | None = None
+    grid_lon: float | None = None
+    distance_km: float | None = None
+    grid_resolution_deg: float | None = None
+    texture_class: str = ""
+    topsoil_texture_pct: dict[str, float] = Field(default_factory=dict)
+    suggested_soil: SoilType | None = None
+    confidence: Literal["high", "medium", "low"] | None = None
+    confidence_score: float | None = None
+    uncertainty_summary: str = ""
+    alternatives: list[SoilTileCandidate] = Field(default_factory=list)
+    depths: list[SoilGridDepthEstimate] = Field(default_factory=list)
+    mapping_verification: str = "TODO-VERIFY"
+    mapping_source: str = ""
+    source_name: str = "ISRIC SoilGrids 2.0"
+    licence: str = "CC BY 4.0"
+    attribution: str = ""
+    fetched_at: str
+
+
 class SoilProfileBlock(BaseModel):
     status: BlockStatus
     detail: str = ""
@@ -858,6 +917,8 @@ class SoilProfileBlock(BaseModel):
     moisture_layers: list[SoilDepthMetric] = Field(default_factory=list)
     temperature_layers: list[SoilDepthMetric] = Field(default_factory=list)
     soil_test_summary: dict[str, object] | None = None
+    soilgrids_depths: list[SoilGridDepthEstimate] = Field(default_factory=list)
+    soilgrids_notice: str = ""
 
 
 class InsightTakeaway(BaseModel):
@@ -877,6 +938,34 @@ class InsightProvenance(BaseModel):
     status: Literal["live", "cached", "static", "expert_review_pending"]
 
 
+class SeasonRiskDriver(BaseModel):
+    """Lightweight SHAP-weighted driver explaining a season-risk prediction."""
+
+    feature: str
+    value: float | None = None
+    direction: Literal["increases_risk", "decreases_risk"]
+    impact: float = Field(..., ge=0.0)
+    label_key: str
+
+
+class SeasonRiskBlock(BaseModel):
+    """Below-normal seasonal yield risk estimate with strict abstention & ranking gate."""
+
+    status: Literal["ok", "abstained", "unavailable"]
+    reason: str = ""
+    probability_below_normal: float | None = Field(default=None, ge=0.0, le=1.0)
+    predicted_anomaly_pct: float | None = None
+    risk_level: Literal["low", "moderate", "high"] | None = None
+    uncertainty_low: float | None = Field(default=None, ge=0.0, le=1.0)
+    uncertainty_high: float | None = Field(default=None, ge=0.0, le=1.0)
+    reference_year: int | None = None
+    model_name: str = ""
+    model_version: str = ""
+    display_only: bool = True
+    beats_baselines_both_validations: bool = False
+    drivers: list[SeasonRiskDriver] = Field(default_factory=list)
+
+
 class InsightsResponse(BaseModel):
     """Multi-block historical & soil-climate insights response."""
 
@@ -894,6 +983,7 @@ class InsightsResponse(BaseModel):
     yield_data: YieldInsightsBlock = Field(..., alias="yield", serialization_alias="yield")
     price: PriceInsightsBlock
     soil_profile: SoilProfileBlock
+    season_risk: SeasonRiskBlock | None = None
     takeaways: list[InsightTakeaway] = Field(default_factory=list)
     provenance: list[InsightProvenance] = Field(default_factory=list)
     latency_ms: float = 0.0

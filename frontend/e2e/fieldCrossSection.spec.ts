@@ -31,19 +31,31 @@ async function openBreakdownForSoilIndex(page: Page, soilIndex: number) {
 }
 
 test.describe("3D Field Cross-Section, Overlays, Fallbacks & CPU Performance", () => {
-  test("Chromium SwiftShader WebGL canvas, gesture buttons, layer tap, overlays, table & WCAG 2.2 AA", async ({
+  test("Chromium SwiftShader WebGL canvas, lazy 3D chunk on-demand, gesture buttons, layer tap, overlays, table & WCAG 2.2 AA", async ({
     page,
     browserName,
   }) => {
     test.skip(browserName !== "chromium", "SwiftShader WebGL canvas verification targets Chromium");
     const guards = attachStrictGuards(page);
 
+    const chunk3dRequests: string[] = [];
+    page.on("request", (req) => {
+      if (/FieldCrossSection3D/i.test(req.url())) {
+        chunk3dRequests.push(req.url());
+      }
+    });
+
     await page.setViewportSize({ width: 390, height: 844 });
     await enterHome(page, "en");
-    await openBreakdownForSoilIndex(page, 0); // Black soil
+    expect(chunk3dRequests, "3D chunk must NOT load on Home").toEqual([]);
 
+    await openBreakdownForSoilIndex(page, 0); // Black soil
     const canvas = page.getByTestId("soil-3d-canvas");
     await expect(canvas).toBeVisible();
+    expect(
+      chunk3dRequests.length,
+      "3D chunk must load on-demand when Breakdown opens",
+    ).toBeGreaterThan(0);
     const box = await canvas.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThan(240);
     expect(box?.height ?? 0).toBeGreaterThan(200);

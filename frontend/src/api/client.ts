@@ -21,6 +21,8 @@ import type {
   SavedFieldOut,
   ShareTextResponse,
   SoilCardParseResponse,
+  SoilEstimateResponse,
+  SoilGridDepthEstimate,
   VoiceSpeakResponse,
   VoiceTranscribeResponse,
   VoiceUnderstandResponse,
@@ -37,6 +39,8 @@ export type {
   PushStatusResponse,
   RecommendRequest,
   SoilCardParseResponse,
+  SoilEstimateResponse,
+  SoilGridDepthEstimate,
   VoiceUnderstandResponse,
   WeatherResponse,
 };
@@ -77,6 +81,14 @@ export function fetchWeather(
   signal?: AbortSignal,
 ): Promise<WeatherResponse> {
   return fetchJson<WeatherResponse>(`/v1/weather?lat=${lat}&lon=${lon}`, { signal });
+}
+
+export function fetchSoilEstimate(
+  lat: number,
+  lon: number,
+  signal?: AbortSignal,
+): Promise<SoilEstimateResponse> {
+  return fetchJson<SoilEstimateResponse>(`/v1/soil/estimate?lat=${lat}&lon=${lon}`, { signal });
 }
 
 export function fetchOutlook(

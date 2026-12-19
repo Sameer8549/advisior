@@ -240,6 +240,7 @@ export interface InsightsResponse {
   yield: YieldInsightsBlock;
   price: PriceInsightsBlock;
   soil_profile: SoilProfileBlock;
+  season_risk?: SeasonRiskBlock | null;
   takeaways?: InsightTakeaway[];
   provenance?: InsightProvenance[];
   latency_ms?: number;
@@ -315,6 +316,19 @@ export interface MandiPricesResponse {
   cache_age_seconds?: number;
   source?: string;
   detail?: string;
+}
+
+export interface MonthlyRainSummary {
+  month: number;
+  mean_mm: number;
+  wet_years?: number;
+  total_years?: number;
+  years?: MonthlyRainYearPoint[];
+}
+
+export interface MonthlyRainYearPoint {
+  year: number;
+  total_mm: number;
 }
 
 export interface MspHistoryPoint {
@@ -456,6 +470,7 @@ export interface RainHistoryBlock {
   crop_need_mm?: CropRainfallNeed | null;
   adequacy?: RainAdequacyCounts;
   seasons?: SeasonalRainPoint[];
+  monthly?: MonthlyRainSummary[];
   cached?: boolean;
   cache_age_seconds?: number;
 }
@@ -514,6 +529,30 @@ export interface SavedFieldOut {
 }
 
 export type Season = "kharif" | "rabi" | "zaid";
+
+export interface SeasonRiskBlock {
+  status: "ok" | "abstained" | "unavailable";
+  reason?: string;
+  probability_below_normal?: number | null;
+  predicted_anomaly_pct?: number | null;
+  risk_level?: "low" | "moderate" | "high" | null;
+  uncertainty_low?: number | null;
+  uncertainty_high?: number | null;
+  reference_year?: number | null;
+  model_name?: string;
+  model_version?: string;
+  display_only?: boolean;
+  beats_baselines_both_validations?: boolean;
+  drivers?: SeasonRiskDriver[];
+}
+
+export interface SeasonRiskDriver {
+  feature: string;
+  value?: number | null;
+  direction: "increases_risk" | "decreases_risk";
+  impact: number;
+  label_key: string;
+}
 
 export interface SeasonalDrySpellPoint {
   year: number;
@@ -577,6 +616,45 @@ export interface SoilDepthMetric {
   unit: string;
 }
 
+export interface SoilEstimateResponse {
+  status: "ok" | "unavailable";
+  detail?: string;
+  notice?: string;
+  lat: number;
+  lon: number;
+  grid_lat?: number | null;
+  grid_lon?: number | null;
+  distance_km?: number | null;
+  grid_resolution_deg?: number | null;
+  texture_class?: string;
+  topsoil_texture_pct?: Record<string, number>;
+  suggested_soil?: SoilType | null;
+  confidence?: "low" | "medium" | "high" | null;
+  confidence_score?: number | null;
+  uncertainty_summary?: string;
+  alternatives?: SoilTileCandidate[];
+  depths?: SoilGridDepthEstimate[];
+  mapping_verification?: string;
+  mapping_source?: string;
+  source_name?: string;
+  licence?: string;
+  attribution?: string;
+  fetched_at: string;
+}
+
+export interface SoilGridDepthEstimate {
+  depth_cm: string;
+  properties?: Record<string, SoilGridQuantileValue>;
+}
+
+export interface SoilGridQuantileValue {
+  mean?: number | null;
+  q05?: number | null;
+  q95?: number | null;
+  unit: string;
+  measured?: boolean;
+}
+
 export interface SoilHorizonItem {
   horizon: string;
   depth_cm: string;
@@ -599,6 +677,8 @@ export interface SoilProfileBlock {
   moisture_layers?: SoilDepthMetric[];
   temperature_layers?: SoilDepthMetric[];
   soil_test_summary?: Record<string, unknown> | null;
+  soilgrids_depths?: SoilGridDepthEstimate[];
+  soilgrids_notice?: string;
 }
 
 export interface SoilTest {
@@ -626,6 +706,12 @@ export interface SoilTestEffect {
   score_delta: number;
   reasons?: string[];
   reasons_text?: string[];
+}
+
+export interface SoilTileCandidate {
+  soil: SoilType;
+  score: number;
+  confidence: "high" | "medium" | "low";
 }
 
 export type SoilType = "black" | "red" | "alluvial" | "sandy" | "laterite" | "clay";
@@ -840,6 +926,9 @@ export interface ApiOperations {
   };
   "/v1/soil-card/parse": {
     post: { request: unknown; response: SoilCardParseResponse };
+  };
+  "/v1/soil/estimate": {
+    get: { request: unknown; response: SoilEstimateResponse };
   };
   "/v1/stats": {
     get: { request: unknown; response: StatsResponse };

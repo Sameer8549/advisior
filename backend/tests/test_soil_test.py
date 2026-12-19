@@ -228,3 +228,62 @@ def test_saved_field_persists_soil_test(tmp_path: Path) -> None:
     assert listed[0].soil_test is not None
     assert listed[0].soil_test.ph == 5.6
     assert listed[0].soil_test.p_rating == "medium"
+
+
+def test_soil_test_ratings_change_ranking_and_effect_matches() -> None:
+    cfg = Settings()
+    base_req = RecommendRequest(
+        soil="black",
+        season="kharif",
+        rain="medium",
+        water="borewell",
+        locale="en",
+    )
+    acidic_low = RecommendRequest(
+        soil="black",
+        season="kharif",
+        rain="medium",
+        water="borewell",
+        locale="en",
+        soil_test=SoilTest(ph=5.2, ec=0.8, n_rating="high", p_rating="high", k_rating="medium"),
+    )
+    alkaline_poor = RecommendRequest(
+        soil="black",
+        season="kharif",
+        rain="medium",
+        water="borewell",
+        locale="en",
+        soil_test=SoilTest(ph=8.3, ec=2.8, n_rating="low", p_rating="low", k_rating="low"),
+    )
+
+    resp_base = recommend_crops(base_req, settings=cfg)
+    resp_acidic = recommend_crops(acidic_low, settings=cfg)
+    resp_alk = recommend_crops(alkaline_poor, settings=cfg)
+
+    assert resp_acidic.ml_used is False
+    assert resp_alk.ml_used is False
+
+    acidic_scores = {r.name: r.breakdown.final_score for r in resp_acidic.recommendations}
+    alk_scores = {r.name: r.breakdown.final_score for r in resp_alk.recommendations}
+    assert acidic_scores != alk_scores
+
+    # Verify soil_test_effect matches exact score delta & rank ordering against baseline
+    base_rank = {r.name: idx + 1 for idx, r in enumerate(resp_base.recommendations)}
+    base_bucket = {r.name: r.score for r in resp_base.recommendations}
+    acidic_rank = {r.name: idx + 1 for idx, r in enumerate(resp_acidic.recommendations)}
+    acidic_bucket = {r.name: r.score for r in resp_acidic.recommendations}
+
+    assert resp_acidic.soil_test_effect is not None
+    assert any(eff.original_rank != eff.new_rank for eff in resp_acidic.soil_test_effect)
+    for eff in resp_acidic.soil_test_effect:
+        if eff.crop_name in base_rank:
+            assert eff.original_rank == base_rank[eff.crop_name]
+            assert eff.original_score == base_bucket[eff.crop_name]
+        else:
+            assert eff.original_rank > len(base_rank)
+        if eff.crop_name in acidic_rank:
+            assert eff.new_rank == acidic_rank[eff.crop_name]
+            assert eff.new_score == acidic_bucket[eff.crop_name]
+        else:
+            assert eff.new_rank > len(acidic_rank)
+        assert eff.score_delta == pytest.approx(eff.new_rule_score - eff.original_rule_score, abs=0.15)

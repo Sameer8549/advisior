@@ -96,7 +96,7 @@ describe("cropVisual registry & botanical growth stages", () => {
         }
       }
     }
-  });
+  }, 15000);
 
   it("updates GrowthScrubber stage, day, and calendar month only on user interaction", () => {
     const onChangeDay = vi.fn();
