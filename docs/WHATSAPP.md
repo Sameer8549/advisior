@@ -30,8 +30,17 @@ Twilio specifications below were verified directly against the official **Twilio
 - Advisior uses `(output_audio_codec="opus", speech_sample_rate=24000)` when `WHATSAPP_SEND_VOICE_REPLIES=true`.
 - **Twilio audio-upload note:** Twilio `CreateMessage` requires a publicly reachable `MediaUrl` (no direct binary upload endpoint). Until a signed public temporary media URL host is configured, `TwilioWhatsAppAdapter.send_audio()` safely returns `False` and the farmer receives the text reply. Meta supports direct binary upload via `POST /{phone_number_id}/media`.
 
-### Share Card Images
-- Server-side PNG share cards are **not enabled** yet because `Pillow` is not installed in `backend/.venv`. Results are sent as a clean structured text card with optional `WHATSAPP_PUBLIC_APP_URL` link.
+### Visual PNG Cards Sent Inside WhatsApp (`Pillow==12.3.0`)
+- **`backend/app/services/whatsapp_cards.py`** renders folk-print PNG cards delivered **directly inside the WhatsApp chat** whenever `WHATSAPP_SEND_IMAGES=true` (enabled by default):
+  - Branded **Advisior Crop Advisor** welcome/menu card
+  - 5-language picker card (`English`, `Kannada`, `Hindi`, `Telugu`, `Tamil`)
+  - Illustrated visual option sheets for Q1 **Soil (1–6)**, Q2 **Season (1–3)**, Q3 **Rainfall (1–3)**, Q4 **Water source (1–5)**
+  - Dynamic **Top-3 Crop Result Card** (5-segment Furrow Fit strip, Water/Duration/Risk tiles, top 3 matches, KCC `1800-180-1551`)
+- **Delivery:** Meta uploads PNGs directly via `POST /{phone_number_id}/media`. Twilio fetches short-lived opaque-token URLs (`GET /v1/whatsapp/media/{token}.png`, 10-min TTL, zero PII) paired with the farmer's localized caption (`en`/`kn`/`hi`/`te`/`ta` shaped natively by WhatsApp — since Windows `Pillow` lacks `libraqm` Indic shaping).
+- **Provisioned Twilio Content API Templates** *(via `scripts/setup_twilio_whatsapp.py --create-templates`)*:
+  - `advisior_welcome_optin`: `HX7cb068e21dd0df813e75fb8295774c5a`
+  - `advisior_main_menu`: `HX902d37f9b402389eb913400b873cc650`
+- **Dedicated "Crop Advisor" WhatsApp display name/logo on Twilio:** Requires upgrading the Twilio Trial account + completing Meta Business Manager **Self Sign-up** in **Twilio Console → Messaging → Senders → WhatsApp Senders** (verified live: current account has only Sandbox sender `whatsapp:+14155238886`).
 
 ---
 

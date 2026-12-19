@@ -209,6 +209,17 @@ class WhatsAppProviderAdapter(ABC):
     ) -> bool:
         """Send an audio-only WhatsApp voice note (NEVER paired with Body text)."""
 
+    @abstractmethod
+    async def send_image(
+        self,
+        to_phone: str,
+        image_bytes: bytes,
+        *,
+        caption: str = "",
+        public_media_url: str | None = None,
+    ) -> bool:
+        """Send an image card with optional caption (WhatsApp allows Body with images)."""
+
     def _client(self, timeout_s: float = 15.0) -> httpx.AsyncClient:
         return httpx.AsyncClient(timeout=timeout_s, transport=self.transport)
 
@@ -461,6 +472,24 @@ class TwilioWhatsAppAdapter(WhatsAppProviderAdapter):
         to_addr = self._format_whatsapp_addr(to_phone)
         # Per Twilio Docs MCP warning: NEVER pass Body with audio media — WhatsApp ignores Body.
         return await self._post_message({"To": to_addr, "MediaUrl": public_media_url})
+
+    async def send_image(
+        self,
+        to_phone: str,
+        image_bytes: bytes,
+        *,
+        caption: str = "",
+        public_media_url: str | None = None,
+    ) -> bool:
+        del image_bytes
+        if not public_media_url:
+            return False
+        to_addr = self._format_whatsapp_addr(to_phone)
+        payload = {"To": to_addr, "MediaUrl": public_media_url}
+        if caption.strip():
+            # WhatsApp DOES allow text Body caption alongside image media.
+            payload["Body"] = caption.strip()[:1600]
+        return await self._post_message(payload)
 
 
 class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
@@ -745,6 +774,40 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
         to_norm = normalize_phone_e164(to_phone).lstrip("+")
         return await self._post_graph_message(
             {"to": to_norm, "type": "audio", "audio": {"id": media_id}}
+        )
+
+    async def send_image(
+        self,
+        to_phone: str,
+        image_bytes: bytes,
+        *,
+        caption: str = "",
+        public_media_url: str | None = None,
+    ) -> bool:
+        del public_media_url
+        token = self.settings.WHATSAPP_META_ACCESS_TOKEN.strip()
+        phone_id = self.settings.WHATSAPP_META_PHONE_NUMBER_ID.strip()
+        if not token or not phone_id:
+            return False
+        upload_url = f"{self._graph_base()}/{phone_id}/media"
+        async with self._client(timeout_s=20.0) as client:
+            up = await client.post(
+                upload_url,
+                headers=self._auth_headers(),
+                data={"messaging_product": "whatsapp", "type": "image/png"},
+                files={"file": ("card.png", image_bytes, "image/png")},
+            )
+            if up.status_code >= 400:
+                return False
+            media_id = str(up.json().get("id") or "").strip()
+            if not media_id:
+                return False
+        to_norm = normalize_phone_e164(to_phone).lstrip("+")
+        image_obj: dict[str, Any] = {"id": media_id}
+        if caption.strip():
+            image_obj["caption"] = caption.strip()[:1024]
+        return await self._post_graph_message(
+            {"to": to_norm, "type": "image", "image": image_obj}
         )
 
 

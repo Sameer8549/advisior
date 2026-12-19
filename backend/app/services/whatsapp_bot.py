@@ -9,6 +9,7 @@ import time
 from collections import defaultdict, deque
 from functools import lru_cache
 from typing import Any
+from urllib.parse import urlsplit
 
 from app.config import DATA_DIR, Settings
 from app.providers.registry import ProviderRegistry
@@ -28,11 +29,19 @@ from app.services.mandi import get_mandi_prices
 from app.services.rules import recommend_crops
 from app.services.voice import transcribe_voice, understand_transcript
 from app.services.weather import get_outlook, get_weather
+from app.services.whatsapp_cards import (
+    render_crop_result_card_png,
+    render_language_card_png,
+    render_option_sheet_png,
+    render_welcome_card_png,
+)
+from app.services.whatsapp_media import get_media_store
 from app.services.whatsapp_providers import (
     InboundWhatsAppMessage,
     MediaTooLargeError,
     OutboundOption,
     WhatsAppProviderAdapter,
+    format_numbered_options,
 )
 
 logger = logging.getLogger("advisior.whatsapp.bot")
@@ -140,38 +149,144 @@ def _save_session(
     )
 
 
+def _public_media_base(settings: Settings) -> str:
+    explicit = settings.WHATSAPP_PUBLIC_MEDIA_BASE_URL.strip().rstrip("/")
+    if explicit:
+        return explicit
+    hook = settings.WHATSAPP_TWILIO_WEBHOOK_URL.strip()
+    if hook:
+        parts = urlsplit(hook)
+        if parts.scheme and parts.netloc:
+            return f"{parts.scheme}://{parts.netloc}"
+    return ""
+
+
+async def _send_card_or_fallback(
+    *,
+    adapter: WhatsAppProviderAdapter,
+    to_phone: str,
+    image_bytes: bytes | None,
+    caption: str,
+    settings: Settings,
+    fallback_kind: str = "text",
+    fallback_options: list[OutboundOption] | None = None,
+    fallback_button_label: str = "Choose",
+) -> None:
+    """Send a visual PNG card inside WhatsApp with localized caption, falling back cleanly."""
+    if image_bytes and settings.WHATSAPP_SEND_IMAGES:
+        public_url: str | None = None
+        if adapter.provider_name == "twilio":
+            base = _public_media_base(settings)
+            if base:
+                tok = get_media_store().put(image_bytes, mime_type="image/png")
+                public_url = f"{base}/v1/whatsapp/media/{tok}.png"
+        try:
+            if adapter.provider_name == "meta" or public_url:
+                sent_ok = await adapter.send_image(
+                    to_phone,
+                    image_bytes,
+                    caption=caption,
+                    public_media_url=public_url,
+                )
+                if sent_ok:
+                    return
+        except Exception:
+            logger.warning("WhatsApp PNG card send failed; falling back to text/buttons.")
+
+    if fallback_kind == "buttons" and fallback_options:
+        await adapter.send_buttons(to_phone, caption, fallback_options)
+    elif fallback_kind == "list" and fallback_options:
+        await adapter.send_list(to_phone, caption, fallback_button_label, fallback_options)
+    else:
+        await adapter.send_text(to_phone, caption)
+
+
 async def _send_language_picker(
-    adapter: WhatsAppProviderAdapter, to_phone: str, locale: str
+    adapter: WhatsAppProviderAdapter, to_phone: str, locale: str, settings: Settings | None = None
 ) -> None:
     m = _msgs(locale)
-    await adapter.send_list(to_phone, m["lang_prompt"], m["lang_button"], _language_options())
+    opts = _language_options()
+    if settings and settings.WHATSAPP_SEND_IMAGES:
+        try:
+            png = render_language_card_png()
+        except Exception:
+            png = None
+        await _send_card_or_fallback(
+            adapter=adapter,
+            to_phone=to_phone,
+            image_bytes=png,
+            caption=format_numbered_options(m["lang_prompt"], opts),
+            settings=settings,
+            fallback_kind="list",
+            fallback_options=opts,
+            fallback_button_label=m["lang_button"],
+        )
+        return
+    await adapter.send_list(to_phone, m["lang_prompt"], m["lang_button"], opts)
 
 
-async def _send_menu(adapter: WhatsAppProviderAdapter, to_phone: str, locale: str) -> None:
+async def _send_menu(
+    adapter: WhatsAppProviderAdapter, to_phone: str, locale: str, settings: Settings | None = None
+) -> None:
     m = _msgs(locale)
-    await adapter.send_buttons(
-        to_phone,
-        m["menu_prompt"],
-        [
-            OutboundOption(id="menu:find", title=m["menu_find_crop"]),
-            OutboundOption(id="menu:ask", title=m["menu_ask"]),
-            OutboundOption(id="menu:lang", title=m["menu_lang"]),
-        ],
-    )
+    opts = [
+        OutboundOption(id="menu:find", title=m["menu_find_crop"]),
+        OutboundOption(id="menu:ask", title=m["menu_ask"]),
+        OutboundOption(id="menu:lang", title=m["menu_lang"]),
+    ]
+    if settings and settings.WHATSAPP_SEND_IMAGES:
+        try:
+            png = render_welcome_card_png()
+        except Exception:
+            png = None
+        await _send_card_or_fallback(
+            adapter=adapter,
+            to_phone=to_phone,
+            image_bytes=png,
+            caption=format_numbered_options(m["menu_prompt"], opts),
+            settings=settings,
+            fallback_kind="buttons",
+            fallback_options=opts,
+        )
+        return
+    await adapter.send_buttons(to_phone, m["menu_prompt"], opts)
 
 
-async def _prompt_step(adapter: WhatsAppProviderAdapter, to_phone: str, step: str, locale: str) -> None:
+async def _prompt_step(
+    adapter: WhatsAppProviderAdapter,
+    to_phone: str,
+    step: str,
+    locale: str,
+    settings: Settings | None = None,
+) -> None:
     m = _msgs(locale)
-    if step == "q_soil":
-        await adapter.send_list(to_phone, m["q_soil"], m["list_button"], _slot_options("soil", locale))
-    elif step == "q_season":
-        await adapter.send_buttons(to_phone, m["q_season"], _slot_options("season", locale))
-    elif step == "q_rain":
-        await adapter.send_buttons(to_phone, m["q_rain"], _slot_options("rain", locale))
-    elif step == "q_water":
-        await adapter.send_list(to_phone, m["q_water"], m["list_button"], _slot_options("water", locale))
+    if step in {"q_soil", "q_season", "q_rain", "q_water"}:
+        slot = step.split("_", 1)[1]
+        opts = _slot_options(slot, locale)
+        prompt_text = m[step]
+        fallback_kind = "list" if slot in {"soil", "water"} else "buttons"
+        if settings and settings.WHATSAPP_SEND_IMAGES:
+            try:
+                png = render_option_sheet_png(slot)
+            except Exception:
+                png = None
+            await _send_card_or_fallback(
+                adapter=adapter,
+                to_phone=to_phone,
+                image_bytes=png,
+                caption=format_numbered_options(prompt_text, opts),
+                settings=settings,
+                fallback_kind=fallback_kind,
+                fallback_options=opts,
+                fallback_button_label=m["list_button"],
+            )
+            return
+        if fallback_kind == "list":
+            await adapter.send_list(to_phone, prompt_text, m["list_button"], opts)
+        else:
+            await adapter.send_buttons(to_phone, prompt_text, opts)
     else:
-        await _send_menu(adapter, to_phone, locale)
+        await _send_menu(adapter, to_phone, locale, settings)
 
 
 def _next_missing_step(answers: dict[str, Any]) -> str | None:
@@ -263,7 +378,18 @@ async def _send_recommendations(
     if settings.WHATSAPP_PUBLIC_APP_URL.strip():
         lines.append(m["results_more"].format(url=settings.WHATSAPP_PUBLIC_APP_URL.strip()))
     body = "\n".join(lines)
-    await adapter.send_text(to_phone, body)
+    try:
+        card_png = render_crop_result_card_png(resp.recommendations, answers)
+    except Exception:
+        card_png = None
+    await _send_card_or_fallback(
+        adapter=adapter,
+        to_phone=to_phone,
+        image_bytes=card_png,
+        caption=body,
+        settings=settings,
+        fallback_kind="text",
+    )
     await _maybe_send_voice_reply(
         adapter=adapter,
         to_phone=to_phone,
@@ -554,7 +680,9 @@ async def _dispatch_message(
                 "answers": {},
             }
             _save_session(storage, phone_hash, session, settings)
-            await _send_language_picker(adapter, msg.sender_phone, session.get("locale") or "en")
+            await _send_language_picker(
+                adapter, msg.sender_phone, session.get("locale") or "en", settings
+            )
         return
 
     # 3. Abuse guards: unsupported media & oversized text.
@@ -575,13 +703,22 @@ async def _dispatch_message(
         session = {"locale": "en", "opted_in": False, "opted_out": False, "step": "welcome", "answers": {}}
         _save_session(storage, phone_hash, session, settings)
         m = _msgs("en")
-        await adapter.send_buttons(
-            msg.sender_phone,
-            m["welcome"],
-            [
-                OutboundOption(id="opt:start", title=m["btn_start"]),
-                OutboundOption(id="opt:stop", title=m["btn_stop"]),
-            ],
+        welcome_opts = [
+            OutboundOption(id="opt:start", title=m["btn_start"]),
+            OutboundOption(id="opt:stop", title=m["btn_stop"]),
+        ]
+        try:
+            png = render_welcome_card_png()
+        except Exception:
+            png = None
+        await _send_card_or_fallback(
+            adapter=adapter,
+            to_phone=msg.sender_phone,
+            image_bytes=png,
+            caption=format_numbered_options(m["welcome"], welcome_opts),
+            settings=settings,
+            fallback_kind="buttons",
+            fallback_options=welcome_opts,
         )
         return
 
@@ -591,7 +728,9 @@ async def _dispatch_message(
             session["opted_in"] = True
             session["step"] = "lang"
             _save_session(storage, phone_hash, session, settings)
-            await _send_language_picker(adapter, msg.sender_phone, session.get("locale") or "en")
+            await _send_language_picker(
+                adapter, msg.sender_phone, session.get("locale") or "en", settings
+            )
         else:
             m = _msgs("en")
             await adapter.send_buttons(
@@ -637,9 +776,9 @@ async def _dispatch_message(
                 session["locale"] = new_loc
                 session["step"] = "menu"
                 _save_session(storage, phone_hash, session, settings)
-                await _send_menu(adapter, msg.sender_phone, new_loc)
+                await _send_menu(adapter, msg.sender_phone, new_loc, settings)
                 return
-        await _send_language_picker(adapter, msg.sender_phone, locale)
+        await _send_language_picker(adapter, msg.sender_phone, locale, settings)
         return
 
     # 9. Voice confirmation gate.
@@ -670,13 +809,13 @@ async def _dispatch_message(
             else:
                 session["step"] = nxt
                 _save_session(storage, phone_hash, session, settings)
-                await _prompt_step(adapter, msg.sender_phone, nxt, locale)
+                await _prompt_step(adapter, msg.sender_phone, nxt, locale, settings)
             return
         nxt = _next_missing_step(session["answers"]) or "q_soil"
         session["step"] = nxt
         _save_session(storage, phone_hash, session, settings)
         await adapter.send_text(msg.sender_phone, m["voice_cleared"])
-        await _prompt_step(adapter, msg.sender_phone, nxt, locale)
+        await _prompt_step(adapter, msg.sender_phone, nxt, locale, settings)
         return
 
     # 9b. Explicit menu button taps work from any opted-in step (never trapped in Q1-Q4).
@@ -697,12 +836,12 @@ async def _dispatch_message(
             session["answers"].pop(slot, None)
         session["step"] = "q_soil"
         _save_session(storage, phone_hash, session, settings)
-        await _prompt_step(adapter, msg.sender_phone, "q_soil", locale)
+        await _prompt_step(adapter, msg.sender_phone, "q_soil", locale, settings)
         return
     if menu_choice == "menu:lang":
         session["step"] = "lang"
         _save_session(storage, phone_hash, session, settings)
-        await _send_language_picker(adapter, msg.sender_phone, locale)
+        await _send_language_picker(adapter, msg.sender_phone, locale, settings)
         return
     if menu_choice == "menu:ask":
         session["step"] = "ask"
@@ -731,9 +870,9 @@ async def _dispatch_message(
             else:
                 session["step"] = nxt
                 _save_session(storage, phone_hash, session, settings)
-                await _prompt_step(adapter, msg.sender_phone, nxt, locale)
+                await _prompt_step(adapter, msg.sender_phone, nxt, locale, settings)
             return
-        await _prompt_step(adapter, msg.sender_phone, step, locale)
+        await _prompt_step(adapter, msg.sender_phone, step, locale, settings)
         return
 
     # 11. Any free-form text goes through /v1/ask with identical safety rules & citations.
@@ -749,4 +888,4 @@ async def _dispatch_message(
         session["step"] = "menu"
         _save_session(storage, phone_hash, session, settings)
     else:
-        await _send_menu(adapter, msg.sender_phone, locale)
+        await _send_menu(adapter, msg.sender_phone, locale, settings)

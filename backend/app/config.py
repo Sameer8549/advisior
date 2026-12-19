@@ -146,6 +146,8 @@ class Settings(BaseSettings):
     WHATSAPP_MAX_TEXT_CHARS: int = Field(default=1000, ge=100, le=4096)
     WHATSAPP_MAX_MEDIA_BYTES: int = Field(default=2_097_152, ge=65536, le=5_242_880)
     WHATSAPP_SEND_VOICE_REPLIES: bool = False
+    WHATSAPP_SEND_IMAGES: bool = True
+    WHATSAPP_PUBLIC_MEDIA_BASE_URL: str = ""
     WHATSAPP_PUBLIC_APP_URL: str = ""
 
     # Provider runtime & live-test budgets

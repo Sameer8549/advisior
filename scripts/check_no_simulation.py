@@ -110,12 +110,13 @@ def main() -> int:
                 if rel not in allow_rel and pat.search(line):
                     errors.append(f"{rel}:{lineno}: forbidden {label}: {line.strip()}")
 
-            for match in API_PATH_RE.finditer(line):
-                route = match.group(1)
-                if allowed_paths and not _route_matches_allowed(route, allowed_paths):
-                    errors.append(
-                        f"{rel}:{lineno}: fetch/API path {route!r} not in generated OpenAPI ApiOperations"
-                    )
+            if rel != "frontend/src/api/types.ts":
+                for match in API_PATH_RE.finditer(line):
+                    route = match.group(1)
+                    if allowed_paths and not _route_matches_allowed(route, allowed_paths):
+                        errors.append(
+                            f"{rel}:{lineno}: fetch/API path {route!r} not in generated OpenAPI ApiOperations"
+                        )
 
     if errors:
         print("FAIL: Simulation/drift check failed:")

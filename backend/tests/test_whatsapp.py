@@ -79,6 +79,25 @@ class FakeAdapter(TwilioWhatsAppAdapter):
             }
         )
 
+    async def send_image(
+        self,
+        to_phone: str,
+        image_bytes: bytes,
+        *,
+        caption: str = "",
+        public_media_url: str | None = None,
+    ) -> bool:
+        self.sent.append(
+            {
+                "kind": "image",
+                "to": to_phone,
+                "body": caption,
+                "url": public_media_url,
+                "bytes": len(image_bytes),
+            }
+        )
+        return True
+
     async def download_media(self, media_ref: str, fallback_mime: str = ""):
         from app.services.whatsapp_providers import DownloadedMedia, MediaTooLargeError
 
@@ -104,6 +123,7 @@ def _twilio_settings(tmp_path: Path, **overrides) -> Settings:
         "WHATSAPP_RATE_LIMIT_PER_MIN": 20,
         "WHATSAPP_MEDIA_RATE_LIMIT_PER_MIN": 2,
         "WHATSAPP_MAX_TEXT_CHARS": 200,
+        "WHATSAPP_SEND_IMAGES": False,
     }
     base.update(overrides)
     return Settings(**base)
@@ -543,3 +563,70 @@ def test_sarvam_tts_opus_requires_supported_sample_rate():
     asyncio.run(client.tts("hello", output_audio_codec="opus", speech_sample_rate=24000))
     assert captured[-1]["output_audio_codec"] == "opus"
     assert captured[-1]["speech_sample_rate"] == 24000
+
+
+def test_visual_png_cards_and_media_route_and_twilio_send_image(tmp_path: Path):
+    import asyncio
+
+    from app.schemas import RainLevel, RecommendRequest, Season, SoilType, WaterSource
+    from app.services.rules import recommend_crops
+    from app.services.whatsapp_cards import (
+        render_crop_result_card_png,
+        render_language_card_png,
+        render_option_sheet_png,
+        render_welcome_card_png,
+    )
+    from app.services.whatsapp_media import get_media_store
+
+    pngs = [
+        render_welcome_card_png(),
+        render_language_card_png(),
+        render_option_sheet_png("soil"),
+        render_option_sheet_png("season"),
+        render_option_sheet_png("rain"),
+        render_option_sheet_png("water"),
+    ]
+    rec = recommend_crops(
+        RecommendRequest(
+            soil=SoilType.BLACK, season=Season.KHARIF, rain=RainLevel.MEDIUM, water=WaterSource.RAINFED
+        )
+    )
+    pngs.append(
+        render_crop_result_card_png(
+            rec.recommendations, {"soil": "black", "season": "kharif", "rain": "medium", "water": "rainfed"}
+        )
+    )
+    for raw in pngs:
+        assert raw.startswith(b"\x89PNG\r\n\x1a\n")
+        assert len(raw) > 5000
+
+    # Verify /v1/whatsapp/media/{token}.png serves valid PNG and rejects bad tokens
+    cfg = _twilio_settings(tmp_path, WHATSAPP_SEND_IMAGES=True)
+    app = create_app(cfg)
+    tok = get_media_store().put(pngs[0], mime_type="image/png")
+    with TestClient(app) as client:
+        ok = client.get(f"/v1/whatsapp/media/{tok}.png")
+        assert ok.status_code == 200
+        assert ok.headers["content-type"] == "image/png"
+        assert ok.content == pngs[0]
+        assert client.get("/v1/whatsapp/media/short.png").status_code == 404
+        assert client.get("/v1/whatsapp/media/nonexistent_token_0123456789.png").status_code == 404
+
+    # Verify Twilio send_image sends BOTH MediaUrl and Body caption
+    posted: list[dict[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        from urllib.parse import parse_qsl
+
+        posted.append(dict(parse_qsl(request.content.decode("utf-8"))))
+        return httpx.Response(201, json={"sid": "SMIMG1"})
+
+    adapter = TwilioWhatsAppAdapter(cfg, transport=httpx.MockTransport(handler))
+    ok_send = asyncio.run(
+        adapter.send_image(
+            RAW_PHONE, pngs[0], caption="Choose soil 1-6", public_media_url="https://example.test/m.png"
+        )
+    )
+    assert ok_send is True
+    assert posted[-1]["MediaUrl"] == "https://example.test/m.png"
+    assert posted[-1]["Body"] == "Choose soil 1-6"

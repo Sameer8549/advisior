@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import secrets
 from urllib.parse import parse_qsl
 
@@ -10,9 +11,11 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from app.config import get_settings
 from app.services.whatsapp_bot import WhatsAppRateLimiter, handle_inbound_message
+from app.services.whatsapp_media import get_media_store
 from app.services.whatsapp_providers import build_whatsapp_adapter, hash_phone
 
 logger = logging.getLogger("advisior.whatsapp.router")
+_MEDIA_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
 router = APIRouter(prefix="/v1/whatsapp", tags=["whatsapp"])
 
@@ -132,3 +135,19 @@ async def whatsapp_webhook_receive(request: Request) -> dict[str, object]:
         "duplicates": duplicates,
         "rate_limited": rate_limited,
     }
+
+
+@router.get("/media/{token}.png")
+async def whatsapp_media_png(token: str) -> Response:
+    """Serve short-lived opaque-token PNG cards for Twilio WhatsApp MediaUrl delivery."""
+    if not _MEDIA_TOKEN_RE.match(token):
+        raise HTTPException(status_code=404, detail="Media not found.")
+    item = get_media_store().get(token)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Media expired or not found.")
+    content, mime = item
+    return Response(
+        content=content,
+        media_type=mime,
+        headers={"Cache-Control": "private, max-age=300"},
+    )
