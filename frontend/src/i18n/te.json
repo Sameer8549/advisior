@@ -890,6 +890,38 @@
       "realCol": "స్థిర విలువ ({year} ₹)",
       "compareTitle": "గత సీజన్లలో లభించిన విలువ (ఒకే స్కేల్)",
       "loadingCompare": "మీ మొదటి 3 పంటల చరిత్ర లోడ్ అవుతోంది…"
+    },
+    "fieldToday": {
+      "title": "ఈరోజు",
+      "readAloud": "ఈరోజు పనులను చదివి వినిపించండి",
+      "reading": "చదువుతోంది…",
+      "done": "పూర్తయింది",
+      "snooze": "1 రోజు వాయిదా",
+      "notRelevant": "అవసరం లేదు",
+      "allClear": "ఈరోజుకు ముఖ్యమైన పనులు లేవు.",
+      "offlineQueued": "ఆఫ్‌లైన్‌లో సేవ్ అయింది — నెట్ వచ్చినప్పుడు సింక్ అవుతుంది.",
+      "forecastUnavailable": "ప్రస్తుతం ప్రత్యక్ష వాతావరణ అంచనా అందుబాటులో లేదు.",
+      "addSowingDatePrompt": "పంట దశ మరియు రోజువారీ పనుల కోసం విత్తన తేదీ జోడించండి.",
+      "sowingDateLabel": "విత్తన తేదీ",
+      "saveDate": "తేదీ సేవ్ చేయండి",
+      "dayOf": "రోజు {day}",
+      "changeStage": "దశ మార్చండి",
+      "farmerCorrected": "మీరు సవరించారు",
+      "computedFromSowing": "విత్తన తేదీ నుండి",
+      "clearOverride": "విత్తన తేదీ వాడండి",
+      "harvestCheckInTitle": "కోత తర్వాత సమీక్ష",
+      "harvestCheckInBody": "పొలం చరిత్ర కోసం ఈ సీజన్ వివరాలను నమోదు చేయండి.",
+      "openCheckIn": "సీజన్ నమోదు",
+      "pastSeasonsTitle": "గత సీజన్లు",
+      "noPastSeasons": "ఇంకా గత సీజన్లు నమోదు కాలేదు.",
+      "pushDisabledNote": "శాశ్వత స్టోరేజ్ ధృవీకరించే వరకు ఉదయం నోటిఫికేషన్లు ఆఫ్‌లో ఉంటాయి.",
+      "stageLabels": {
+        "germination": "మొలక",
+        "vegetative": "పెరుగుదల",
+        "flowering": "పుష్పించడం",
+        "fill": "గింజ నిండే దశ",
+        "maturity": "పక్వత"
+      }
     }
   }
 }

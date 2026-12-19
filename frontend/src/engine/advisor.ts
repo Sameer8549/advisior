@@ -99,7 +99,18 @@ export type SavedField = {
   date: string;
   cropId?: string;
   season?: string;
+  sowingDate?: string | null;
+  stageOverride?: "germination" | "vegetative" | "flowering" | "fill" | "maturity" | null;
   checkIn?: { answer: string; note: string; date: string };
+  pastSeasons?: Array<{
+    id: string;
+    cropId: string;
+    season: string;
+    outcomeRating: "good" | "average" | "poor";
+    harvestDate?: string | null;
+    notesShort?: string;
+    createdAt: string;
+  }>;
   soilTest?: SoilTest | null;
 };
 

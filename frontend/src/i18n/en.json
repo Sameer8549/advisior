@@ -876,6 +876,38 @@
       "realCol": "Real ({year} ₹)",
       "compareTitle": "What past seasons paid (same scale)",
       "loadingCompare": "Loading historical bands for your top 3 crops…"
+    },
+    "fieldToday": {
+      "title": "Today",
+      "readAloud": "Read my actions aloud",
+      "reading": "Reading…",
+      "done": "Done",
+      "snooze": "Snooze 1 day",
+      "notRelevant": "Not relevant",
+      "allClear": "No urgent actions left for today.",
+      "offlineQueued": "Saved offline — will sync when online.",
+      "forecastUnavailable": "Live weather forecast unavailable right now.",
+      "addSowingDatePrompt": "Add a sowing date to track crop stage and daily field actions.",
+      "sowingDateLabel": "Sowing date",
+      "saveDate": "Save date",
+      "dayOf": "Day {day}",
+      "changeStage": "Change stage",
+      "farmerCorrected": "Corrected by you",
+      "computedFromSowing": "From sowing date",
+      "clearOverride": "Use sowing date",
+      "harvestCheckInTitle": "Ready for post-harvest check-in",
+      "harvestCheckInBody": "Record how this season went to build your field memory.",
+      "openCheckIn": "Record season",
+      "pastSeasonsTitle": "Past seasons",
+      "noPastSeasons": "No past seasons recorded yet.",
+      "pushDisabledNote": "Morning push digest stays off until persistent storage is verified.",
+      "stageLabels": {
+        "germination": "Germination",
+        "vegetative": "Vegetative",
+        "flowering": "Flowering",
+        "fill": "Fill",
+        "maturity": "Maturity"
+      }
     }
   }
 }

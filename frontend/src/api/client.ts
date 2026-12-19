@@ -9,6 +9,12 @@ import { MAX_AUDIO_BYTES } from "../utils/audio";
 import type {
   AdvisorDaysResponse,
   FeedbackRequest,
+  FieldActionStateOut,
+  FieldActionStateRequest,
+  FieldSeasonHistoryCreate,
+  FieldSeasonHistoryOut,
+  FieldStageUpdate,
+  FieldTodayResponse,
   InsightsRequest,
   InsightsResponse,
   MandiPricesResponse,
@@ -201,6 +207,59 @@ export function fetchSavedFields(
   signal?: AbortSignal,
 ): Promise<SavedFieldOut[]> {
   return fetchJson<SavedFieldOut[]>(`/v1/fields?anonymous_id=${encodeURIComponent(anonymousId)}`, {
+    signal,
+  });
+}
+
+export function fetchFieldToday(
+  fieldId: string,
+  lang: Locale,
+  signal?: AbortSignal,
+): Promise<FieldTodayResponse> {
+  return fetchJson<FieldTodayResponse>(
+    `/v1/field/${encodeURIComponent(fieldId)}/today?lang=${encodeURIComponent(lang)}`,
+    { signal },
+  );
+}
+
+export function updateFieldStage(
+  fieldId: string,
+  payload: FieldStageUpdate,
+  signal?: AbortSignal,
+): Promise<SavedFieldOut> {
+  return fetchJson<SavedFieldOut>(`/v1/field/${encodeURIComponent(fieldId)}/stage`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal,
+  });
+}
+
+export function postFieldActionState(
+  fieldId: string,
+  payload: FieldActionStateRequest,
+  signal?: AbortSignal,
+): Promise<FieldActionStateOut> {
+  return fetchJson<FieldActionStateOut>(
+    `/v1/field/${encodeURIComponent(fieldId)}/actions/state`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal,
+    },
+  );
+}
+
+export function postFieldSeasonHistory(
+  fieldId: string,
+  payload: FieldSeasonHistoryCreate,
+  signal?: AbortSignal,
+): Promise<FieldSeasonHistoryOut> {
+  return fetchJson<FieldSeasonHistoryOut>(`/v1/field/${encodeURIComponent(fieldId)}/history`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
     signal,
   });
 }

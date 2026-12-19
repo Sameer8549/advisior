@@ -184,6 +184,93 @@ export interface FeedbackResponse {
   created_at: string;
 }
 
+export interface FieldActionStateOut {
+  field_id: string;
+  action_key: string;
+  status: "done" | "snoozed" | "dismissed";
+  snooze_until?: string | null;
+  updated_at: string;
+}
+
+export interface FieldActionStateRequest {
+  action_key: string;
+  status: "done" | "snoozed" | "dismissed";
+  snooze_until?: string | null;
+}
+
+export interface FieldGrowthStageSpan {
+  id: "germination" | "vegetative" | "flowering" | "fill" | "maturity";
+  start_day: number;
+  end_day: number;
+}
+
+export interface FieldSeasonHistoryCreate {
+  anonymous_id: string;
+  crop_id: string;
+  season: Season;
+  sowing_date?: string | null;
+  harvest_date?: string | null;
+  outcome_rating: "good" | "average" | "poor";
+  notes_short?: string;
+}
+
+export interface FieldSeasonHistoryOut {
+  id: string;
+  field_id: string;
+  anonymous_id: string;
+  crop_id: string;
+  season: Season;
+  sowing_date?: string | null;
+  harvest_date?: string | null;
+  outcome_rating: "good" | "average" | "poor";
+  notes_short?: string;
+  created_at: string;
+}
+
+export interface FieldStageUpdate {
+  stage_override?: "germination" | "vegetative" | "flowering" | "fill" | "maturity" | null;
+  sowing_date?: string | null;
+}
+
+export interface FieldTodayAction {
+  key: string;
+  category: "alert" | "irrigation" | "spraying" | "harvest" | "field_work";
+  priority: number;
+  severity: "alert" | "action" | "info";
+  title: string;
+  reason: string;
+  data_points?: Record<string, number | string | null>;
+  source?: string;
+  fetched_at?: string;
+  cached?: boolean;
+  cache_age_seconds?: number;
+  verification?: string;
+  threshold_source?: string;
+}
+
+export interface FieldTodayResponse {
+  field_id: string;
+  field_label: string;
+  crop_id: string;
+  season: Season;
+  lang?: "en" | "kn" | "hi" | "te" | "ta";
+  sowing_date?: string | null;
+  days_since_sowing?: number | null;
+  stage?: "germination" | "vegetative" | "flowering" | "fill" | "maturity" | null;
+  stage_source: "computed_from_sowing_date" | "farmer_override" | "missing_sowing_date";
+  stage_override?: "germination" | "vegetative" | "flowering" | "fill" | "maturity" | null;
+  stages?: FieldGrowthStageSpan[];
+  stage_verification?: string;
+  harvest_checkin_due?: boolean;
+  forecast_status: "ok" | "unavailable";
+  forecast_fetched_at?: string;
+  forecast_cached?: boolean;
+  forecast_cache_age_seconds?: number;
+  actions?: FieldTodayAction[];
+  past_seasons?: FieldSeasonHistoryOut[];
+  push_digest_enabled?: boolean;
+}
+
 export interface HTTPValidationError {
   detail?: ValidationError[];
 }
@@ -570,6 +657,7 @@ export interface SavedFieldCreate {
   lat?: number;
   lon?: number;
   sowing_date?: string | null;
+  stage_override?: "germination" | "vegetative" | "flowering" | "fill" | "maturity" | null;
   soil_test?: SoilTest | null;
 }
 
@@ -585,6 +673,7 @@ export interface SavedFieldOut {
   lat_round: number;
   lon_round: number;
   sowing_date?: string | null;
+  stage_override?: "germination" | "vegetative" | "flowering" | "fill" | "maturity" | null;
   soil_test?: SoilTest | null;
   created_at: string;
 }
@@ -934,6 +1023,18 @@ export interface ApiOperations {
   };
   "/v1/feedback": {
     post: { request: FeedbackRequest; response: FeedbackResponse };
+  };
+  "/v1/field/{field_id}/actions/state": {
+    post: { request: FieldActionStateRequest; response: FieldActionStateOut };
+  };
+  "/v1/field/{field_id}/history": {
+    post: { request: FieldSeasonHistoryCreate; response: FieldSeasonHistoryOut };
+  };
+  "/v1/field/{field_id}/stage": {
+    patch: { request: FieldStageUpdate; response: SavedFieldOut };
+  };
+  "/v1/field/{field_id}/today": {
+    get: { request: unknown; response: FieldTodayResponse };
   };
   "/v1/fields": {
     get: { request: unknown; response: SavedFieldOut[] };

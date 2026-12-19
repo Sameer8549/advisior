@@ -13,6 +13,11 @@ from typing import Any
 from app.config import Settings
 from app.schemas import (
     FeedbackRequest,
+    FieldActionStateOut,
+    FieldActionStateRequest,
+    FieldSeasonHistoryCreate,
+    FieldSeasonHistoryOut,
+    FieldStageUpdate,
     PushSubscribeRequest,
     SavedFieldCreate,
     SavedFieldOut,
@@ -41,6 +46,26 @@ class StorageAdapter(ABC):
     @abstractmethod
     def get_field(self, field_id: str) -> SavedFieldOut | None:
         """Fetch a saved field by ID."""
+
+    @abstractmethod
+    def update_field_stage(self, field_id: str, payload: FieldStageUpdate) -> SavedFieldOut | None:
+        """Update stage_override and/or sowing_date for a saved field."""
+
+    @abstractmethod
+    def upsert_action_state(self, field_id: str, payload: FieldActionStateRequest) -> FieldActionStateOut:
+        """Persist Done/Snooze/Dismiss state for a field's daily action."""
+
+    @abstractmethod
+    def list_action_states(self, field_id: str) -> list[FieldActionStateOut]:
+        """List persisted action states for a field."""
+
+    @abstractmethod
+    def record_field_history(self, field_id: str, payload: FieldSeasonHistoryCreate) -> FieldSeasonHistoryOut:
+        """Store a post-harvest season check-in entry for a saved field."""
+
+    @abstractmethod
+    def list_field_history(self, field_id: str) -> list[FieldSeasonHistoryOut]:
+        """List past-season check-in history for a field."""
 
     @abstractmethod
     def upsert_push_subscription(self, sub: PushSubscribeRequest) -> str:
@@ -106,6 +131,36 @@ class SQLiteStorageAdapter(StorageAdapter):
             cols = {row["name"] for row in conn.execute("PRAGMA table_info(saved_fields)").fetchall()}
             if "soil_test_json" not in cols:
                 conn.execute("ALTER TABLE saved_fields ADD COLUMN soil_test_json TEXT")
+            if "stage_override" not in cols:
+                conn.execute("ALTER TABLE saved_fields ADD COLUMN stage_override TEXT")
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS field_action_states (
+                    field_id TEXT NOT NULL,
+                    action_key TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    snooze_until TEXT,
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (field_id, action_key)
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS field_season_history (
+                    id TEXT PRIMARY KEY,
+                    field_id TEXT NOT NULL,
+                    anonymous_id TEXT NOT NULL,
+                    crop_id TEXT NOT NULL,
+                    season TEXT NOT NULL,
+                    sowing_date TEXT,
+                    harvest_date TEXT,
+                    outcome_rating TEXT NOT NULL,
+                    notes_short TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS push_subscriptions (
@@ -224,8 +279,9 @@ class SQLiteStorageAdapter(StorageAdapter):
                 """
                 INSERT INTO saved_fields (
                     id, anonymous_id, field_label, soil, season, rain, water,
-                    crop_id, lat_round, lon_round, sowing_date, soil_test_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    crop_id, lat_round, lon_round, sowing_date, stage_override,
+                    soil_test_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     fid,
@@ -239,6 +295,7 @@ class SQLiteStorageAdapter(StorageAdapter):
                     lat_r,
                     lon_r,
                     payload.sowing_date,
+                    payload.stage_override,
                     soil_test_json,
                     created,
                 ),
@@ -255,6 +312,7 @@ class SQLiteStorageAdapter(StorageAdapter):
             lat_round=lat_r,
             lon_round=lon_r,
             sowing_date=payload.sowing_date,
+            stage_override=payload.stage_override,
             soil_test=payload.soil_test,
             created_at=created,
         )
@@ -271,6 +329,100 @@ class SQLiteStorageAdapter(StorageAdapter):
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM saved_fields WHERE id = ?", (field_id,)).fetchone()
         return self._row_to_saved_field(row) if row else None
+
+    def update_field_stage(self, field_id: str, payload: FieldStageUpdate) -> SavedFieldOut | None:
+        existing = self.get_field(field_id)
+        if existing is None:
+            return None
+        new_override = (
+            payload.stage_override
+            if "stage_override" in payload.model_fields_set
+            else existing.stage_override
+        )
+        new_sowing = (
+            payload.sowing_date if "sowing_date" in payload.model_fields_set else existing.sowing_date
+        )
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE saved_fields SET stage_override = ?, sowing_date = ? WHERE id = ?",
+                (new_override, new_sowing, field_id),
+            )
+        return self.get_field(field_id)
+
+    def upsert_action_state(self, field_id: str, payload: FieldActionStateRequest) -> FieldActionStateOut:
+        updated = datetime.now(UTC).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO field_action_states (field_id, action_key, status, snooze_until, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(field_id, action_key) DO UPDATE SET
+                    status = excluded.status,
+                    snooze_until = excluded.snooze_until,
+                    updated_at = excluded.updated_at
+                """,
+                (field_id, payload.action_key, payload.status, payload.snooze_until, updated),
+            )
+        return FieldActionStateOut(
+            field_id=field_id,
+            action_key=payload.action_key,
+            status=payload.status,
+            snooze_until=payload.snooze_until,
+            updated_at=updated,
+        )
+
+    def list_action_states(self, field_id: str) -> list[FieldActionStateOut]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM field_action_states WHERE field_id = ?",
+                (field_id,),
+            ).fetchall()
+        return [FieldActionStateOut(**dict(r)) for r in rows]
+
+    def record_field_history(self, field_id: str, payload: FieldSeasonHistoryCreate) -> FieldSeasonHistoryOut:
+        hid = f"hist_{uuid.uuid4().hex[:12]}"
+        created = datetime.now(UTC).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO field_season_history (
+                    id, field_id, anonymous_id, crop_id, season, sowing_date,
+                    harvest_date, outcome_rating, notes_short, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    hid,
+                    field_id,
+                    payload.anonymous_id,
+                    payload.crop_id,
+                    payload.season.value,
+                    payload.sowing_date,
+                    payload.harvest_date,
+                    payload.outcome_rating,
+                    payload.notes_short.strip(),
+                    created,
+                ),
+            )
+        return FieldSeasonHistoryOut(
+            id=hid,
+            field_id=field_id,
+            anonymous_id=payload.anonymous_id,
+            crop_id=payload.crop_id,
+            season=payload.season,
+            sowing_date=payload.sowing_date,
+            harvest_date=payload.harvest_date,
+            outcome_rating=payload.outcome_rating,
+            notes_short=payload.notes_short.strip(),
+            created_at=created,
+        )
+
+    def list_field_history(self, field_id: str) -> list[FieldSeasonHistoryOut]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM field_season_history WHERE field_id = ? ORDER BY created_at DESC LIMIT 20",
+                (field_id,),
+            ).fetchall()
+        return [FieldSeasonHistoryOut(**dict(r)) for r in rows]
 
     def upsert_push_subscription(self, sub: PushSubscribeRequest) -> str:
         sid = f"sub_{uuid.uuid4().hex[:12]}"

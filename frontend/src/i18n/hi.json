@@ -890,6 +890,38 @@
       "realCol": "स्थिर मूल्य ({year} ₹)",
       "compareTitle": "पिछले मौसमों में मिला मूल्य (समान पैमाना)",
       "loadingCompare": "आपकी शीर्ष 3 फसलों का इतिहास लोड हो रहा है…"
+    },
+    "fieldToday": {
+      "title": "आज",
+      "readAloud": "आज के काम बोलकर सुनाएँ",
+      "reading": "सुना रहा है…",
+      "done": "पूरा हुआ",
+      "snooze": "1 दिन टालें",
+      "notRelevant": "लागू नहीं",
+      "allClear": "आज के लिए कोई ज़रूरी काम शेष नहीं है।",
+      "offlineQueued": "ऑफ़लाइन सहेजा गया — इंटरनेट आने पर सिंक होगा।",
+      "forecastUnavailable": "अभी लाइव मौसम पूर्वानुमान उपलब्ध नहीं है।",
+      "addSowingDatePrompt": "फसल चरण और रोज़ के काम देखने के लिए बुवाई की तारीख जोड़ें।",
+      "sowingDateLabel": "बुवाई की तारीख",
+      "saveDate": "तारीख सहेजें",
+      "dayOf": "दिन {day}",
+      "changeStage": "चरण बदलें",
+      "farmerCorrected": "आपके द्वारा सुधारा गया",
+      "computedFromSowing": "बुवाई तारीख से",
+      "clearOverride": "बुवाई तारीख उपयोग करें",
+      "harvestCheckInTitle": "कटाई के बाद की जानकारी",
+      "harvestCheckInBody": "खेत के रिकॉर्ड के लिए इस मौसम का अनुभव दर्ज करें।",
+      "openCheckIn": "मौसम दर्ज करें",
+      "pastSeasonsTitle": "पिछले मौसम",
+      "noPastSeasons": "अभी तक कोई पिछला मौसम दर्ज नहीं है।",
+      "pushDisabledNote": "स्थायी स्टोरेज सत्यापित होने तक सुबह की सूचना बंद रहेगी।",
+      "stageLabels": {
+        "germination": "अंकुरण",
+        "vegetative": "वानस्पतिक वृद्धि",
+        "flowering": "फूल आना",
+        "fill": "दाना भरना",
+        "maturity": "परिपक्वता"
+      }
     }
   }
 }

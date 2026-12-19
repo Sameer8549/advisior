@@ -890,6 +890,38 @@
       "realCol": "ಸ್ಥಿರ ಮೌಲ್ಯ ({year} ₹)",
       "compareTitle": "ಹಿಂದಿನ ಋತುಗಳಲ್ಲಿ ಸಿಕ್ಕ ಮೌಲ್ಯ (ಒಂದೇ ಮಾಪಕ)",
       "loadingCompare": "ನಿಮ್ಮ ಅಗ್ರ 3 ಬೆಳೆಗಳ ಐತಿಹಾಸಿಕ ಮೌಲ್ಯ ಲೋಡ್ ಆಗುತ್ತಿದೆ…"
+    },
+    "fieldToday": {
+      "title": "ಇಂದು",
+      "readAloud": "ಇಂದಿನ ಕ್ರಮಗಳನ್ನು ಓದಿ ಹೇಳಿ",
+      "reading": "ಓದುತ್ತಿದೆ…",
+      "done": "ಮುಗಿದಿದೆ",
+      "snooze": "1 ದಿನ ಮುಂದೂಡಿ",
+      "notRelevant": "ಸಂಬಂಧಿತವಲ್ಲ",
+      "allClear": "ಇಂದಿಗೆ ಯಾವುದೇ ತುರ್ತು ಕ್ರಮಗಳು ಬಾಕಿ ಇಲ್ಲ.",
+      "offlineQueued": "ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ — ಇಂಟರ್ನೆಟ್ ಬಂದಾಗ ಸಿಂಕ್ ಆಗುತ್ತದೆ.",
+      "forecastUnavailable": "ಈಗ ನೇರ ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ ಲಭ್ಯವಿಲ್ಲ.",
+      "addSowingDatePrompt": "ಬೆಳೆಯ ಹಂತ ಮತ್ತು ದೈನಂದಿನ ಸಲಹೆಗಳಿಗಾಗಿ ಬಿತ್ತನೆ ದಿನಾಂಕ ಸೇರಿಸಿ.",
+      "sowingDateLabel": "ಬಿತ್ತನೆ ದಿನಾಂಕ",
+      "saveDate": "ದಿನಾಂಕ ಉಳಿಸಿ",
+      "dayOf": "ದಿನ {day}",
+      "changeStage": "ಹಂತ ಬದಲಿಸಿ",
+      "farmerCorrected": "ನೀವು ಸರಿಪಡಿಸಿದ್ದು",
+      "computedFromSowing": "ಬಿತ್ತನೆ ದಿನಾಂಕದಿಂದ",
+      "clearOverride": "ಬಿತ್ತನೆ ದಿನಾಂಕ ಬಳಸಿ",
+      "harvestCheckInTitle": "ಕೊಯ್ಲಿನ ನಂತರದ ಪರಿಶೀಲನೆ",
+      "harvestCheckInBody": "ಹೊಲದ ಇತಿಹಾಸಕ್ಕಾಗಿ ಈ ಋತುವಿನ ಫಲಿತಾಂಶ ದಾಖಲಿಸಿ.",
+      "openCheckIn": "ಋತು ದಾಖಲಿಸಿ",
+      "pastSeasonsTitle": "ಹಿಂದಿನ ಋತುಗಳು",
+      "noPastSeasons": "ಇನ್ನೂ ಹಿಂದಿನ ಋತುಗಳು ದಾಖಲಾಗಿಲ್ಲ.",
+      "pushDisabledNote": "ಶಾಶ್ವತ ಸಂಗ್ರಹ ದೃಢಪಡಿಸುವವರೆಗೆ ಬೆಳಗಿನ ಅಧಿಸೂಚನೆ ಬಂದ್ ಆಗಿರುತ್ತದೆ.",
+      "stageLabels": {
+        "germination": "ಮೊಳಕೆ",
+        "vegetative": "ಬೆಳವಣಿಗೆ",
+        "flowering": "ಹೂವು",
+        "fill": "ಕಾಳು ತುಂಬುವ ಹಂತ",
+        "maturity": "ಪಕ್ವತೆ"
+      }
     }
   }
 }

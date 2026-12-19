@@ -541,6 +541,7 @@ class SavedFieldCreate(BaseModel):
     lat: float = Field(default=12.9716, ge=-90.0, le=90.0)
     lon: float = Field(default=77.5946, ge=-180.0, le=180.0)
     sowing_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    stage_override: Literal["germination", "vegetative", "flowering", "fill", "maturity"] | None = None
     soil_test: SoilTest | None = None
 
 
@@ -556,8 +557,106 @@ class SavedFieldOut(BaseModel):
     lat_round: float
     lon_round: float
     sowing_date: str | None = None
+    stage_override: Literal["germination", "vegetative", "flowering", "fill", "maturity"] | None = None
     soil_test: SoilTest | None = None
     created_at: str
+
+
+GrowthStageName = Literal["germination", "vegetative", "flowering", "fill", "maturity"]
+FieldActionStatus = Literal["done", "snoozed", "dismissed"]
+
+
+class FieldStageUpdate(BaseModel):
+    stage_override: GrowthStageName | None = None
+    sowing_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class FieldActionStateRequest(BaseModel):
+    action_key: str = Field(..., min_length=2, max_length=64)
+    status: FieldActionStatus
+    snooze_until: str | None = None
+
+
+class FieldActionStateOut(BaseModel):
+    field_id: str
+    action_key: str
+    status: FieldActionStatus
+    snooze_until: str | None = None
+    updated_at: str
+
+
+class FieldSeasonHistoryCreate(BaseModel):
+    anonymous_id: str = Field(..., min_length=6, max_length=64)
+    crop_id: str = Field(..., min_length=1, max_length=40)
+    season: Season
+    sowing_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    harvest_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    outcome_rating: Literal["good", "average", "poor"]
+    notes_short: str = Field(default="", max_length=240)
+
+
+class FieldSeasonHistoryOut(BaseModel):
+    id: str
+    field_id: str
+    anonymous_id: str
+    crop_id: str
+    season: Season
+    sowing_date: str | None = None
+    harvest_date: str | None = None
+    outcome_rating: Literal["good", "average", "poor"]
+    notes_short: str = ""
+    created_at: str
+
+
+class FieldGrowthStageSpan(BaseModel):
+    id: GrowthStageName
+    start_day: int
+    end_day: int
+
+
+class FieldTodayAction(BaseModel):
+    key: str
+    category: Literal[
+        "alert",
+        "irrigation",
+        "spraying",
+        "harvest",
+        "field_work",
+    ]
+    priority: int
+    severity: Literal["alert", "action", "info"]
+    title: str
+    reason: str
+    data_points: dict[str, float | int | str | None] = Field(default_factory=dict)
+    source: str = "Open-Meteo 7-day forecast"
+    fetched_at: str = ""
+    cached: bool = False
+    cache_age_seconds: float = 0.0
+    verification: str = "TODO-VERIFY"
+    threshold_source: str = ""
+
+
+class FieldTodayResponse(BaseModel):
+    field_id: str
+    field_label: str
+    crop_id: str
+    season: Season
+    lang: LangCode = "en"
+    sowing_date: str | None = None
+    days_since_sowing: int | None = None
+    stage: GrowthStageName | None = None
+    stage_source: Literal["computed_from_sowing_date", "farmer_override", "missing_sowing_date"]
+    stage_override: GrowthStageName | None = None
+    stages: list[FieldGrowthStageSpan] = Field(default_factory=list)
+    stage_verification: str = "TODO-VERIFY"
+    harvest_checkin_due: bool = False
+    forecast_status: Literal["ok", "unavailable"]
+    forecast_fetched_at: str = ""
+    forecast_cached: bool = False
+    forecast_cache_age_seconds: float = 0.0
+    actions: list[FieldTodayAction] = Field(default_factory=list)
+    past_seasons: list[FieldSeasonHistoryOut] = Field(default_factory=list)
+    push_digest_enabled: bool = False
 
 
 class PlannerResponse(BaseModel):

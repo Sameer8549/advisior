@@ -58,11 +58,13 @@ function AddFieldSheet({
     cropId: string;
     cropLabel: string;
     cropTone: string;
+    sowingDate?: string | null;
     soilTest?: SoilTest | null;
   }) => Promise<void> | void;
 }) {
   const t = I18N_COPY[locale];
   const [name, setName] = useState("");
+  const [sowingDate, setSowingDate] = useState("");
   const [soil, setSoil] = useState(
     defaultAnswers.soil || t.options.soil[0]?.value || "Black / Regur",
   );
@@ -153,6 +155,7 @@ function AddFieldSheet({
         cropId: topCropId,
         cropLabel: topCropDisplay,
         cropTone: `soil-${soilEnum}`,
+        sowingDate: sowingDate.trim() || null,
         soilTest: soilTest ?? null,
       });
       onClose();
@@ -179,6 +182,16 @@ function AddFieldSheet({
             required
             type="text"
             value={name}
+          />
+        </label>
+
+        <label className="add-field-label">
+          <span>{t.ux.fieldToday.sowingDateLabel}</span>
+          <input
+            className="add-field-input"
+            onChange={(e) => setSowingDate(e.target.value)}
+            type="date"
+            value={sowingDate}
           />
         </label>
 
@@ -303,6 +316,7 @@ export function MyFieldsScreen({
     cropId: string;
     cropLabel: string;
     cropTone: string;
+    sowingDate?: string | null;
     soilTest?: SoilTest | null;
   }) => Promise<void> | void;
   onCheckIn: (field: SavedField) => void;
@@ -362,6 +376,19 @@ export function MyFieldsScreen({
                 {field.checkIn && (
                   <div className="check-in-saved">
                     <Icon name="check" size={17} /> {t.lastCheckIn}: {field.checkIn.answer}
+                  </div>
+                )}
+                {field.pastSeasons && field.pastSeasons.length > 0 && (
+                  <div className="field-past-seasons" data-testid={`field-past-seasons-${field.id}`}>
+                    <small>{t.ux.fieldToday.pastSeasonsTitle}</small>
+                    <ul>
+                      {field.pastSeasons.slice(0, 3).map((ps) => (
+                        <li key={ps.id}>
+                          {ps.cropId} · {ps.season} · {ps.outcomeRating}
+                          {ps.harvestDate ? ` (${ps.harvestDate})` : ""}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
                 <button

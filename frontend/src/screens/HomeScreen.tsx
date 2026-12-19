@@ -4,7 +4,9 @@ import type { OutlookResponse, WeatherResponse } from "../api/client";
 import type { FieldLocation } from "../engine/advisor";
 import { Icon, Logo } from "../components/Icons";
 import { PrimaryButton } from "../components/Chrome";
+import { FieldTodayCard } from "../components/FieldTodayCard";
 import { formatAgeDuration } from "../components/ProvenanceChip";
+import type { SavedField } from "../engine/advisor";
 
 const STALE_WEATHER_THRESHOLD_SECONDS = 15 * 60;
 
@@ -27,6 +29,9 @@ export function HomeScreen({
   onOpenMandi,
   onOpenAsk,
   onOpenPlanner,
+  fields = [],
+  onFieldUpdate,
+  onOpenCheckIn,
 }: {
   locale: Locale;
   location: FieldLocation;
@@ -48,6 +53,9 @@ export function HomeScreen({
   onOpenMandi: () => void;
   onOpenAsk: () => void;
   onOpenPlanner: () => void;
+  fields?: SavedField[];
+  onFieldUpdate?: (fieldId: string | number, patch: Partial<SavedField>) => void;
+  onOpenCheckIn?: (field: SavedField) => void;
 }) {
   const t = I18N_COPY[locale];
   const [moreOpen, setMoreOpen] = useState(false);
@@ -244,6 +252,21 @@ export function HomeScreen({
               </span>
               <Icon name="chevron" size={20} />
             </button>
+          </div>
+        )}
+
+        {fields.length > 0 && (
+          <div className="home-today-list" data-testid="home-today-list">
+            {fields.map((field) => (
+              <FieldTodayCard
+                field={field}
+                isOnline={isOnline}
+                key={field.id}
+                locale={locale}
+                onFieldUpdate={onFieldUpdate}
+                onOpenCheckIn={onOpenCheckIn}
+              />
+            ))}
           </div>
         )}
       </div>

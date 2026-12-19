@@ -112,9 +112,15 @@ class Settings(BaseSettings):
     DAY_SPRAY_WIND_WAIT_KMH: float = 15.0
     DAY_STRONG_WIND_ALERT_KMH: float = 30.0
     DAY_HEAT_ALERT_C: float = 38.0
+    DAY_FROST_ALERT_C: float = 4.0
+    DAY_FIELD_WORK_RAIN_MAX_MM: float = 5.0
     DAY_DRY_SOIL_MOISTURE: float = 0.12
     DAY_WET_SOIL_MOISTURE: float = 0.40
     DAY_IRRIGATION_ET0_MM: float = 4.5
+    DAY_THRESHOLDS_SOURCE: str = (
+        "TODO-VERIFY: Conservative IMD / ICAR agro-met operational weather thresholds "
+        "(pending agronomist sign-off)"
+    )
 
     # Provider runtime & live-test budgets
     PROVIDER_TIMEOUT_SECONDS: float = Field(default=15.0, ge=1.0, le=120.0)

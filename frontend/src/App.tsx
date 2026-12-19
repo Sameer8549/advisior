@@ -9,6 +9,7 @@ import {
   fetchOutlook,
   fetchSavedFields,
   fetchWeather,
+  postFieldSeasonHistory,
   probeBackendHealth,
   saveFieldOnServer,
 } from "./api/client";
@@ -385,6 +386,7 @@ export default function App() {
     cropId: string;
     cropLabel: string;
     cropTone: string;
+    sowingDate?: string | null;
     soilTest?: SoilTest | null;
   }) => {
     setBusy(t.savingField);
@@ -411,6 +413,7 @@ export default function App() {
           crop_id: draft.cropId,
           lat: location.lat,
           lon: location.lon,
+          sowing_date: draft.sowingDate ?? undefined,
           soil_test: draft.soilTest ?? undefined,
         });
         if (body.id) savedId = body.id;
@@ -427,6 +430,7 @@ export default function App() {
         date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
         cropId: draft.cropId,
         season: mappedSeason,
+        sowingDate: draft.sowingDate ?? null,
         soilTest: draft.soilTest ?? null,
       };
       setFields((current) => [...current, nextField]);
@@ -452,6 +456,8 @@ export default function App() {
             date: new Date(row.created_at).toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
             cropId: row.crop_id || undefined,
             season: row.season,
+            sowingDate: row.sowing_date ?? null,
+            stageOverride: row.stage_override ?? null,
             soilTest: row.soil_test ?? null,
           }));
         });
@@ -503,15 +509,25 @@ export default function App() {
       <Suspense fallback={<ActionLoading label={t.working} safeNote={t.loadingWorkSafe} />}>
         {screen === "home" && (
           <HomeScreen
+            fields={fields}
             isOnline={!effectiveOffline}
             languageLabel={languageLabel}
             locale={locale}
             location={location}
+            onFieldUpdate={(fid, patch) => {
+              setFields((current) =>
+                current.map((f) => (f.id === fid ? { ...f, ...patch } : f)),
+              );
+            }}
             onFields={() => navigate("fields")}
             onLanguage={() => navigate("language")}
             onOpenAsk={() => {
               setAskContext(null);
               navigate("ask");
+            }}
+            onOpenCheckIn={(field) => {
+              setActiveField(field);
+              navigate("check-in");
             }}
             onOpenDays={() => setDaysSheetOpen(true)}
             onOpenMandi={() => setMandiSheetOpen(true)}
@@ -703,6 +719,34 @@ export default function App() {
               navigate("fields");
             }}
             onSubmit={(answer, note) => {
+              const lower = answer.toLowerCase();
+              const outcomeRating: "good" | "average" | "poor" =
+                lower.includes("great") || lower.includes("good") || lower.includes("ಉತ್ತಮ") || lower.includes("अच्छा")
+                  ? "good"
+                  : lower.includes("bad") || lower.includes("poor") || lower.includes("ಕಷ್ಟ") || lower.includes("खराब")
+                    ? "poor"
+                    : "average";
+              const todayIso = new Date().toISOString().slice(0, 10);
+              const histEntry = {
+                id: `hist_${Date.now()}`,
+                cropId: activeField.cropId || "ragi",
+                season: activeField.season || seasonEnum,
+                outcomeRating,
+                harvestDate: todayIso,
+                notesShort: note.slice(0, 240),
+                createdAt: new Date().toISOString(),
+              };
+              if (!effectiveOffline && !String(activeField.id).startsWith("local_")) {
+                void postFieldSeasonHistory(String(activeField.id), {
+                  anonymous_id: getAnonymousId(),
+                  crop_id: histEntry.cropId,
+                  season: (histEntry.season as Season) || "kharif",
+                  sowing_date: activeField.sowingDate ?? null,
+                  harvest_date: todayIso,
+                  outcome_rating: outcomeRating,
+                  notes_short: histEntry.notesShort,
+                }).catch(() => undefined);
+              }
               setFields((current) =>
                 current.map((field) =>
                   field.id === activeField.id
@@ -713,6 +757,7 @@ export default function App() {
                           note,
                           date: new Date().toLocaleDateString(BCP47_BY_LOCALE[locale] ?? "en-IN"),
                         },
+                        pastSeasons: [histEntry, ...(field.pastSeasons ?? [])],
                       }
                     : field,
                 ),
