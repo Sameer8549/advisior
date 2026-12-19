@@ -682,3 +682,65 @@ def test_opted_in_hi_shows_menu_and_ask_strips_inline_tags(tmp_path: Path, monke
         assert "[scheme:pm_kisan]" not in reply
         assert "Call Kisan Call Centre." in reply
         assert "https://mkisan.gov.in" in reply
+
+
+def test_dynamic_individual_png_cards_per_option_and_crop(tmp_path: Path, monkeypatch):
+    # Skip real sleep inside test
+    async def _nosleep(_s: float) -> None:
+        return None
+
+    monkeypatch.setattr("app.services.whatsapp_bot.asyncio.sleep", _nosleep)
+
+    cfg = _twilio_settings(tmp_path, WHATSAPP_SEND_IMAGES=True)
+    app = create_app(cfg)
+    adapter = FakeAdapter(cfg)
+    app.state.whatsapp_adapter = adapter
+
+    def _images_since(start_idx: int) -> list[dict[str, object]]:
+        return [item for item in adapter.sent[start_idx:] if item["kind"] == "image"]
+
+    with TestClient(app) as client:
+        # Welcome -> 2 individual PNG cards (Start, Stop)
+        _post_twilio(client, {"MessageSid": "D1", "From": f"whatsapp:{RAW_PHONE}", "Body": "hi"})
+        assert len(_images_since(0)) == 2
+
+        # Language picker -> 5 individual PNG cards (EN, KN, HI, TE, TA)
+        mark = len(adapter.sent)
+        _post_twilio(
+            client, {"MessageSid": "D2", "From": f"whatsapp:{RAW_PHONE}", "ButtonPayload": "opt:start"}
+        )
+        assert len(_images_since(mark)) == 5
+
+        # Menu -> 3 individual PNG cards
+        mark = len(adapter.sent)
+        _post_twilio(client, {"MessageSid": "D3", "From": f"whatsapp:{RAW_PHONE}", "Body": "1"})
+        assert len(_images_since(mark)) == 3
+
+        # Soil Q1 -> 6 individual PNG cards
+        mark = len(adapter.sent)
+        _post_twilio(
+            client, {"MessageSid": "D4", "From": f"whatsapp:{RAW_PHONE}", "ButtonPayload": "menu:find"}
+        )
+        assert len(_images_since(mark)) == 6
+
+        # Season Q2 -> 3 individual PNG cards
+        mark = len(adapter.sent)
+        _post_twilio(client, {"MessageSid": "D5", "From": f"whatsapp:{RAW_PHONE}", "Body": "1"})
+        assert len(_images_since(mark)) == 3
+
+        # Rain Q3 -> 3 individual PNG cards
+        mark = len(adapter.sent)
+        _post_twilio(client, {"MessageSid": "D6", "From": f"whatsapp:{RAW_PHONE}", "Body": "1"})
+        assert len(_images_since(mark)) == 3
+
+        # Water Q4 -> 5 individual PNG cards
+        mark = len(adapter.sent)
+        _post_twilio(client, {"MessageSid": "D7", "From": f"whatsapp:{RAW_PHONE}", "Body": "2"})
+        assert len(_images_since(mark)) == 5
+
+        # Top 3 recommendations -> 3 individual dynamic Crop Result PNG cards
+        mark = len(adapter.sent)
+        _post_twilio(client, {"MessageSid": "D8", "From": f"whatsapp:{RAW_PHONE}", "Body": "1"})
+        crop_imgs = _images_since(mark)
+        assert len(crop_imgs) == 3
+        assert "1800-180-1551" in str(crop_imgs[-1]["body"])

@@ -430,3 +430,115 @@ def render_crop_result_card_png(
         font=_font(22, bold=True),
     )
     return _to_png(img)
+
+
+def render_single_menu_card_png(index: int, title: str, subtitle: str, accent: str = LIME) -> bytes:
+    """Render one compact folk-print menu option card PNG."""
+    w, h = 760, 280
+    img = Image.new("RGB", (w, h), MIST)
+    draw = ImageDraw.Draw(img)
+    _shadow_rect(draw, (26, 26, w - 34, h - 34), fill=WHITE, width=6, radius=24, offset=8)
+    draw.rounded_rectangle((56, 62, 168, 212), radius=20, fill=accent, outline=INK, width=5)
+    draw.text((92, 92), str(index), fill=INK, font=_font(72, bold=True))
+    draw.text((202, 74), title, fill=INK, font=_font(46, bold=True))
+    draw.text((202, 144), subtitle, fill=INK_MUTED, font=_font(26))
+    draw.rounded_rectangle((202, 188, 396, 224), radius=12, fill=INK)
+    draw.text((222, 194), f"REPLY  {index}", fill=LIME, font=_font(20, bold=True))
+    return _to_png(img)
+
+
+def render_single_language_card_png(index: int, label: str, code: str, accent: str = LIME) -> bytes:
+    """Render one compact folk-print language choice card PNG."""
+    w, h = 760, 240
+    img = Image.new("RGB", (w, h), MIST)
+    draw = ImageDraw.Draw(img)
+    _shadow_rect(draw, (26, 26, w - 34, h - 34), fill=WHITE, width=6, radius=24, offset=8)
+    draw.rounded_rectangle((56, 56, 156, 176), radius=18, fill=accent, outline=INK, width=4)
+    draw.text((88, 76), str(index), fill=INK, font=_font(60, bold=True))
+    draw.text((190, 68), label, fill=INK, font=_font(54, bold=True))
+    draw.rounded_rectangle((w - 188, 76, w - 70, 154), radius=18, fill=INK)
+    draw.text((w - 154, 92), code, fill=LIME, font=_font(38, bold=True))
+    return _to_png(img)
+
+
+def render_single_option_card_png(slot: str, key: str, index: int) -> bytes:
+    """Render ONE large illustrated folk-print PNG card for a single Q1-Q4 option."""
+    meta_map = {k: (title, desc) for k, title, desc in OPTION_LABELS[slot]}
+    title, desc = meta_map.get(key, (key.title(), ""))
+    w, h = 760, 560
+    img = Image.new("RGB", (w, h), MIST)
+    draw = ImageDraw.Draw(img)
+    _shadow_rect(draw, (28, 28, w - 36, h - 36), fill=WHITE, width=6, radius=28, offset=8)
+
+    swatch_box = (56, 56, w - 64, 366)
+    if slot == "soil":
+        _draw_soil_swatch(draw, swatch_box, key)
+    elif slot == "season":
+        _draw_season_swatch(draw, swatch_box, key)
+    elif slot == "rain":
+        _draw_rain_swatch(draw, swatch_box, key)
+    else:
+        _draw_water_swatch(draw, swatch_box, key)
+
+    # Big bold numbered badge on artwork corner
+    draw.rounded_rectangle((74, 74, 156, 156), radius=20, fill=LIME, outline=INK, width=5)
+    draw.text((99, 80), str(index), fill=INK, font=_font(52, bold=True))
+
+    # Reply chip
+    draw.rounded_rectangle((w - 238, 412, w - 64, 472), radius=16, fill=INK)
+    draw.text((w - 210, 426), f"REPLY  {index}", fill=LIME, font=_font(26, bold=True))
+
+    # Title + description
+    draw.text((60, 396), title, fill=INK, font=_font(48, bold=True))
+    draw.text((62, 460), desc, fill=INK_MUTED, font=_font(28))
+    return _to_png(img)
+
+
+def render_single_crop_card_png(rank: int, crop: Any, answers: dict[str, Any]) -> bytes:
+    """Render ONE dynamic folk-print PNG card for a single recommended crop (#1, #2, or #3)."""
+    bg, fg, accent = CROP_PALETTES.get(crop.tone, (INDIGO, WHITE, LIME))
+    w, h = 920, 720
+    img = Image.new("RGB", (w, h), MIST)
+    draw = ImageDraw.Draw(img)
+    _shadow_rect(draw, (32, 32, w - 40, h - 40), fill=bg, width=7, radius=28, offset=10)
+
+    # Rank + Fit pills
+    draw.rounded_rectangle((68, 66, 338, 120), radius=26, fill=INK)
+    draw.text((96, 78), f"MATCH #{rank} · ADVISIOR", fill=LIME, font=_font(22, bold=True))
+    draw.rounded_rectangle((w - 270, 66, w - 76, 120), radius=26, fill=accent, outline=INK, width=4)
+    draw.text((w - 234, 77), f"{crop.score}/5 FIT", fill=INK, font=_font(28, bold=True))
+
+    # Crop name & fit label
+    draw.text((68, 156), f"#{rank}  {crop.name}", fill=fg, font=_font(74, bold=True))
+    draw.text((72, 254), str(crop.fit), fill=fg, font=_font(34, bold=True))
+
+    # 5-segment Furrow Fit meter
+    seg_w, seg_gap = 140, 12
+    for i in range(5):
+        sx = 68 + i * (seg_w + seg_gap)
+        sfill = LIME if i < crop.score else WHITE
+        draw.rounded_rectangle((sx, 318, sx + seg_w, 346), radius=12, fill=sfill, outline=INK, width=3)
+
+    # 3 Stat tiles
+    stats = [("WATER", str(crop.water)), ("DURATION", str(crop.duration)), ("RISK", str(crop.risk))]
+    tw, tgap = 240, 20
+    for i, (k, v) in enumerate(stats):
+        tx = 68 + i * (tw + tgap)
+        _shadow_rect(draw, (tx, 386, tx + tw, 514), fill=WHITE, width=4, radius=18, offset=5)
+        draw.text((tx + 20, 404), k, fill=INK_MUTED, font=_font(20, bold=True))
+        draw.text((tx + 20, 446), v[:14], fill=INK, font=_font(30, bold=True))
+
+    soil = str(answers.get("soil") or "").title()
+    season = str(answers.get("season") or "").title()
+    rain = str(answers.get("rain") or "").title()
+    water = str(answers.get("water") or "").title()
+    summary = f"{soil}  ·  {season}  ·  {rain} Rain  ·  {water}"
+    draw.rounded_rectangle((68, 556, w - 76, 612), radius=16, fill=WHITE, outline=INK, width=3)
+    draw.text((92, 570), summary, fill=INK, font=_font(24, bold=True))
+    draw.text(
+        (68, 632),
+        "Guidance only · Kisan Call Centre: 1800-180-1551",
+        fill=fg,
+        font=_font(20, bold=True),
+    )
+    return _to_png(img)
