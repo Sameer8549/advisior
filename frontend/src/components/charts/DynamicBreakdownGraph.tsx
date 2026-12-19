@@ -586,7 +586,7 @@ export function DynamicBreakdownGraph({
               .replace("{latestYr}", latest?.xLabel ?? "--")
               .replace("{latest}", String(latest?.value ?? 0))
               .replace("{fc}", fcText)
-          : block?.detail || tb.noDataFiltered;
+          : block?.detail || tb.historyUnavailable;
 
       return {
         points: pts,
@@ -664,13 +664,13 @@ export function DynamicBreakdownGraph({
     }));
     const meanMm =
       pts.length > 0 ? Math.round(pts.reduce((sum, p) => sum + p.value, 0) / pts.length) : 0;
-    const analysis =
-      pts.length > 0
-        ? tp.rainTakeaway
-            .replace("{adequate}", String(block?.adequacy?.adequate_seasons ?? 0))
-            .replace("{total}", String(block?.adequacy?.total_seasons ?? pts.length))
-            .replace("{mean}", String(meanMm))
-        : block?.detail || tb.noDataFiltered;
+      const analysis =
+        pts.length > 0
+          ? tp.rainTakeaway
+              .replace("{adequate}", String(block?.adequacy?.adequate_seasons ?? 0))
+              .replace("{total}", String(block?.adequacy?.total_seasons ?? pts.length))
+              .replace("{mean}", String(meanMm))
+          : block?.detail || tb.historyUnavailable;
 
     return {
       points: pts,

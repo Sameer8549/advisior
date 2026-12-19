@@ -281,3 +281,62 @@ def test_ranking_gate_clamps_and_legacy_kaggle_disabled_for_soil_test() -> None:
     )
     if not svc.beats_baselines_both:
         assert compute_season_risk_adjustment(pred, service=svc) == 0.0
+
+
+def test_dataset_single_source_guard_and_rejects_mixed_sources() -> None:
+    if not DATASET_PATH.is_file():
+        pytest.skip("ml/data/season_risk_dataset.csv.gz not present")
+    if str(ML_DIR) not in sys.path:
+        sys.path.insert(0, str(ML_DIR))
+    import train_season_risk as tr
+
+    df = pd.read_csv(DATASET_PATH)
+    assert "source" in df.columns
+    assert tr.assert_single_weather_source(df) == "open_meteo_archive"
+
+    # Reject mixed weather sources (e.g., Open-Meteo + NASA POWER)
+    mixed = df.head(4).copy()
+    mixed.loc[mixed.index[0], "source"] = "nasa_power"
+    with pytest.raises(ValueError, match="Mixed or unexpected weather sources"):
+        tr.assert_single_weather_source(mixed)
+
+    # Reject null source
+    with_null = df.head(4).copy()
+    with_null.loc[with_null.index[0], "source"] = None
+    with pytest.raises(ValueError, match="null 'source'"):
+        tr.assert_single_weather_source(with_null)
+
+    # Reject missing source column
+    no_col = df.head(4).drop(columns=["source"])
+    with pytest.raises(ValueError, match="missing required 'source' column"):
+        tr.assert_single_weather_source(no_col)
+
+
+def test_openmeteo_budget_weight_and_priority_order(tmp_path: Path) -> None:
+    if str(ML_DIR) not in sys.path:
+        sys.path.insert(0, str(ML_DIR))
+    import build_season_risk_dataset as b
+
+    # Official formula: locations * max(1, (vars*models)/10) * max(1, days/14)
+    assert b.estimate_openmeteo_call_weight("2015-01-01", "2015-01-14", n_vars=3) == 1
+    assert b.estimate_openmeteo_call_weight("1998-01-01", "2015-03-31", n_vars=3) == 450
+    assert b.estimate_openmeteo_call_weight("1997-01-01", "2015-12-31", n_vars=3) > (
+        b.estimate_openmeteo_call_weight("2005-01-01", "2014-12-31", n_vars=3)
+    )
+
+    tracker = b.OpenMeteoBudgetTracker(path=tmp_path / "budget.json")
+    wait_s, win = tracker.wait_seconds_for(500)
+    assert wait_s == 0.0 and win == ""
+    tracker.record(500)
+    wait_s, win = tracker.wait_seconds_for(200)
+    assert wait_s > 0.0 and win == "minute"
+
+    # Priority order: Karnataka must come strictly first in ingestion_status.json
+    status_path = ML_DIR / "data" / "ingestion_status.json"
+    if status_path.is_file():
+        doc = json.loads(status_path.read_text(encoding="utf-8"))
+        keys = list(doc["districts"].keys())
+        assert keys[0].startswith("KARNATAKA|")
+        ka_indices = [i for i, k in enumerate(keys) if k.startswith("KARNATAKA|")]
+        non_ka_indices = [i for i, k in enumerate(keys) if not k.startswith("KARNATAKA|")]
+        assert max(ka_indices) < min(non_ka_indices)

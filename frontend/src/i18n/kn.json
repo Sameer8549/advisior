@@ -795,7 +795,8 @@
       "rainMonthSummary": "{count} ವರ್ಷಗಳಲ್ಲಿ {month} ತಿಂಗಳ ಸರಾಸರಿ ಮಳೆ {mean} ಮಿ.ಮೀ (ಗರಿಷ್ಠ {max} ಮಿ.ಮೀ {maxYr} ರಲ್ಲಿ, ಕನಿಷ್ಠ {min} ಮಿ.ಮೀ {minYr} ರಲ್ಲಿ). ಇತ್ತೀಚಿನ {latestYr}: {latest} ಮಿ.ಮೀ. ಮುಂದಿನ 7ಡಿ: {fc} ಮಿ.ಮೀ.",
       "yieldAnalysisSummary": "{count} ಸೀಜ಼ನ್‌ಗಳ ({scope})ಾದ್ಯಂತ, ಇತ್ತೀಚಿನ {latestYear} ಇಳುವರಿ {latestVal} ಕೆ.ಜಿ./ಹೆಕ್ಟೇರ್ (5-ವರ್ಷದ ಸರಾಸರಿ {ma5} ಕೆ.ಜಿ./ಹೆಕ್ಟೇರ್, ಪ್ರವೃತ್ತಿ {trend}%/ವರ್ಷ) ಆಗಿದೆ.",
       "priceAnalysisSummary": "ಎಂ.ಎಸ್‌.ಪಿ. {count} ಚಕ್ರಗಳಲ್ಲಿ ₹{first}/q ನಿಂದ ₹{last}/q ಗೆ ಬದಲಾಗಿದೆ. ಇತ್ತೀಚಿನ ಪ್ರಸ್ತುತ ಮಂಡಿ ಮಾದರಿ: {mandi}.",
-      "noDataFiltered": "ಈ ಫಿಲ್ಟರ್‌ಗೆ ಯಾವುದೇ ಹೊಂದಾಣಿಕೆಯ ದಾಖಲೆಗಳಿಲ್ಲ."
+      "noDataFiltered": "ಈ ಫಿಲ್ಟರ್‌ಗೆ ಯಾವುದೇ ಹೊಂದಾಣಿಕೆಯ ದಾಖಲೆಗಳಿಲ್ಲ.",
+      "historyUnavailable": "ನಿಮ್ಮ ಜಿಲ್ಲೆಗೆ ಇತಿಹಾಸ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ."
     },
     "soilAutoDetect": {
       "button": "ನನ್ನ ಮಣ್ಣನ್ನು ಸ್ವಯಂ ಗುರುತಿಸಿ",
@@ -833,7 +834,7 @@
       "decreasesRisk": "ಅಪಾಯ ಕಡಿಮೆ ಮಾಡುತ್ತದೆ",
       "abstainedPrefix": "ಅಪಾಯ ಅಂದಾಜು ಲಭ್ಯವಿಲ್ಲ:",
       "abstainedReasonState": "ಈ ರಾಜ್ಯ ತರಬೇತಿ ದತ್ತಾಂಶದ ಹೊರಗಿದೆ.",
-      "abstainedReasonData": "ಅಗತ್ಯ ಹವಾಮಾನ ಅಥವಾ ಮಣ್ಣಿನ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ.",
+      "abstainedReasonData": "ನಿಮ್ಮ ಜಿಲ್ಲೆಗೆ ಇತಿಹಾಸ ಇನ್ನೂ ಲಭ್ಯವಿಲ್ಲ.",
       "abstainedReasonGeneric": "ಮಾದರಿ ವ್ಯಾಪ್ತಿಯ ಹೊರಗಿದೆ.",
       "driverLabels": {
         "rain_total": "ಋತುವಿನ ಮಳೆ",

@@ -59,6 +59,25 @@ RANDOM_SEED = 42
 MIN_SERIES_YEARS = 6
 BELOW_NORMAL_THRESHOLD_PCT = -10.0
 ANOMALY_CLIP_PCT = 80.0
+ALLOWED_WEATHER_SOURCE = "open_meteo_archive"
+
+
+def assert_single_weather_source(
+    df: pd.DataFrame,
+    expected_source: str = ALLOWED_WEATHER_SOURCE,
+) -> str:
+    """Fail loudly if any training dataset aggregates rows from multiple weather sources."""
+    if "source" not in df.columns:
+        raise ValueError("Dataset missing required 'source' column; refusing to aggregate weather.")
+    sources = sorted(str(s).strip() for s in df["source"].dropna().unique())
+    if df["source"].isna().any():
+        raise ValueError("Dataset contains null 'source' values; refusing to aggregate weather.")
+    if len(sources) != 1 or sources[0] != expected_source:
+        raise ValueError(
+            f"Mixed or unexpected weather sources detected: {sources}; expected solely ['{expected_source}']."
+        )
+    return sources[0]
+
 
 WEATHER_RAW_FEATURES = [
     "rain_total_mm",
@@ -671,6 +690,7 @@ def train_and_save(dataset_path: Path = DATASET_PATH, seed: int = RANDOM_SEED) -
         raise FileNotFoundError(f"Dataset not found: {dataset_path}. Run ml/build_season_risk_dataset.py.")
 
     raw_df = pd.read_csv(dataset_path)
+    assert_single_weather_source(raw_df)
     # Require >= MIN_SERIES_YEARS valid observations per (district, crop, season)
     counts = raw_df.groupby(["district_key", "crop_id", "season"])["year"].transform("count")
     df = raw_df.loc[counts >= MIN_SERIES_YEARS].copy().reset_index(drop=True)

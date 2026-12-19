@@ -795,7 +795,8 @@
       "rainMonthSummary": "{count} ஆண்டுகளில் {month} மாத சராசரி மழை {mean} மிமீ (அதிகபட்சம் {max} மிமீ {maxYr}, குறைந்தபட்சம் {min} மிமீ {minYr}). சமீபத்திய {latestYr}: {latest} மிமீ. அடுத்த 7 நாட்கள்: {fc} மிமீ.",
       "yieldAnalysisSummary": "{count} பருவங்களில் ({scope}), சமீபத்திய {latestYear} விளைச்சல் {latestVal} கிலோ/ஹெக்டேர் (5-ஆண்டு சராசரி {ma5} கிலோ/ஹெக்டேர், போக்கு {trend}%/ஆண்டு).",
       "priceAnalysisSummary": "{count} சுழற்சிகளில் எம்எஸ்பி ₹{first}/குவிண்டாலில் இருந்து ₹{last}/குவிண்டாலாக மாறியது. சமீபத்திய தற்போதைய மண்டி விலை: {mandi}.",
-      "noDataFiltered": "இந்த வடிகட்டிக்கு எந்தப் பதிவுகளும் பொருந்தவில்லை."
+      "noDataFiltered": "இந்த வடிகட்டிக்கு எந்தப் பதிவுகளும் பொருந்தவில்லை.",
+      "historyUnavailable": "உங்கள் மாவட்டத்தின் வரலாறு இன்னும் கிடைக்கவில்லை."
     },
     "soilAutoDetect": {
       "button": "என் மண்ணை தானாகக் கண்டறி",
@@ -833,7 +834,7 @@
       "decreasesRisk": "ஆபத்தைக் குறைக்கும்",
       "abstainedPrefix": "ஆபத்து மதிப்பீடு இல்லை:",
       "abstainedReasonState": "இந்த மாநிலம் பயிற்சித் தரவுக்கு வெளியே உள்ளது.",
-      "abstainedReasonData": "தேவையான வானிலை அல்லது மண் தகவல் இல்லை.",
+      "abstainedReasonData": "உங்கள் மாவட்டத்தின் வரலாறு இன்னும் கிடைக்கவில்லை.",
       "abstainedReasonGeneric": "மாதிரி வரம்புக்கு வெளியே உள்ளது.",
       "driverLabels": {
         "rain_total": "பருவ மழை",

@@ -37,6 +37,8 @@ backend/app/data/.i18n_translate_cache.json
 ml/data/*.csv
 ml/data/*.geojson
 ml/data/weather_cache/
+ml/data/climatology_cache/
+ml/data/openmeteo_budget.json
 backend/app/data/crops_user.csv
 
 # Archives

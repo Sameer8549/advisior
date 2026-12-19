@@ -5,11 +5,12 @@ Advisior never mixes simulated values into production outputs and surfaces licen
 ## 1. Open-Meteo (Weather Forecast & Historical Weather Archive)
 - **URL**: https://open-meteo.com/en/docs and https://open-meteo.com/en/docs/historical-weather-api
 - **Underlying Climate Data**: ECMWF / Copernicus Climate Change Service **ERA5** (~25 km grid) and **ERA5-Land** (~9 km / ~0.1° grid).
-- **Licence**: **Creative Commons Attribution 4.0 International (CC BY 4.0)** — data may be shared and adapted with visible attribution (`Weather & historical archive data by Open-Meteo.com, CC BY 4.0`).
-- **Free-Tier Commercial Restriction**:
-  - Open-Meteo's public API (`api.open-meteo.com`, `archive-api.open-meteo.com`) is strictly **non-commercial free tier** (subject to <10,000 daily API calls).
+- **Licence**: **Creative Commons Attribution 4.0 International (CC BY 4.0)** — data may be shared and adapted with visible attribution (**`Weather data by Open-Meteo.com`**, CC BY 4.0).
+- **Exclusive District Climate Source**: Open-Meteo ERA5 / ERA5-Land is the **sole** weather source used in Advisior's district climate history, statistics, and `/ml` season-risk training. External datasets such as NASA POWER may be used strictly for offline read-only diagnostic comparison (see `docs/DATA_SOURCES.md`) and are never merged into production datasets or model features.
+- **Free-Tier Commercial Restriction & Weighted Rate Limits**:
+  - Open-Meteo's public API (`api.open-meteo.com`, `archive-api.open-meteo.com`) is strictly **non-commercial free tier**, enforcing weighted limits of **`600` calls/minute**, **`5,000` calls/hour**, and **`10,000` calls/day** (`weight = locations * max(1, (variables * models) / 10) * max(1, days / 14)`).
   - Any commercial deployment requires purchasing a commercial Open-Meteo API plan (`customer-api.open-meteo.com`) or self-hosting Open-Meteo's AGPLv3 backend.
-  - To respect rate limits and preserve sub-1.5 s latency, `/v1/insights` caches 30-year historical archives long-term by coordinates rounded to `0.1°` and caches live 7-day forecasts for `15` minutes.
+  - To respect rate limits and preserve sub-1.5 s latency, `/v1/insights` caches 30-year historical archives long-term by coordinates rounded to `0.1°` and caches live 7-day forecasts for `15` minutes. Offline dataset ingestion (`ml/build_season_risk_dataset.py`) tracks weighted usage per window, requests only overlapping yield years with one location per call, honours `Retry-After`, and checkpoints per district.
 
 ## 2. data.gov.in (Open Government Data Platform India)
 - **Datasets Used**:

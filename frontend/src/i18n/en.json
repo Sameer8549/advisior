@@ -781,7 +781,8 @@
       "rainMonthSummary": "In {month} over {count} years: average rain is {mean} mm (wettest {max} mm in {maxYr}, driest {min} mm in {minYr}). Latest {latestYr}: {latest} mm. Next 7d: {fc} mm.",
       "yieldAnalysisSummary": "Across {count} years ({scope}), latest {latestYear} yield is {latestVal} kg/ha (5-yr avg {ma5} kg/ha, trend {trend}%/yr).",
       "priceAnalysisSummary": "MSP moved from ₹{first}/q to ₹{last}/q across {count} cycles. Latest present mandi modal: {mandi}.",
-      "noDataFiltered": "No matching records for this filter."
+      "noDataFiltered": "No matching records for this filter.",
+      "historyUnavailable": "History not yet available for your district."
     },
     "soilAutoDetect": {
       "button": "Auto-detect my soil",
@@ -819,7 +820,7 @@
       "decreasesRisk": "lowers risk",
       "abstainedPrefix": "Season risk not shown:",
       "abstainedReasonState": "this state is outside the trained data.",
-      "abstainedReasonData": "needed weather or soil history is unavailable here.",
+      "abstainedReasonData": "history not yet available for your district.",
       "abstainedReasonGeneric": "outside the validated model range.",
       "driverLabels": {
         "rain_total": "Seasonal rain",

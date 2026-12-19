@@ -1,6 +1,6 @@
 {
   "source": "geoBoundaries IND ADM2 (IND-ADM2-76128533, ODbL 1.0)",
-  "built_at": "2026-12-19T06:20:29+00:00",
+  "built_at": "2026-12-19T07:35:03+00:00",
   "matched_count": 116,
   "unmatched": [
     "ANDHRA PRADESH|YSR KADAPA",
@@ -8,109 +8,15 @@
     "TELANGANA|WARANGAL"
   ],
   "districts": {
-    "ANDHRA PRADESH|ANANTAPUR": {
-      "state": "ANDHRA PRADESH",
-      "district": "ANANTAPUR",
-      "district_group": "ANDHRA PRADESH|ANANTAPUR",
-      "lat": 14.4827,
-      "lon": 77.5788,
-      "geo_name": "Anantapur"
-    },
-    "ANDHRA PRADESH|CHITTOOR": {
-      "state": "ANDHRA PRADESH",
-      "district": "CHITTOOR",
-      "district_group": "ANDHRA PRADESH|CHITTOOR",
-      "lat": 13.4691,
-      "lon": 79.012,
-      "geo_name": "Chittoor"
-    },
-    "ANDHRA PRADESH|EAST GODAVARI": {
-      "state": "ANDHRA PRADESH",
-      "district": "EAST GODAVARI",
-      "district_group": "ANDHRA PRADESH|EAST GODAVARI",
-      "lat": 17.1972,
-      "lon": 82.0123,
-      "geo_name": "East Godavari"
-    },
-    "ANDHRA PRADESH|GUNTUR": {
-      "state": "ANDHRA PRADESH",
-      "district": "GUNTUR",
-      "district_group": "ANDHRA PRADESH|GUNTUR",
-      "lat": 16.2946,
-      "lon": 80.0972,
-      "geo_name": "Guntur"
-    },
-    "ANDHRA PRADESH|KRISHNA": {
-      "state": "ANDHRA PRADESH",
-      "district": "KRISHNA",
-      "district_group": "ANDHRA PRADESH|KRISHNA",
-      "lat": 16.5657,
-      "lon": 80.8055,
-      "geo_name": "Krishna"
-    },
-    "ANDHRA PRADESH|KURNOOL": {
-      "state": "ANDHRA PRADESH",
-      "district": "KURNOOL",
-      "district_group": "ANDHRA PRADESH|KURNOOL",
-      "lat": 15.5351,
-      "lon": 78.0069,
-      "geo_name": "Kurnool"
-    },
-    "ANDHRA PRADESH|PRAKASAM": {
-      "state": "ANDHRA PRADESH",
-      "district": "PRAKASAM",
-      "district_group": "ANDHRA PRADESH|PRAKASAM",
-      "lat": 15.6214,
-      "lon": 79.5176,
-      "geo_name": "Prakasam"
-    },
-    "ANDHRA PRADESH|SPSR NELLORE": {
-      "state": "ANDHRA PRADESH",
-      "district": "SPSR NELLORE",
-      "district_group": "ANDHRA PRADESH|SPSR NELLORE",
-      "lat": 14.4228,
-      "lon": 79.7358,
-      "geo_name": "Sri Potti Sriramulu Nellore"
-    },
-    "ANDHRA PRADESH|SRIKAKULAM": {
-      "state": "ANDHRA PRADESH",
-      "district": "SRIKAKULAM",
-      "district_group": "ANDHRA PRADESH|SRIKAKULAM",
-      "lat": 18.5968,
-      "lon": 84.0191,
-      "geo_name": "Srikakulam"
-    },
-    "ANDHRA PRADESH|VISAKHAPATNAM": {
-      "state": "ANDHRA PRADESH",
-      "district": "VISAKHAPATNAM",
-      "district_group": "ANDHRA PRADESH|VISAKHAPATNAM",
-      "lat": 17.8928,
-      "lon": 82.6924,
-      "geo_name": "Visakhapatnam"
-    },
-    "ANDHRA PRADESH|VIZIANAGARAM": {
-      "state": "ANDHRA PRADESH",
-      "district": "VIZIANAGARAM",
-      "district_group": "ANDHRA PRADESH|VIZIANAGARAM",
-      "lat": 18.4633,
-      "lon": 83.3834,
-      "geo_name": "Vizianagaram"
-    },
-    "ANDHRA PRADESH|WEST GODAVARI": {
-      "state": "ANDHRA PRADESH",
-      "district": "WEST GODAVARI",
-      "district_group": "ANDHRA PRADESH|WEST GODAVARI",
-      "lat": 16.8998,
-      "lon": 81.4094,
-      "geo_name": "West Godavari"
-    },
     "KARNATAKA|BAGALKOTE": {
       "state": "KARNATAKA",
       "district": "BAGALKOTE",
       "district_group": "KARNATAKA|VIJAYAPURA",
       "lat": 16.2251,
       "lon": 75.6248,
-      "geo_name": "Bagalkot"
+      "geo_name": "Bagalkot",
+      "yield_start_date": "1998-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|BALLARI": {
       "state": "KARNATAKA",
@@ -118,7 +24,9 @@
       "district_group": "KARNATAKA|BALLARI",
       "lat": 15.1095,
       "lon": 76.5361,
-      "geo_name": "Bellary"
+      "geo_name": "Bellary",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|BELAGAVI": {
       "state": "KARNATAKA",
@@ -126,7 +34,9 @@
       "district_group": "KARNATAKA|BELAGAVI",
       "lat": 16.1203,
       "lon": 74.8249,
-      "geo_name": "Belgaum"
+      "geo_name": "Belgaum",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|BENGALURU RURAL": {
       "state": "KARNATAKA",
@@ -134,7 +44,9 @@
       "district_group": "KARNATAKA|BENGALURU RURAL",
       "lat": 13.2233,
       "lon": 77.5739,
-      "geo_name": "Bangalore Rural"
+      "geo_name": "Bangalore Rural",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|BENGALURU SOUTH": {
       "state": "KARNATAKA",
@@ -142,7 +54,9 @@
       "district_group": "KARNATAKA|BENGALURU RURAL",
       "lat": 12.6786,
       "lon": 77.3375,
-      "geo_name": "Ramanagara"
+      "geo_name": "Ramanagara",
+      "yield_start_date": "2007-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|BENGALURU URBAN": {
       "state": "KARNATAKA",
@@ -150,7 +64,9 @@
       "district_group": "KARNATAKA|BENGALURU URBAN",
       "lat": 12.9491,
       "lon": 77.5829,
-      "geo_name": "Bangalore"
+      "geo_name": "Bangalore",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|BIDAR": {
       "state": "KARNATAKA",
@@ -158,7 +74,9 @@
       "district_group": "KARNATAKA|BIDAR",
       "lat": 17.9529,
       "lon": 77.227,
-      "geo_name": "Bidar"
+      "geo_name": "Bidar",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|CHAMARAJANAGAR": {
       "state": "KARNATAKA",
@@ -166,7 +84,9 @@
       "district_group": "KARNATAKA|MYSURU",
       "lat": 11.9538,
       "lon": 77.0918,
-      "geo_name": "Chamarajanagar"
+      "geo_name": "Chamarajanagar",
+      "yield_start_date": "1998-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|CHIKKABALLAPUR": {
       "state": "KARNATAKA",
@@ -174,7 +94,9 @@
       "district_group": "KARNATAKA|KOLAR",
       "lat": 13.5806,
       "lon": 77.8371,
-      "geo_name": "Chikkaballapura"
+      "geo_name": "Chikkaballapura",
+      "yield_start_date": "2007-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|CHIKKAMAGALURU": {
       "state": "KARNATAKA",
@@ -182,7 +104,9 @@
       "district_group": "KARNATAKA|CHIKKAMAGALURU",
       "lat": 13.4609,
       "lon": 75.704,
-      "geo_name": "Chikmagalur"
+      "geo_name": "Chikmagalur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|CHITRADURGA": {
       "state": "KARNATAKA",
@@ -190,7 +114,9 @@
       "district_group": "KARNATAKA|CHITRADURGA",
       "lat": 14.1685,
       "lon": 76.5171,
-      "geo_name": "Chitradurga"
+      "geo_name": "Chitradurga",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|DAKSHINA KANNADA": {
       "state": "KARNATAKA",
@@ -198,7 +124,9 @@
       "district_group": "KARNATAKA|DAKSHINA KANNADA",
       "lat": 12.8676,
       "lon": 75.2515,
-      "geo_name": "Dakshina Kannada"
+      "geo_name": "Dakshina Kannada",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|DAVANGERE": {
       "state": "KARNATAKA",
@@ -206,7 +134,9 @@
       "district_group": "KARNATAKA|CHITRADURGA",
       "lat": 14.409,
       "lon": 75.9553,
-      "geo_name": "Davanagere"
+      "geo_name": "Davanagere",
+      "yield_start_date": "1998-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|DHARWAD": {
       "state": "KARNATAKA",
@@ -214,7 +144,9 @@
       "district_group": "KARNATAKA|DHARWAD",
       "lat": 15.39,
       "lon": 75.1588,
-      "geo_name": "Dharwad"
+      "geo_name": "Dharwad",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|GADAG": {
       "state": "KARNATAKA",
@@ -222,7 +154,9 @@
       "district_group": "KARNATAKA|DHARWAD",
       "lat": 15.4322,
       "lon": 75.6669,
-      "geo_name": "Gadag"
+      "geo_name": "Gadag",
+      "yield_start_date": "1998-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|HASSAN": {
       "state": "KARNATAKA",
@@ -230,7 +164,9 @@
       "district_group": "KARNATAKA|HASSAN",
       "lat": 12.9972,
       "lon": 76.1117,
-      "geo_name": "Hassan"
+      "geo_name": "Hassan",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|HAVERI": {
       "state": "KARNATAKA",
@@ -238,7 +174,9 @@
       "district_group": "KARNATAKA|DHARWAD",
       "lat": 14.7391,
       "lon": 75.4186,
-      "geo_name": "Haveri"
+      "geo_name": "Haveri",
+      "yield_start_date": "1998-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|KALABURAGI": {
       "state": "KARNATAKA",
@@ -246,7 +184,9 @@
       "district_group": "KARNATAKA|KALABURAGI",
       "lat": 17.2608,
       "lon": 76.8702,
-      "geo_name": "Gulbarga"
+      "geo_name": "Gulbarga",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|KODAGU": {
       "state": "KARNATAKA",
@@ -254,7 +194,9 @@
       "district_group": "KARNATAKA|KODAGU",
       "lat": 12.325,
       "lon": 75.8055,
-      "geo_name": "Kodagu"
+      "geo_name": "Kodagu",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|KOLAR": {
       "state": "KARNATAKA",
@@ -262,7 +204,9 @@
       "district_group": "KARNATAKA|KOLAR",
       "lat": 13.137,
       "lon": 78.2085,
-      "geo_name": "Kolar"
+      "geo_name": "Kolar",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|KOPPAL": {
       "state": "KARNATAKA",
@@ -270,7 +214,9 @@
       "district_group": "KARNATAKA|RAICHUR",
       "lat": 15.5578,
       "lon": 76.2236,
-      "geo_name": "Koppal"
+      "geo_name": "Koppal",
+      "yield_start_date": "1998-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|MANDYA": {
       "state": "KARNATAKA",
@@ -278,7 +224,9 @@
       "district_group": "KARNATAKA|MANDYA",
       "lat": 12.6133,
       "lon": 76.7979,
-      "geo_name": "Mandya"
+      "geo_name": "Mandya",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|MYSURU": {
       "state": "KARNATAKA",
@@ -286,7 +234,9 @@
       "district_group": "KARNATAKA|MYSURU",
       "lat": 12.2039,
       "lon": 76.4453,
-      "geo_name": "Mysore"
+      "geo_name": "Mysore",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|RAICHUR": {
       "state": "KARNATAKA",
@@ -294,7 +244,9 @@
       "district_group": "KARNATAKA|RAICHUR",
       "lat": 16.0904,
       "lon": 76.8939,
-      "geo_name": "Raichur"
+      "geo_name": "Raichur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|SHIVAMOGGA": {
       "state": "KARNATAKA",
@@ -302,7 +254,9 @@
       "district_group": "KARNATAKA|SHIVAMOGGA",
       "lat": 14.0411,
       "lon": 75.2269,
-      "geo_name": "Shimoga"
+      "geo_name": "Shimoga",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|TUMAKURU": {
       "state": "KARNATAKA",
@@ -310,7 +264,9 @@
       "district_group": "KARNATAKA|TUMAKURU",
       "lat": 13.4264,
       "lon": 76.9036,
-      "geo_name": "Tumkur"
+      "geo_name": "Tumkur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|UDUPI": {
       "state": "KARNATAKA",
@@ -318,7 +274,9 @@
       "district_group": "KARNATAKA|DAKSHINA KANNADA",
       "lat": 13.5222,
       "lon": 74.8752,
-      "geo_name": "Udupi"
+      "geo_name": "Udupi",
+      "yield_start_date": "1998-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|UTTARA KANNADA": {
       "state": "KARNATAKA",
@@ -326,7 +284,9 @@
       "district_group": "KARNATAKA|UTTARA KANNADA",
       "lat": 14.7934,
       "lon": 74.6223,
-      "geo_name": "Uttara Kannada"
+      "geo_name": "Uttara Kannada",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|VIJAYAPURA": {
       "state": "KARNATAKA",
@@ -334,7 +294,9 @@
       "district_group": "KARNATAKA|VIJAYAPURA",
       "lat": 16.7979,
       "lon": 75.9581,
-      "geo_name": "Bijapur"
+      "geo_name": "Bijapur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "KARNATAKA|YADGIR": {
       "state": "KARNATAKA",
@@ -342,287 +304,9 @@
       "district_group": "KARNATAKA|KALABURAGI",
       "lat": 16.6271,
       "lon": 76.9143,
-      "geo_name": "Yadgir"
-    },
-    "MAHARASHTRA|AHMEDNAGAR": {
-      "state": "MAHARASHTRA",
-      "district": "AHMEDNAGAR",
-      "district_group": "MAHARASHTRA|AHMEDNAGAR",
-      "lat": 19.2041,
-      "lon": 74.6779,
-      "geo_name": "Ahmadnagar"
-    },
-    "MAHARASHTRA|AKOLA": {
-      "state": "MAHARASHTRA",
-      "district": "AKOLA",
-      "district_group": "MAHARASHTRA|AKOLA",
-      "lat": 20.7494,
-      "lon": 77.0539,
-      "geo_name": "Akola"
-    },
-    "MAHARASHTRA|AMRAVATI": {
-      "state": "MAHARASHTRA",
-      "district": "AMRAVATI",
-      "district_group": "MAHARASHTRA|AMRAVATI",
-      "lat": 21.1886,
-      "lon": 77.5724,
-      "geo_name": "Amravati"
-    },
-    "MAHARASHTRA|BEED": {
-      "state": "MAHARASHTRA",
-      "district": "BEED",
-      "district_group": "MAHARASHTRA|BEED",
-      "lat": 18.9478,
-      "lon": 75.8395,
-      "geo_name": "Bid"
-    },
-    "MAHARASHTRA|BHANDARA": {
-      "state": "MAHARASHTRA",
-      "district": "BHANDARA",
-      "district_group": "MAHARASHTRA|BHANDARA",
-      "lat": 21.1101,
-      "lon": 79.7675,
-      "geo_name": "Bhandara"
-    },
-    "MAHARASHTRA|BULDHANA": {
-      "state": "MAHARASHTRA",
-      "district": "BULDHANA",
-      "district_group": "MAHARASHTRA|BULDHANA",
-      "lat": 20.5117,
-      "lon": 76.409,
-      "geo_name": "Buldana"
-    },
-    "MAHARASHTRA|CHANDRAPUR": {
-      "state": "MAHARASHTRA",
-      "district": "CHANDRAPUR",
-      "district_group": "MAHARASHTRA|CHANDRAPUR",
-      "lat": 20.1185,
-      "lon": 79.4442,
-      "geo_name": "Chandrapur"
-    },
-    "MAHARASHTRA|CHHATRAPATI SAMBHAJINAGAR": {
-      "state": "MAHARASHTRA",
-      "district": "CHHATRAPATI SAMBHAJINAGAR",
-      "district_group": "MAHARASHTRA|CHHATRAPATI SAMBHAJINAGAR",
-      "lat": 20.0291,
-      "lon": 75.2816,
-      "geo_name": "Aurangabad"
-    },
-    "MAHARASHTRA|DHARASHIV": {
-      "state": "MAHARASHTRA",
-      "district": "DHARASHIV",
-      "district_group": "MAHARASHTRA|DHARASHIV",
-      "lat": 18.1896,
-      "lon": 76.0397,
-      "geo_name": "Osmanabad"
-    },
-    "MAHARASHTRA|DHULE": {
-      "state": "MAHARASHTRA",
-      "district": "DHULE",
-      "district_group": "MAHARASHTRA|DHULE",
-      "lat": 21.1103,
-      "lon": 74.6015,
-      "geo_name": "Dhule"
-    },
-    "MAHARASHTRA|GADCHIROLI": {
-      "state": "MAHARASHTRA",
-      "district": "GADCHIROLI",
-      "district_group": "MAHARASHTRA|GADCHIROLI",
-      "lat": 19.7855,
-      "lon": 80.2413,
-      "geo_name": "Gadchiroli"
-    },
-    "MAHARASHTRA|GONDIA": {
-      "state": "MAHARASHTRA",
-      "district": "GONDIA",
-      "district_group": "MAHARASHTRA|GONDIA",
-      "lat": 21.1667,
-      "lon": 80.2207,
-      "geo_name": "Gondiya"
-    },
-    "MAHARASHTRA|HINGOLI": {
-      "state": "MAHARASHTRA",
-      "district": "HINGOLI",
-      "district_group": "MAHARASHTRA|HINGOLI",
-      "lat": 19.6453,
-      "lon": 77.106,
-      "geo_name": "Hingoli"
-    },
-    "MAHARASHTRA|JALGAON": {
-      "state": "MAHARASHTRA",
-      "district": "JALGAON",
-      "district_group": "MAHARASHTRA|JALGAON",
-      "lat": 20.9386,
-      "lon": 75.4882,
-      "geo_name": "Jalgaon"
-    },
-    "MAHARASHTRA|JALNA": {
-      "state": "MAHARASHTRA",
-      "district": "JALNA",
-      "district_group": "MAHARASHTRA|JALNA",
-      "lat": 19.8145,
-      "lon": 75.9833,
-      "geo_name": "Jalna"
-    },
-    "MAHARASHTRA|KOLHAPUR": {
-      "state": "MAHARASHTRA",
-      "district": "KOLHAPUR",
-      "district_group": "MAHARASHTRA|KOLHAPUR",
-      "lat": 16.4704,
-      "lon": 74.1612,
-      "geo_name": "Kolhapur"
-    },
-    "MAHARASHTRA|LATUR": {
-      "state": "MAHARASHTRA",
-      "district": "LATUR",
-      "district_group": "MAHARASHTRA|LATUR",
-      "lat": 18.3748,
-      "lon": 76.7617,
-      "geo_name": "Latur"
-    },
-    "MAHARASHTRA|MUMBAI": {
-      "state": "MAHARASHTRA",
-      "district": "MUMBAI",
-      "district_group": "MAHARASHTRA|MUMBAI",
-      "lat": 18.9807,
-      "lon": 72.8338,
-      "geo_name": "Mumbai"
-    },
-    "MAHARASHTRA|NAGPUR": {
-      "state": "MAHARASHTRA",
-      "district": "NAGPUR",
-      "district_group": "MAHARASHTRA|NAGPUR",
-      "lat": 21.1769,
-      "lon": 79.088,
-      "geo_name": "Nagpur"
-    },
-    "MAHARASHTRA|NANDED": {
-      "state": "MAHARASHTRA",
-      "district": "NANDED",
-      "district_group": "MAHARASHTRA|NANDED",
-      "lat": 19.1167,
-      "lon": 77.6247,
-      "geo_name": "Nanded"
-    },
-    "MAHARASHTRA|NANDURBAR": {
-      "state": "MAHARASHTRA",
-      "district": "NANDURBAR",
-      "district_group": "MAHARASHTRA|NANDURBAR",
-      "lat": 21.5503,
-      "lon": 74.2197,
-      "geo_name": "Nandurbar"
-    },
-    "MAHARASHTRA|NASHIK": {
-      "state": "MAHARASHTRA",
-      "district": "NASHIK",
-      "district_group": "MAHARASHTRA|NASHIK",
-      "lat": 20.2597,
-      "lon": 74.0726,
-      "geo_name": "Nashik"
-    },
-    "MAHARASHTRA|PALGHAR": {
-      "state": "MAHARASHTRA",
-      "district": "PALGHAR",
-      "district_group": "MAHARASHTRA|PALGHAR",
-      "lat": 19.7914,
-      "lon": 73.0166,
-      "geo_name": "Palghar"
-    },
-    "MAHARASHTRA|PARBHANI": {
-      "state": "MAHARASHTRA",
-      "district": "PARBHANI",
-      "district_group": "MAHARASHTRA|PARBHANI",
-      "lat": 19.2695,
-      "lon": 76.6969,
-      "geo_name": "Parbhani"
-    },
-    "MAHARASHTRA|PUNE": {
-      "state": "MAHARASHTRA",
-      "district": "PUNE",
-      "district_group": "MAHARASHTRA|PUNE",
-      "lat": 18.5717,
-      "lon": 74.07,
-      "geo_name": "Pune"
-    },
-    "MAHARASHTRA|RAIGAD": {
-      "state": "MAHARASHTRA",
-      "district": "RAIGAD",
-      "district_group": "MAHARASHTRA|RAIGAD",
-      "lat": 18.5093,
-      "lon": 73.2242,
-      "geo_name": "Raigarh"
-    },
-    "MAHARASHTRA|RATNAGIRI": {
-      "state": "MAHARASHTRA",
-      "district": "RATNAGIRI",
-      "district_group": "MAHARASHTRA|RATNAGIRI",
-      "lat": 17.2734,
-      "lon": 73.4573,
-      "geo_name": "Ratnagiri"
-    },
-    "MAHARASHTRA|SANGLI": {
-      "state": "MAHARASHTRA",
-      "district": "SANGLI",
-      "district_group": "MAHARASHTRA|SANGLI",
-      "lat": 17.1109,
-      "lon": 74.7832,
-      "geo_name": "Sangli"
-    },
-    "MAHARASHTRA|SATARA": {
-      "state": "MAHARASHTRA",
-      "district": "SATARA",
-      "district_group": "MAHARASHTRA|SATARA",
-      "lat": 17.6661,
-      "lon": 74.1734,
-      "geo_name": "Satara"
-    },
-    "MAHARASHTRA|SINDHUDURG": {
-      "state": "MAHARASHTRA",
-      "district": "SINDHUDURG",
-      "district_group": "MAHARASHTRA|SINDHUDURG",
-      "lat": 16.1332,
-      "lon": 73.74,
-      "geo_name": "Sindhudurg"
-    },
-    "MAHARASHTRA|SOLAPUR": {
-      "state": "MAHARASHTRA",
-      "district": "SOLAPUR",
-      "district_group": "MAHARASHTRA|SOLAPUR",
-      "lat": 17.792,
-      "lon": 75.4847,
-      "geo_name": "Solapur"
-    },
-    "MAHARASHTRA|THANE": {
-      "state": "MAHARASHTRA",
-      "district": "THANE",
-      "district_group": "MAHARASHTRA|THANE",
-      "lat": 19.36,
-      "lon": 73.3279,
-      "geo_name": "Thane"
-    },
-    "MAHARASHTRA|WARDHA": {
-      "state": "MAHARASHTRA",
-      "district": "WARDHA",
-      "district_group": "MAHARASHTRA|WARDHA",
-      "lat": 20.7963,
-      "lon": 78.5882,
-      "geo_name": "Wardha"
-    },
-    "MAHARASHTRA|WASHIM": {
-      "state": "MAHARASHTRA",
-      "district": "WASHIM",
-      "district_group": "MAHARASHTRA|WASHIM",
-      "lat": 20.2401,
-      "lon": 77.2205,
-      "geo_name": "Washim"
-    },
-    "MAHARASHTRA|YAVATMAL": {
-      "state": "MAHARASHTRA",
-      "district": "YAVATMAL",
-      "district_group": "MAHARASHTRA|YAVATMAL",
-      "lat": 20.0845,
-      "lon": 78.1628,
-      "geo_name": "Yavatmal"
+      "geo_name": "Yadgir",
+      "yield_start_date": "2010-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "TAMIL NADU|ARIYALUR": {
       "state": "TAMIL NADU",
@@ -630,7 +314,9 @@
       "district_group": "TAMIL NADU|ARIYALUR",
       "lat": 11.1624,
       "lon": 79.2434,
-      "geo_name": "Ariyalur"
+      "geo_name": "Ariyalur",
+      "yield_start_date": "2009-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|COIMBATORE": {
       "state": "TAMIL NADU",
@@ -638,7 +324,9 @@
       "district_group": "TAMIL NADU|COIMBATORE",
       "lat": 10.8776,
       "lon": 76.9781,
-      "geo_name": "Coimbatore"
+      "geo_name": "Coimbatore",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|CUDDALORE": {
       "state": "TAMIL NADU",
@@ -646,7 +334,9 @@
       "district_group": "TAMIL NADU|CUDDALORE",
       "lat": 11.5355,
       "lon": 79.4521,
-      "geo_name": "Cuddalore"
+      "geo_name": "Cuddalore",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|DHARMAPURI": {
       "state": "TAMIL NADU",
@@ -654,7 +344,9 @@
       "district_group": "TAMIL NADU|DHARMAPURI",
       "lat": 12.109,
       "lon": 78.1906,
-      "geo_name": "Dharmapuri"
+      "geo_name": "Dharmapuri",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|DINDIGUL": {
       "state": "TAMIL NADU",
@@ -662,7 +354,9 @@
       "district_group": "TAMIL NADU|DINDIGUL",
       "lat": 10.3911,
       "lon": 77.8206,
-      "geo_name": "Dindigul"
+      "geo_name": "Dindigul",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|ERODE": {
       "state": "TAMIL NADU",
@@ -670,7 +364,9 @@
       "district_group": "TAMIL NADU|ERODE",
       "lat": 11.5171,
       "lon": 77.414,
-      "geo_name": "Erode"
+      "geo_name": "Erode",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|KANCHIPURAM": {
       "state": "TAMIL NADU",
@@ -678,7 +374,9 @@
       "district_group": "TAMIL NADU|KANCHIPURAM",
       "lat": 12.5846,
       "lon": 80.0058,
-      "geo_name": "Kancheepuram"
+      "geo_name": "Kancheepuram",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|KANYAKUMARI": {
       "state": "TAMIL NADU",
@@ -686,7 +384,9 @@
       "district_group": "TAMIL NADU|KANYAKUMARI",
       "lat": 8.3078,
       "lon": 77.3636,
-      "geo_name": "Kanniyakumari"
+      "geo_name": "Kanniyakumari",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|KARUR": {
       "state": "TAMIL NADU",
@@ -694,7 +394,9 @@
       "district_group": "TAMIL NADU|KARUR",
       "lat": 10.8443,
       "lon": 78.1341,
-      "geo_name": "Karur"
+      "geo_name": "Karur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|KRISHNAGIRI": {
       "state": "TAMIL NADU",
@@ -702,7 +404,9 @@
       "district_group": "TAMIL NADU|KRISHNAGIRI",
       "lat": 12.4911,
       "lon": 78.0337,
-      "geo_name": "Krishnagiri"
+      "geo_name": "Krishnagiri",
+      "yield_start_date": "2004-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|MADURAI": {
       "state": "TAMIL NADU",
@@ -710,7 +414,9 @@
       "district_group": "TAMIL NADU|MADURAI",
       "lat": 9.9211,
       "lon": 78.0076,
-      "geo_name": "Madurai"
+      "geo_name": "Madurai",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|NAGAPATTINAM": {
       "state": "TAMIL NADU",
@@ -718,7 +424,9 @@
       "district_group": "TAMIL NADU|NAGAPATTINAM",
       "lat": 10.5778,
       "lon": 79.7636,
-      "geo_name": "Nagapattinam"
+      "geo_name": "Nagapattinam",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|NAMAKKAL": {
       "state": "TAMIL NADU",
@@ -726,7 +434,9 @@
       "district_group": "TAMIL NADU|NAMAKKAL",
       "lat": 11.3177,
       "lon": 78.1368,
-      "geo_name": "Namakkal"
+      "geo_name": "Namakkal",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|NILGIRIS": {
       "state": "TAMIL NADU",
@@ -734,7 +444,9 @@
       "district_group": "TAMIL NADU|NILGIRIS",
       "lat": 11.4507,
       "lon": 76.6459,
-      "geo_name": "The Nilgiris"
+      "geo_name": "The Nilgiris",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2013-12-31"
     },
     "TAMIL NADU|PERAMBALUR": {
       "state": "TAMIL NADU",
@@ -742,7 +454,9 @@
       "district_group": "TAMIL NADU|PERAMBALUR",
       "lat": 11.2757,
       "lon": 78.8915,
-      "geo_name": "Perambalur"
+      "geo_name": "Perambalur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|PUDUKKOTTAI": {
       "state": "TAMIL NADU",
@@ -750,7 +464,9 @@
       "district_group": "TAMIL NADU|PUDUKKOTTAI",
       "lat": 10.3605,
       "lon": 78.8797,
-      "geo_name": "Pudukkottai"
+      "geo_name": "Pudukkottai",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|RAMANATHAPURAM": {
       "state": "TAMIL NADU",
@@ -758,7 +474,9 @@
       "district_group": "TAMIL NADU|RAMANATHAPURAM",
       "lat": 9.4387,
       "lon": 78.6733,
-      "geo_name": "Ramanathapuram"
+      "geo_name": "Ramanathapuram",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|SALEM": {
       "state": "TAMIL NADU",
@@ -766,7 +484,9 @@
       "district_group": "TAMIL NADU|SALEM",
       "lat": 11.6759,
       "lon": 78.2227,
-      "geo_name": "Salem"
+      "geo_name": "Salem",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|SIVAGANGAI": {
       "state": "TAMIL NADU",
@@ -774,7 +494,9 @@
       "district_group": "TAMIL NADU|SIVAGANGAI",
       "lat": 9.9142,
       "lon": 78.602,
-      "geo_name": "Sivaganga"
+      "geo_name": "Sivaganga",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|THANJAVUR": {
       "state": "TAMIL NADU",
@@ -782,7 +504,9 @@
       "district_group": "TAMIL NADU|THANJAVUR",
       "lat": 10.6683,
       "lon": 79.2443,
-      "geo_name": "Thanjavur"
+      "geo_name": "Thanjavur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|THENI": {
       "state": "TAMIL NADU",
@@ -790,7 +514,9 @@
       "district_group": "TAMIL NADU|THENI",
       "lat": 9.8916,
       "lon": 77.44,
-      "geo_name": "Theni"
+      "geo_name": "Theni",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|THIRUVARUR": {
       "state": "TAMIL NADU",
@@ -798,7 +524,9 @@
       "district_group": "TAMIL NADU|THIRUVARUR",
       "lat": 10.6804,
       "lon": 79.5369,
-      "geo_name": "Thiruvarur"
+      "geo_name": "Thiruvarur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|THOOTHUKUDI": {
       "state": "TAMIL NADU",
@@ -806,7 +534,9 @@
       "district_group": "TAMIL NADU|THOOTHUKUDI",
       "lat": 8.9026,
       "lon": 77.9997,
-      "geo_name": "Thoothukkudi"
+      "geo_name": "Thoothukkudi",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|TIRUCHIRAPPALLI": {
       "state": "TAMIL NADU",
@@ -814,7 +544,9 @@
       "district_group": "TAMIL NADU|TIRUCHIRAPPALLI",
       "lat": 10.8901,
       "lon": 78.5708,
-      "geo_name": "Tiruchirappalli"
+      "geo_name": "Tiruchirappalli",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|TIRUNELVELI": {
       "state": "TAMIL NADU",
@@ -822,7 +554,9 @@
       "district_group": "TAMIL NADU|TIRUNELVELI",
       "lat": 8.5733,
       "lon": 77.6001,
-      "geo_name": "Tirunelveli"
+      "geo_name": "Tirunelveli",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|TIRUPPUR": {
       "state": "TAMIL NADU",
@@ -830,7 +564,9 @@
       "district_group": "TAMIL NADU|TIRUPPUR",
       "lat": 10.8385,
       "lon": 77.408,
-      "geo_name": "Tiruppur"
+      "geo_name": "Tiruppur",
+      "yield_start_date": "2009-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|TIRUVALLUR": {
       "state": "TAMIL NADU",
@@ -838,7 +574,9 @@
       "district_group": "TAMIL NADU|TIRUVALLUR",
       "lat": 13.2396,
       "lon": 79.9446,
-      "geo_name": "Thiruvallur"
+      "geo_name": "Thiruvallur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|TIRUVANNAMALAI": {
       "state": "TAMIL NADU",
@@ -846,7 +584,9 @@
       "district_group": "TAMIL NADU|TIRUVANNAMALAI",
       "lat": 12.4337,
       "lon": 79.1687,
-      "geo_name": "Tiruvannamalai"
+      "geo_name": "Tiruvannamalai",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|VELLORE": {
       "state": "TAMIL NADU",
@@ -854,7 +594,9 @@
       "district_group": "TAMIL NADU|VELLORE",
       "lat": 12.8921,
       "lon": 78.9268,
-      "geo_name": "Vellore"
+      "geo_name": "Vellore",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|VILUPPURAM": {
       "state": "TAMIL NADU",
@@ -862,7 +604,9 @@
       "district_group": "TAMIL NADU|VILUPPURAM",
       "lat": 12.1177,
       "lon": 79.522,
-      "geo_name": "Viluppuram"
+      "geo_name": "Viluppuram",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
     },
     "TAMIL NADU|VIRUDHUNAGAR": {
       "state": "TAMIL NADU",
@@ -870,7 +614,129 @@
       "district_group": "TAMIL NADU|VIRUDHUNAGAR",
       "lat": 9.4916,
       "lon": 77.9096,
-      "geo_name": "Virudhunagar"
+      "geo_name": "Virudhunagar",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-03-31"
+    },
+    "ANDHRA PRADESH|ANANTAPUR": {
+      "state": "ANDHRA PRADESH",
+      "district": "ANANTAPUR",
+      "district_group": "ANDHRA PRADESH|ANANTAPUR",
+      "lat": 14.4827,
+      "lon": 77.5788,
+      "geo_name": "Anantapur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|CHITTOOR": {
+      "state": "ANDHRA PRADESH",
+      "district": "CHITTOOR",
+      "district_group": "ANDHRA PRADESH|CHITTOOR",
+      "lat": 13.4691,
+      "lon": 79.012,
+      "geo_name": "Chittoor",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|EAST GODAVARI": {
+      "state": "ANDHRA PRADESH",
+      "district": "EAST GODAVARI",
+      "district_group": "ANDHRA PRADESH|EAST GODAVARI",
+      "lat": 17.1972,
+      "lon": 82.0123,
+      "geo_name": "East Godavari",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|GUNTUR": {
+      "state": "ANDHRA PRADESH",
+      "district": "GUNTUR",
+      "district_group": "ANDHRA PRADESH|GUNTUR",
+      "lat": 16.2946,
+      "lon": 80.0972,
+      "geo_name": "Guntur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|KRISHNA": {
+      "state": "ANDHRA PRADESH",
+      "district": "KRISHNA",
+      "district_group": "ANDHRA PRADESH|KRISHNA",
+      "lat": 16.5657,
+      "lon": 80.8055,
+      "geo_name": "Krishna",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|KURNOOL": {
+      "state": "ANDHRA PRADESH",
+      "district": "KURNOOL",
+      "district_group": "ANDHRA PRADESH|KURNOOL",
+      "lat": 15.5351,
+      "lon": 78.0069,
+      "geo_name": "Kurnool",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|PRAKASAM": {
+      "state": "ANDHRA PRADESH",
+      "district": "PRAKASAM",
+      "district_group": "ANDHRA PRADESH|PRAKASAM",
+      "lat": 15.6214,
+      "lon": 79.5176,
+      "geo_name": "Prakasam",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|SPSR NELLORE": {
+      "state": "ANDHRA PRADESH",
+      "district": "SPSR NELLORE",
+      "district_group": "ANDHRA PRADESH|SPSR NELLORE",
+      "lat": 14.4228,
+      "lon": 79.7358,
+      "geo_name": "Sri Potti Sriramulu Nellore",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|SRIKAKULAM": {
+      "state": "ANDHRA PRADESH",
+      "district": "SRIKAKULAM",
+      "district_group": "ANDHRA PRADESH|SRIKAKULAM",
+      "lat": 18.5968,
+      "lon": 84.0191,
+      "geo_name": "Srikakulam",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|VISAKHAPATNAM": {
+      "state": "ANDHRA PRADESH",
+      "district": "VISAKHAPATNAM",
+      "district_group": "ANDHRA PRADESH|VISAKHAPATNAM",
+      "lat": 17.8928,
+      "lon": 82.6924,
+      "geo_name": "Visakhapatnam",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|VIZIANAGARAM": {
+      "state": "ANDHRA PRADESH",
+      "district": "VIZIANAGARAM",
+      "district_group": "ANDHRA PRADESH|VIZIANAGARAM",
+      "lat": 18.4633,
+      "lon": 83.3834,
+      "geo_name": "Vizianagaram",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "ANDHRA PRADESH|WEST GODAVARI": {
+      "state": "ANDHRA PRADESH",
+      "district": "WEST GODAVARI",
+      "district_group": "ANDHRA PRADESH|WEST GODAVARI",
+      "lat": 16.8998,
+      "lon": 81.4094,
+      "geo_name": "West Godavari",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "TELANGANA|ADILABAD": {
       "state": "TELANGANA",
@@ -878,7 +744,9 @@
       "district_group": "TELANGANA|ADILABAD",
       "lat": 19.5158,
       "lon": 78.574,
-      "geo_name": "Adilabad"
+      "geo_name": "Adilabad",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "TELANGANA|KARIMNAGAR": {
       "state": "TELANGANA",
@@ -886,7 +754,9 @@
       "district_group": "TELANGANA|KARIMNAGAR",
       "lat": 18.376,
       "lon": 79.2449,
-      "geo_name": "Karimnagar"
+      "geo_name": "Karimnagar",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "TELANGANA|KHAMMAM": {
       "state": "TELANGANA",
@@ -894,7 +764,9 @@
       "district_group": "TELANGANA|KHAMMAM",
       "lat": 17.2094,
       "lon": 80.3654,
-      "geo_name": "Khammam"
+      "geo_name": "Khammam",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "TELANGANA|MAHABUBNAGAR": {
       "state": "TELANGANA",
@@ -902,7 +774,9 @@
       "district_group": "TELANGANA|MAHABUBNAGAR",
       "lat": 16.7533,
       "lon": 77.9957,
-      "geo_name": "Mahabubnagar"
+      "geo_name": "Mahabubnagar",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "TELANGANA|MEDAK": {
       "state": "TELANGANA",
@@ -910,7 +784,9 @@
       "district_group": "TELANGANA|MEDAK",
       "lat": 17.9554,
       "lon": 78.2569,
-      "geo_name": "Medak"
+      "geo_name": "Medak",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "TELANGANA|NALGONDA": {
       "state": "TELANGANA",
@@ -918,7 +794,9 @@
       "district_group": "TELANGANA|NALGONDA",
       "lat": 16.876,
       "lon": 79.2009,
-      "geo_name": "Nalgonda"
+      "geo_name": "Nalgonda",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "TELANGANA|NIZAMABAD": {
       "state": "TELANGANA",
@@ -926,7 +804,9 @@
       "district_group": "TELANGANA|NIZAMABAD",
       "lat": 18.6959,
       "lon": 78.2131,
-      "geo_name": "Nizamabad"
+      "geo_name": "Nizamabad",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     },
     "TELANGANA|RANGA REDDY": {
       "state": "TELANGANA",
@@ -934,7 +814,359 @@
       "district_group": "TELANGANA|RANGA REDDY",
       "lat": 17.1316,
       "lon": 78.4112,
-      "geo_name": "Rangareddy"
+      "geo_name": "Rangareddy",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|AHMEDNAGAR": {
+      "state": "MAHARASHTRA",
+      "district": "AHMEDNAGAR",
+      "district_group": "MAHARASHTRA|AHMEDNAGAR",
+      "lat": 19.2041,
+      "lon": 74.6779,
+      "geo_name": "Ahmadnagar",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|AKOLA": {
+      "state": "MAHARASHTRA",
+      "district": "AKOLA",
+      "district_group": "MAHARASHTRA|AKOLA",
+      "lat": 20.7494,
+      "lon": 77.0539,
+      "geo_name": "Akola",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-12-31"
+    },
+    "MAHARASHTRA|AMRAVATI": {
+      "state": "MAHARASHTRA",
+      "district": "AMRAVATI",
+      "district_group": "MAHARASHTRA|AMRAVATI",
+      "lat": 21.1886,
+      "lon": 77.5724,
+      "geo_name": "Amravati",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|BEED": {
+      "state": "MAHARASHTRA",
+      "district": "BEED",
+      "district_group": "MAHARASHTRA|BEED",
+      "lat": 18.9478,
+      "lon": 75.8395,
+      "geo_name": "Bid",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|BHANDARA": {
+      "state": "MAHARASHTRA",
+      "district": "BHANDARA",
+      "district_group": "MAHARASHTRA|BHANDARA",
+      "lat": 21.1101,
+      "lon": 79.7675,
+      "geo_name": "Bhandara",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-12-31"
+    },
+    "MAHARASHTRA|BULDHANA": {
+      "state": "MAHARASHTRA",
+      "district": "BULDHANA",
+      "district_group": "MAHARASHTRA|BULDHANA",
+      "lat": 20.5117,
+      "lon": 76.409,
+      "geo_name": "Buldana",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|CHANDRAPUR": {
+      "state": "MAHARASHTRA",
+      "district": "CHANDRAPUR",
+      "district_group": "MAHARASHTRA|CHANDRAPUR",
+      "lat": 20.1185,
+      "lon": 79.4442,
+      "geo_name": "Chandrapur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|CHHATRAPATI SAMBHAJINAGAR": {
+      "state": "MAHARASHTRA",
+      "district": "CHHATRAPATI SAMBHAJINAGAR",
+      "district_group": "MAHARASHTRA|CHHATRAPATI SAMBHAJINAGAR",
+      "lat": 20.0291,
+      "lon": 75.2816,
+      "geo_name": "Aurangabad",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|DHARASHIV": {
+      "state": "MAHARASHTRA",
+      "district": "DHARASHIV",
+      "district_group": "MAHARASHTRA|DHARASHIV",
+      "lat": 18.1896,
+      "lon": 76.0397,
+      "geo_name": "Osmanabad",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|DHULE": {
+      "state": "MAHARASHTRA",
+      "district": "DHULE",
+      "district_group": "MAHARASHTRA|DHULE",
+      "lat": 21.1103,
+      "lon": 74.6015,
+      "geo_name": "Dhule",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|GADCHIROLI": {
+      "state": "MAHARASHTRA",
+      "district": "GADCHIROLI",
+      "district_group": "MAHARASHTRA|GADCHIROLI",
+      "lat": 19.7855,
+      "lon": 80.2413,
+      "geo_name": "Gadchiroli",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|GONDIA": {
+      "state": "MAHARASHTRA",
+      "district": "GONDIA",
+      "district_group": "MAHARASHTRA|GONDIA",
+      "lat": 21.1667,
+      "lon": 80.2207,
+      "geo_name": "Gondiya",
+      "yield_start_date": "1999-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|HINGOLI": {
+      "state": "MAHARASHTRA",
+      "district": "HINGOLI",
+      "district_group": "MAHARASHTRA|HINGOLI",
+      "lat": 19.6453,
+      "lon": 77.106,
+      "geo_name": "Hingoli",
+      "yield_start_date": "1999-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|JALGAON": {
+      "state": "MAHARASHTRA",
+      "district": "JALGAON",
+      "district_group": "MAHARASHTRA|JALGAON",
+      "lat": 20.9386,
+      "lon": 75.4882,
+      "geo_name": "Jalgaon",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|JALNA": {
+      "state": "MAHARASHTRA",
+      "district": "JALNA",
+      "district_group": "MAHARASHTRA|JALNA",
+      "lat": 19.8145,
+      "lon": 75.9833,
+      "geo_name": "Jalna",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|KOLHAPUR": {
+      "state": "MAHARASHTRA",
+      "district": "KOLHAPUR",
+      "district_group": "MAHARASHTRA|KOLHAPUR",
+      "lat": 16.4704,
+      "lon": 74.1612,
+      "geo_name": "Kolhapur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|LATUR": {
+      "state": "MAHARASHTRA",
+      "district": "LATUR",
+      "district_group": "MAHARASHTRA|LATUR",
+      "lat": 18.3748,
+      "lon": 76.7617,
+      "geo_name": "Latur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|MUMBAI": {
+      "state": "MAHARASHTRA",
+      "district": "MUMBAI",
+      "district_group": "MAHARASHTRA|MUMBAI",
+      "lat": 18.9807,
+      "lon": 72.8338,
+      "geo_name": "Mumbai",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "1997-12-31"
+    },
+    "MAHARASHTRA|NAGPUR": {
+      "state": "MAHARASHTRA",
+      "district": "NAGPUR",
+      "district_group": "MAHARASHTRA|NAGPUR",
+      "lat": 21.1769,
+      "lon": 79.088,
+      "geo_name": "Nagpur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|NANDED": {
+      "state": "MAHARASHTRA",
+      "district": "NANDED",
+      "district_group": "MAHARASHTRA|NANDED",
+      "lat": 19.1167,
+      "lon": 77.6247,
+      "geo_name": "Nanded",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|NANDURBAR": {
+      "state": "MAHARASHTRA",
+      "district": "NANDURBAR",
+      "district_group": "MAHARASHTRA|NANDURBAR",
+      "lat": 21.5503,
+      "lon": 74.2197,
+      "geo_name": "Nandurbar",
+      "yield_start_date": "1999-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|NASHIK": {
+      "state": "MAHARASHTRA",
+      "district": "NASHIK",
+      "district_group": "MAHARASHTRA|NASHIK",
+      "lat": 20.2597,
+      "lon": 74.0726,
+      "geo_name": "Nashik",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|PALGHAR": {
+      "state": "MAHARASHTRA",
+      "district": "PALGHAR",
+      "district_group": "MAHARASHTRA|PALGHAR",
+      "lat": 19.7914,
+      "lon": 73.0166,
+      "geo_name": "Palghar",
+      "yield_start_date": "2011-01-01",
+      "yield_end_date": "2014-12-31"
+    },
+    "MAHARASHTRA|PARBHANI": {
+      "state": "MAHARASHTRA",
+      "district": "PARBHANI",
+      "district_group": "MAHARASHTRA|PARBHANI",
+      "lat": 19.2695,
+      "lon": 76.6969,
+      "geo_name": "Parbhani",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|PUNE": {
+      "state": "MAHARASHTRA",
+      "district": "PUNE",
+      "district_group": "MAHARASHTRA|PUNE",
+      "lat": 18.5717,
+      "lon": 74.07,
+      "geo_name": "Pune",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|RAIGAD": {
+      "state": "MAHARASHTRA",
+      "district": "RAIGAD",
+      "district_group": "MAHARASHTRA|RAIGAD",
+      "lat": 18.5093,
+      "lon": 73.2242,
+      "geo_name": "Raigarh",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-12-31"
+    },
+    "MAHARASHTRA|RATNAGIRI": {
+      "state": "MAHARASHTRA",
+      "district": "RATNAGIRI",
+      "district_group": "MAHARASHTRA|RATNAGIRI",
+      "lat": 17.2734,
+      "lon": 73.4573,
+      "geo_name": "Ratnagiri",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-12-31"
+    },
+    "MAHARASHTRA|SANGLI": {
+      "state": "MAHARASHTRA",
+      "district": "SANGLI",
+      "district_group": "MAHARASHTRA|SANGLI",
+      "lat": 17.1109,
+      "lon": 74.7832,
+      "geo_name": "Sangli",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|SATARA": {
+      "state": "MAHARASHTRA",
+      "district": "SATARA",
+      "district_group": "MAHARASHTRA|SATARA",
+      "lat": 17.6661,
+      "lon": 74.1734,
+      "geo_name": "Satara",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|SINDHUDURG": {
+      "state": "MAHARASHTRA",
+      "district": "SINDHUDURG",
+      "district_group": "MAHARASHTRA|SINDHUDURG",
+      "lat": 16.1332,
+      "lon": 73.74,
+      "geo_name": "Sindhudurg",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|SOLAPUR": {
+      "state": "MAHARASHTRA",
+      "district": "SOLAPUR",
+      "district_group": "MAHARASHTRA|SOLAPUR",
+      "lat": 17.792,
+      "lon": 75.4847,
+      "geo_name": "Solapur",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|THANE": {
+      "state": "MAHARASHTRA",
+      "district": "THANE",
+      "district_group": "MAHARASHTRA|THANE",
+      "lat": 19.36,
+      "lon": 73.3279,
+      "geo_name": "Thane",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2014-12-31"
+    },
+    "MAHARASHTRA|WARDHA": {
+      "state": "MAHARASHTRA",
+      "district": "WARDHA",
+      "district_group": "MAHARASHTRA|WARDHA",
+      "lat": 20.7963,
+      "lon": 78.5882,
+      "geo_name": "Wardha",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|WASHIM": {
+      "state": "MAHARASHTRA",
+      "district": "WASHIM",
+      "district_group": "MAHARASHTRA|WASHIM",
+      "lat": 20.2401,
+      "lon": 77.2205,
+      "geo_name": "Washim",
+      "yield_start_date": "1999-01-01",
+      "yield_end_date": "2015-03-31"
+    },
+    "MAHARASHTRA|YAVATMAL": {
+      "state": "MAHARASHTRA",
+      "district": "YAVATMAL",
+      "district_group": "MAHARASHTRA|YAVATMAL",
+      "lat": 20.0845,
+      "lon": 78.1628,
+      "geo_name": "Yavatmal",
+      "yield_start_date": "1997-01-01",
+      "yield_end_date": "2015-03-31"
     }
   }
 }

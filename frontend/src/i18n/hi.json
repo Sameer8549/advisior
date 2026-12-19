@@ -795,7 +795,8 @@
       "rainMonthSummary": "{count} वर्षों में {month} की औसत बारिश {mean} मिमी रही (अधिकतम {max} मिमी {maxYr} में, न्यूनतम {min} मिमी {minYr} में)। नवीनतम {latestYr}: {latest} मिमी। अगले 7 दिन: {fc} मिमी।",
       "yieldAnalysisSummary": "{count} सत्रों ({scope}) में नवीनतम {latestYear} उपज {latestVal} किग्रा/हेक्टेयर (5-वर्षीय औसत {ma5} किग्रा/हेक्टेयर, प्रवृत्ति {trend}%/वर्ष) है।",
       "priceAnalysisSummary": "एमएसपी {count} चक्रों में ₹{first}/क्विंटल से ₹{last}/क्विंटल तक रहा। नवीनतम वर्तमान मंडी मॉडल: {mandi}।",
-      "noDataFiltered": "इस फ़िल्टर के लिए कोई मिलान करने योग्य रिकॉर्ड नहीं हैं।"
+      "noDataFiltered": "इस फ़िल्टर के लिए कोई मिलान करने योग्य रिकॉर्ड नहीं हैं।",
+      "historyUnavailable": "आपके ज़िले का इतिहास अभी उपलब्ध नहीं है।"
     },
     "soilAutoDetect": {
       "button": "मेरी मिट्टी स्वतः पहचानें",
@@ -833,7 +834,7 @@
       "decreasesRisk": "जोखिम घटाता है",
       "abstainedPrefix": "जोखिम अनुमान उपलब्ध नहीं:",
       "abstainedReasonState": "यह राज्य प्रशिक्षण डेटा से बाहर है।",
-      "abstainedReasonData": "आवश्यक मौसम या मिट्टी जानकारी उपलब्ध नहीं है।",
+      "abstainedReasonData": "आपके ज़िले का इतिहास अभी उपलब्ध नहीं है।",
       "abstainedReasonGeneric": "मॉडल सीमा से बाहर है।",
       "driverLabels": {
         "rain_total": "मौसमी बारिश",
