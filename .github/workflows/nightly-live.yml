@@ -1,0 +1,47 @@
+name: Nightly Live Provider Tests
+
+on:
+  schedule:
+    # 02:30 UTC (08:00 IST) daily
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-live
+  cancel-in-progress: true
+
+jobs:
+  live-providers:
+    name: Budget-capped live contract tests
+    runs-on: ubuntu-latest
+    # Never run against fork PRs
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend deps
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/python -m pip install -r backend/requirements.txt
+      - name: Run budget-capped live provider tests
+        working-directory: backend
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+          GNANI_API_KEY: ${{ secrets.GNANI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          DATA_GOV_IN_API_KEY: ${{ secrets.DATA_GOV_IN_API_KEY }}
+          LIVE_TEST_BUDGET_SARVAM: "10"
+          LIVE_TEST_BUDGET_GNANI: "4"
+          LIVE_TEST_BUDGET_GROQ: "10"
+          LIVE_TEST_BUDGET_DATA_GOV_IN: "8"
+          LIVE_TEST_BUDGET_OPEN_METEO: "12"
+        run: |
+          .venv/bin/python -m pytest -m live -q --tb=short

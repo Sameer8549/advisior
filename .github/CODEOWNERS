@@ -1,0 +1,12 @@
+# Default repository owner
+* @Sameer8549
+
+# High-sensitivity governance, agronomy data, CI, and review console
+/.github/workflows/ @Sameer8549
+/backend/app/data/ @Sameer8549
+/backend/app/routers/review.py @Sameer8549
+/backend/app/services/expert_review.py @Sameer8549
+/backend/app/services/feature_flags.py @Sameer8549
+/backend/app/observability.py @Sameer8549
+/docs/RULES_CHANGELOG.md @Sameer8549
+/docs/SLO.md @Sameer8549

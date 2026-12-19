@@ -225,6 +225,203 @@ class SQLiteStorageAdapter(StorageAdapter):
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS expert_review_items (
+                    item_id TEXT PRIMARY KEY,
+                    file_name TEXT NOT NULL,
+                    json_path TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    proposed_value_json TEXT,
+                    reviewer_name TEXT NOT NULL,
+                    institution TEXT NOT NULL,
+                    notes TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS expert_review_audit_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    item_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    actor TEXT NOT NULL,
+                    institution TEXT NOT NULL,
+                    before_json TEXT,
+                    after_json TEXT,
+                    notes TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS expert_review_signoff (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    reviewer_name TEXT NOT NULL,
+                    institution TEXT NOT NULL,
+                    rules_version TEXT NOT NULL,
+                    reviewed_at TEXT NOT NULL
+                )
+                """
+            )
+
+    def list_review_decisions(self) -> dict[str, dict[str, Any]]:
+        """Load persisted expert review decisions keyed by item_id."""
+        import json
+
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT item_id, file_name, json_path, status, proposed_value_json, "
+                "reviewer_name, institution, notes, updated_at FROM expert_review_items"
+            ).fetchall()
+        out: dict[str, dict[str, Any]] = {}
+        for r in rows:
+            raw_prop = r["proposed_value_json"]
+            prop = json.loads(str(raw_prop)) if raw_prop else None
+            out[str(r["item_id"])] = {
+                "item_id": str(r["item_id"]),
+                "file": str(r["file_name"]),
+                "json_path": str(r["json_path"]),
+                "status": str(r["status"]),
+                "proposed_value": prop,
+                "reviewer_name": str(r["reviewer_name"]),
+                "institution": str(r["institution"]),
+                "notes": str(r["notes"]),
+                "updated_at": str(r["updated_at"]),
+            }
+        return out
+
+    def record_review_decision(
+        self,
+        *,
+        item_id: str,
+        file_name: str,
+        json_path: str,
+        action: str,
+        reviewer_name: str,
+        institution: str,
+        notes: str,
+        before_value: Any,
+        proposed_value: Any,
+        now_iso: str,
+    ) -> dict[str, Any]:
+        """Upsert review decision and append immutable audit log row."""
+        import json
+
+        prop_json = json.dumps(proposed_value, ensure_ascii=False) if proposed_value is not None else None
+        before_json = json.dumps(before_value, ensure_ascii=False) if before_value is not None else None
+        after_json = prop_json if action == "edited" else before_json
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO expert_review_items (
+                    item_id, file_name, json_path, status, proposed_value_json,
+                    reviewer_name, institution, notes, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(item_id) DO UPDATE SET
+                    status = excluded.status,
+                    proposed_value_json = excluded.proposed_value_json,
+                    reviewer_name = excluded.reviewer_name,
+                    institution = excluded.institution,
+                    notes = excluded.notes,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    item_id,
+                    file_name,
+                    json_path,
+                    action,
+                    prop_json,
+                    reviewer_name,
+                    institution,
+                    notes,
+                    now_iso,
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO expert_review_audit_log (
+                    item_id, action, actor, institution, before_json, after_json, notes, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (item_id, action, reviewer_name, institution, before_json, after_json, notes, now_iso),
+            )
+        return {
+            "item_id": item_id,
+            "file": file_name,
+            "json_path": json_path,
+            "status": action,
+            "proposed_value": proposed_value,
+            "reviewer_name": reviewer_name,
+            "institution": institution,
+            "notes": notes,
+            "updated_at": now_iso,
+        }
+
+    def list_review_audit_log(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Return newest-first append-only expert review audit entries."""
+        import json
+
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT id, item_id, action, actor, institution, before_json, after_json, notes, created_at "
+                "FROM expert_review_audit_log ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [
+            {
+                "id": int(r["id"]),
+                "item_id": str(r["item_id"]),
+                "action": str(r["action"]),
+                "actor": str(r["actor"]),
+                "institution": str(r["institution"]),
+                "before": json.loads(str(r["before_json"])) if r["before_json"] else None,
+                "after": json.loads(str(r["after_json"])) if r["after_json"] else None,
+                "notes": str(r["notes"]),
+                "created_at": str(r["created_at"]),
+            }
+            for r in rows
+        ]
+
+    def record_review_signoff(
+        self,
+        *,
+        reviewer_name: str,
+        institution: str,
+        rules_version: str,
+        reviewed_at: str,
+    ) -> dict[str, Any]:
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT INTO expert_review_signoff (reviewer_name, institution, rules_version, reviewed_at) "
+                "VALUES (?, ?, ?, ?)",
+                (reviewer_name, institution, rules_version, reviewed_at),
+            )
+        return {
+            "reviewer_name": reviewer_name,
+            "institution": institution,
+            "rules_version": rules_version,
+            "reviewed_at": reviewed_at,
+        }
+
+    def get_latest_review_signoff(self) -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT reviewer_name, institution, rules_version, reviewed_at "
+                "FROM expert_review_signoff ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        if not row:
+            return None
+        return {
+            "reviewer_name": str(row["reviewer_name"]),
+            "institution": str(row["institution"]),
+            "rules_version": str(row["rules_version"]),
+            "reviewed_at": str(row["reviewed_at"]),
+        }
 
     def get_archive_cache(self, cache_key: str, max_age_s: float) -> tuple[str, str, float] | None:
         """Fetch cached Open-Meteo archive JSON if present and within TTL."""

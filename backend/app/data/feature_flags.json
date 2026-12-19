@@ -1,0 +1,105 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-19",
+  "flags": [
+    {
+      "key": "ask_trends_tool",
+      "enabled": false,
+      "default": false,
+      "description": "Enable historical trend lookup tool inside Ask the Advisor.",
+      "owner": "advisior-core",
+      "tests_gate": "backend/tests/test_ask.py",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "season_risk_ranking",
+      "enabled": false,
+      "default": false,
+      "description": "Allow season-risk ML model to adjust crop ranking (display-only until baselines beaten in both LOYO & LDGO).",
+      "owner": "advisior-ml",
+      "tests_gate": "backend/tests/test_season_risk.py",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "soil_test_scoring",
+      "enabled": false,
+      "default": false,
+      "description": "Enable Soil Health Card lab-value ranking weights in recommendations.",
+      "owner": "advisior-agronomy",
+      "tests_gate": "backend/tests/test_soil_test.py",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "income_history_bands",
+      "enabled": false,
+      "default": false,
+      "description": "Display constant-rupee historical gross income bands in Breakdown and Compare.",
+      "owner": "advisior-data",
+      "tests_gate": "backend/tests/test_income_history.py",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "field_today_actions",
+      "enabled": false,
+      "default": false,
+      "description": "Enable deterministic daily Today actions for saved fields.",
+      "owner": "advisior-core",
+      "tests_gate": "backend/tests/test_field_today.py",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "soil_3d_cross_section",
+      "enabled": false,
+      "default": false,
+      "description": "Enable lazy-loaded 3D soil block cross-section (2D SVG fallback always available).",
+      "owner": "advisior-ui",
+      "tests_gate": "frontend/src/tests/fieldCrossSection.test.tsx",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "soilgrids_auto_detect",
+      "enabled": false,
+      "default": false,
+      "description": "Enable SoilGrids India auto-detect suggestion button on Q1.",
+      "owner": "advisior-data",
+      "tests_gate": "backend/tests/test_soil_estimate.py",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "whatsapp_webhook",
+      "enabled": false,
+      "default": false,
+      "description": "Enable WhatsApp webhook endpoint (also requires WHATSAPP_ENABLED=true).",
+      "owner": "advisior-integrations",
+      "tests_gate": "backend/tests/test_whatsapp.py",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "whatsapp_voice_replies",
+      "enabled": false,
+      "default": false,
+      "description": "Enable optional Sarvam Opus voice-note replies on WhatsApp.",
+      "owner": "advisior-integrations",
+      "tests_gate": "backend/tests/test_whatsapp.py",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "expert_review_console",
+      "enabled": false,
+      "default": false,
+      "description": "Enable token-protected internal expert review console for TODO-VERIFY items.",
+      "owner": "advisior-agronomy",
+      "tests_gate": "backend/tests/test_expert_review.py",
+      "updated_at": "2026-12-19"
+    },
+    {
+      "key": "sentry_error_reporting",
+      "enabled": false,
+      "default": false,
+      "description": "Enable scrubbed Sentry-compatible error reporting (also requires SENTRY_ENABLED=true & SENTRY_DSN).",
+      "owner": "advisior-ops",
+      "tests_gate": "backend/tests/test_observability.py",
+      "updated_at": "2026-12-19"
+    }
+  ]
+}

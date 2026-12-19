@@ -646,6 +646,15 @@ export interface RecommendResponse {
   soil_test_effect?: SoilTestEffect[] | null;
 }
 
+export interface ReviewDecisionRequest {
+  action: "approved" | "edited" | "rejected";
+  reviewer_name: string;
+  institution: string;
+  notes?: string;
+  proposed_value?: Record<string, unknown> | null;
+  record_signoff?: boolean;
+}
+
 export interface SavedFieldCreate {
   anonymous_id: string;
   field_label?: string;
@@ -1040,6 +1049,9 @@ export interface ApiOperations {
     get: { request: unknown; response: SavedFieldOut[] };
     post: { request: SavedFieldCreate; response: SavedFieldOut };
   };
+  "/v1/flags": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
   "/v1/health": {
     get: { request: unknown; response: Record<string, unknown> };
   };
@@ -1083,6 +1095,21 @@ export interface ApiOperations {
   "/v1/recommend": {
     post: { request: RecommendRequest; response: RecommendResponse };
   };
+  "/v1/review/audit": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/v1/review/badge": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/v1/review/export": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/v1/review/items": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/v1/review/items/{item_id}": {
+    post: { request: ReviewDecisionRequest; response: Record<string, unknown> };
+  };
   "/v1/share/text": {
     get: { request: unknown; response: ShareTextResponse };
   };
@@ -1097,6 +1124,9 @@ export interface ApiOperations {
   };
   "/v1/understand": {
     post: { request: VoiceUnderstandRequest; response: VoiceUnderstandResponse };
+  };
+  "/v1/version": {
+    get: { request: unknown; response: Record<string, unknown> };
   };
   "/v1/voice/speak": {
     post: { request: VoiceSpeakRequest; response: VoiceSpeakResponse };

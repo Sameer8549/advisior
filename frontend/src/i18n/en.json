@@ -930,6 +930,10 @@
     "whatsappSticky": {
       "label": "WhatsApp",
       "aria": "Open Crop Advisor on WhatsApp (pre-filled with hi)"
+    },
+    "reviewBadge": {
+      "reviewedBy": "Reviewed by {name} ({institution}) on {date}",
+      "reviewPending": "Expert review pending"
     }
   }
 }

@@ -931,6 +931,10 @@
     "whatsappSticky": {
       "label": "ವಾಟ್ಸಾಪ್",
       "aria": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಬೆಳೆ ಸಲಹೆಗಾರ ತೆರೆಯಿರಿ"
+    },
+    "reviewBadge": {
+      "reviewedBy": "{date} ರಂದು {name} ({institution}) ಅವರಿಂದ ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
+      "reviewPending": "ತಜ್ಞರ ಪರಿಶೀಲನೆ ಬಾಕಿಯಿದೆ"
     }
   }
 }

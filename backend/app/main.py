@@ -15,17 +15,20 @@ from fastapi.responses import JSONResponse
 
 from app.config import Settings, get_settings
 from app.middleware import SecurityAndLoggingMiddleware, SlidingWindowRateLimiter
+from app.observability import configure_observability_logging, init_optional_sentry
 from app.providers.registry import ProviderRegistry
 from app.routers import (
     ask,
     community,
     crops,
+    flags,
     health,
     insights,
     languages,
     mandi,
     planner,
     push,
+    review,
     soil,
     soil_card,
     voice,
@@ -57,6 +60,8 @@ def create_app(
     """Application factory enabling clean configuration and transport overrides in tests."""
     _configure_logging()
     cfg = settings or get_settings()
+    configure_observability_logging(cfg)
+    sentry_status = init_optional_sentry(cfg)
 
     @asynccontextmanager
     async def lifespan(app_instance: FastAPI):
@@ -130,6 +135,7 @@ def create_app(
     app.state.ttl_cache = {}
     app.state.storage = build_storage_adapter(cfg)
     app.state.providers = ProviderRegistry(cfg, transport=provider_transport)
+    app.state.sentry_status = sentry_status
 
     limiter = SlidingWindowRateLimiter(
         max_requests=cfg.RATE_LIMIT_MAX_REQUESTS,
@@ -182,6 +188,8 @@ def create_app(
     app.include_router(push.router)
     app.include_router(soil.router)
     app.include_router(community.router)
+    app.include_router(flags.router)
+    app.include_router(review.router)
     app.include_router(whatsapp.router)
     return app
 

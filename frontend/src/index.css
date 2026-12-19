@@ -8622,6 +8622,17 @@ a.ask-kcc-link {
   transition-duration: 0.01ms !important;
 }
 
+.reviewed-signoff-badge {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: var(--lime);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -8681,6 +8692,17 @@ a.ask-kcc-link {
 
 .wa-sticky-label {
   white-space: nowrap;
+}
+
+.reviewed-signoff-badge {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: var(--lime);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
 }
 
 @media (prefers-reduced-motion: reduce) {

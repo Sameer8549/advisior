@@ -2,6 +2,7 @@ import { I18N_COPY, type Locale } from "../i18n";
 import type { FriendlySourceItem } from "../engine/whyAnalysis";
 import { BottomSheet } from "./BottomSheet";
 import { formatClockTime } from "./ProvenanceChip";
+import { ReviewedBadge } from "./ReviewedBadge";
 
 export function SourcesSheet({
   locale,
@@ -24,6 +25,7 @@ export function SourcesSheet({
       sheetClass="info-sheet-scroll sources-sheet"
       title={ts.title}
     >
+      <ReviewedBadge locale={locale} />
       <div className="sources-sheet-list" data-testid="sources-sheet-list">
         {sources.map((src) => {
           const statusLabel =

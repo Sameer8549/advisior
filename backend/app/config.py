@@ -150,6 +150,21 @@ class Settings(BaseSettings):
     WHATSAPP_PUBLIC_MEDIA_BASE_URL: str = ""
     WHATSAPP_PUBLIC_APP_URL: str = ""
 
+    # Observability & optional Sentry-compatible reporting (strictly off by default)
+    GIT_SHA: str = ""
+    BUILD_TIME: str = ""
+    SENTRY_ENABLED: bool = False
+    SENTRY_DSN: str = ""
+    SENTRY_ENVIRONMENT: str = "development"
+    SENTRY_TRACES_SAMPLE_RATE: float = Field(default=0.0, ge=0.0, le=1.0)
+
+    # Feature flags override JSON (strictly validated; empty uses feature_flags.json defaults)
+    FEATURE_FLAGS_OVERRIDES_JSON: str = ""
+
+    # Internal Expert Review Console (disabled by default; fails closed without token)
+    EXPERT_REVIEW_ENABLED: bool = False
+    EXPERT_REVIEW_TOKEN: str = ""
+
     # Provider runtime & live-test budgets
     PROVIDER_TIMEOUT_SECONDS: float = Field(default=15.0, ge=1.0, le=120.0)
     PROVIDER_PROBE_TTL_SECONDS: float = Field(default=60.0, ge=1.0, le=600.0)
@@ -193,6 +208,8 @@ class Settings(BaseSettings):
             self.WHATSAPP_META_VERIFY_TOKEN,
             self.WHATSAPP_TWILIO_AUTH_TOKEN,
             self.WHATSAPP_PHONE_HASH_SALT,
+            self.SENTRY_DSN,
+            self.EXPERT_REVIEW_TOKEN,
         ]
         return [val.strip() for val in raw if val and val.strip()]
 

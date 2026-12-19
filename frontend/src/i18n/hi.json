@@ -931,6 +931,10 @@
     "whatsappSticky": {
       "label": "व्हाट्सऐप",
       "aria": "व्हाट्सऐप पर फसल सलाहकार खोलें"
+    },
+    "reviewBadge": {
+      "reviewedBy": "{name} ({institution}) द्वारा {date} को समीक्षित",
+      "reviewPending": "विशेषज्ञ समीक्षा लंबित"
     }
   }
 }

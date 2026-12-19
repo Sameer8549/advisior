@@ -82,6 +82,17 @@ import { WhatsAppStickyButton } from "./components/WhatsAppStickyButton";
 const DevPlantsScreen = lazy(() =>
   import("./screens/DevPlantsScreen").then((m) => ({ default: m.DevPlantsScreen })),
 );
+const ExpertReviewScreen = lazy(() =>
+  import("./screens/ExpertReviewScreen").then((m) => ({ default: m.ExpertReviewScreen })),
+);
+
+function isReviewConsoleRoute(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.location.pathname === "/internal/review" &&
+    import.meta.env.VITE_ENABLE_REVIEW_CONSOLE === "1"
+  );
+}
 
 function isDevPlantsRoute(): boolean {
   if (typeof window === "undefined") return false;
@@ -111,7 +122,10 @@ type NavHistoryState = {
 
 export default function App() {
   const devPlantsInitial = isDevPlantsRoute();
-  const [screen, setScreen] = useState<Screen>(devPlantsInitial ? "dev-plants" : "language");
+  const reviewConsoleInitial = isReviewConsoleRoute();
+  const [screen, setScreen] = useState<Screen>(
+    devPlantsInitial ? "dev-plants" : reviewConsoleInitial ? "internal-review" : "language",
+  );
   const [offlineMode, setOfflineMode] = useState(false);
   const [retryingServer, setRetryingServer] = useState(false);
   const [locale, setLocale] = useState<Locale>("en");
@@ -821,6 +835,14 @@ export default function App() {
         {screen === "dev-plants" && isDevPlantsRoute() && (
           <DevPlantsScreen
             locale={locale}
+            onBack={() => {
+              window.history.replaceState(null, "", "/");
+              navigate("language", undefined, true);
+            }}
+          />
+        )}
+        {screen === "internal-review" && isReviewConsoleRoute() && (
+          <ExpertReviewScreen
             onBack={() => {
               window.history.replaceState(null, "", "/");
               navigate("language", undefined, true);

@@ -7,6 +7,7 @@ import logging
 import time
 import uuid
 from collections import defaultdict, deque
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import Request
@@ -139,6 +140,8 @@ class SecurityAndLoggingMiddleware:
             logger.info(
                 json.dumps(
                     {
+                        "ts": datetime.now(UTC).isoformat(),
+                        "level": "ERROR" if code >= 500 else "WARNING" if code >= 400 else "INFO",
                         "event": "http_request",
                         "request_id": request_id,
                         "method": method,

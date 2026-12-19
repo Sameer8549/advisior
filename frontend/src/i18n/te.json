@@ -931,6 +931,10 @@
     "whatsappSticky": {
       "label": "వాట్సాప్",
       "aria": "వాట్సాప్‌లో పంట సలహాదారు తెరవండి"
+    },
+    "reviewBadge": {
+      "reviewedBy": "{date}న {name} ({institution}) ద్వారా సమీక్షించబడింది",
+      "reviewPending": "నిపుణుల సమీక్ష పెండింగ్‌లో ఉంది"
     }
   }
 }
