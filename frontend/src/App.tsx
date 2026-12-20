@@ -507,6 +507,11 @@ export default function App() {
       <div aria-live="polite" className="sr-only">
         {liveAnnouncement}
       </div>
+      {import.meta.env.DEV && (
+        <span aria-label="Development build" className="dev-build-badge" data-testid="dev-badge">
+          DEV
+        </span>
+      )}
       {screen === "splash" && <Splash locale={locale} />}
       {screen === "server-unreachable" && (
         <ServerUnreachableScreen

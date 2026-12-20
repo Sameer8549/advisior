@@ -38,6 +38,13 @@
   --soil-laterite: #8e4a32;
   --soil-clay: #6f5b4a;
   --earth: #c9773a;
+  --sheet-bg: var(--mist);
+  --sheet-surface: #ffffff;
+  --sheet-ink: var(--ink);
+  --sheet-muted: var(--ink-muted);
+  --sheet-border: var(--ink);
+  --sheet-badge-bg: var(--lime);
+  --sheet-on-dark: #ffffff;
   --radius-sheet: 32px;
   --radius-tile: 20px;
   --radius-chip: 12px;
@@ -2821,7 +2828,7 @@
 }
 
 .result-backdrop {
-  z-index: 40;
+  z-index: 60;
 }
 
 .compare-sheet,
@@ -5110,25 +5117,12 @@
 }
 
 .bottom-sheet {
-  color: var(--ink) !important;
-  background: var(--mist) !important;
-}
-
-.bottom-sheet h1,
-.bottom-sheet h2,
-.bottom-sheet h3,
-.bottom-sheet h4,
-.bottom-sheet p,
-.bottom-sheet span,
-.bottom-sheet small,
-.bottom-sheet strong,
-.bottom-sheet label,
-.bottom-sheet a {
-  color: var(--ink) !important;
+  color: var(--sheet-ink);
+  background: var(--sheet-bg);
 }
 
 .bottom-sheet .sheet-heading h2 {
-  color: var(--ink) !important;
+  color: var(--sheet-ink);
 }
 
 .sheet-controls button,
@@ -5137,49 +5131,49 @@
   min-width: 48px;
   min-height: 48px;
   place-items: center;
-  color: var(--ink) !important;
-  background: #ffffff !important;
-  border: 2px solid var(--ink) !important;
+  color: var(--sheet-ink);
+  background: var(--sheet-surface);
+  border: 2px solid var(--sheet-border);
   border-radius: 50%;
 }
 
 .sheet-controls button svg,
 .sheet-heading button svg,
 .bottom-sheet .sheet-icon svg {
-  color: var(--ink) !important;
-  stroke: var(--ink) !important;
+  color: var(--sheet-ink);
+  stroke: var(--sheet-ink);
 }
 
 .bottom-sheet .sheet-controls button,
 .bottom-sheet .sheet-heading button {
-  color: var(--ink) !important;
-  background: #ffffff !important;
-  border: 2px solid var(--ink) !important;
+  color: var(--sheet-ink);
+  background: var(--sheet-surface);
+  border: 2px solid var(--sheet-border);
 }
 
 .bottom-sheet .sheet-controls button svg,
 .bottom-sheet .sheet-heading button svg {
-  color: var(--ink) !important;
-  stroke: var(--ink) !important;
+  color: var(--sheet-ink);
+  stroke: var(--sheet-ink);
 }
 
 .bottom-sheet .voice-chip {
-  color: var(--ink) !important;
-  background: #ffffff !important;
-  border: 2px solid var(--ink) !important;
-  box-shadow: 0 2px 0 var(--ink) !important;
+  color: var(--sheet-ink);
+  background: var(--sheet-surface);
+  border: 2px solid var(--sheet-border);
+  box-shadow: 0 2px 0 var(--sheet-border);
 }
 
 .bottom-sheet .voice-chip[aria-pressed="true"] {
-  color: var(--ink) !important;
-  background: var(--lime) !important;
+  color: var(--sheet-ink);
+  background: var(--sheet-badge-bg);
 }
 
 .bottom-sheet .msp-banner,
 .bottom-sheet .msp-banner div,
 .bottom-sheet .msp-banner small,
 .bottom-sheet .msp-banner strong {
-  color: var(--ink) !important;
+  color: var(--sheet-ink);
 }
 
 .bottom-sheet .provenance-meta,
@@ -5188,93 +5182,107 @@
 .bottom-sheet .mandi-card small,
 .bottom-sheet .mandi-card div,
 .bottom-sheet p {
-  color: var(--ink) !important;
+  color: var(--sheet-ink);
 }
 
 .bottom-sheet .compare-table {
-  color: var(--ink) !important;
+  color: var(--sheet-ink);
 }
 
 .bottom-sheet .compare-head strong.crop-jowar {
-  color: #ffffff !important;
-  background: var(--bougainvillea) !important;
+  color: var(--sheet-on-dark);
+  background: var(--bougainvillea);
 }
 
 .bottom-sheet .compare-head strong.crop-rice {
-  color: #ffffff !important;
-  background: var(--paddy) !important;
+  color: var(--sheet-on-dark);
+  background: var(--paddy);
 }
 
 .bottom-sheet .compare-head strong.crop-ragi {
-  color: #ffffff !important;
-  background: var(--soil-red) !important;
+  color: var(--sheet-on-dark);
+  background: var(--soil-red);
 }
 
 .bottom-sheet .compare-head strong.crop-sugarcane {
-  color: #ffffff !important;
-  background: var(--indigo) !important;
+  color: var(--sheet-on-dark);
+  background: var(--indigo);
 }
 
 .bottom-sheet .compare-head strong.crop-tur {
-  color: var(--ink) !important;
-  background: var(--marigold) !important;
+  color: var(--sheet-ink);
+  background: var(--marigold);
 }
 
 .bottom-sheet .compare-head strong.crop-cotton {
-  color: var(--ink) !important;
-  background: var(--cyan) !important;
+  color: var(--sheet-ink);
+  background: var(--cyan);
 }
 
 .bottom-sheet .compare-head strong.crop-maize {
-  color: var(--ink) !important;
-  background: var(--lime) !important;
+  color: var(--sheet-ink);
+  background: var(--lime);
 }
 
 .bottom-sheet .compare-head strong.crop-groundnut {
-  color: var(--ink) !important;
-  background: var(--earth) !important;
+  color: var(--sheet-ink);
+  background: var(--earth);
 }
 
 .bottom-sheet .compare-head strong .compare-crop-name {
-  color: inherit !important;
+  color: inherit;
 }
 
 .bottom-sheet .compare-head strong.crop-jowar .compare-crop-name,
 .bottom-sheet .compare-head strong.crop-rice .compare-crop-name,
 .bottom-sheet .compare-head strong.crop-ragi .compare-crop-name,
 .bottom-sheet .compare-head strong.crop-sugarcane .compare-crop-name {
-  color: #ffffff !important;
+  color: var(--sheet-on-dark);
 }
 
 .bottom-sheet .compare-head strong.crop-jowar svg,
 .bottom-sheet .compare-head strong.crop-rice svg,
 .bottom-sheet .compare-head strong.crop-ragi svg,
 .bottom-sheet .compare-head strong.crop-sugarcane svg {
-  color: #ffffff !important;
-  stroke: currentColor !important;
+  color: var(--sheet-on-dark);
+  stroke: currentColor;
 }
 
 .bottom-sheet .compare-head strong.crop-tur .compare-crop-name,
 .bottom-sheet .compare-head strong.crop-cotton .compare-crop-name,
 .bottom-sheet .compare-head strong.crop-maize .compare-crop-name,
 .bottom-sheet .compare-head strong.crop-groundnut .compare-crop-name {
-  color: var(--ink) !important;
+  color: var(--sheet-ink);
 }
 
 .bottom-sheet .compare-row > strong {
-  color: var(--ink) !important;
-  background: var(--mist) !important;
+  color: var(--sheet-ink);
+  background: var(--sheet-bg);
 }
 
 .bottom-sheet .compare-row > span {
-  color: var(--ink) !important;
-  background: #ffffff !important;
+  color: var(--sheet-ink);
+  background: var(--sheet-surface);
 }
 
 .bottom-sheet .compare-row b {
-  color: var(--ink) !important;
-  background: var(--lime) !important;
-  border: 1px solid var(--ink) !important;
+  color: var(--sheet-ink);
+  background: var(--sheet-badge-bg);
+  border: 1px solid var(--sheet-border);
+}
+
+.bottom-sheet .share-card.crop-jowar,
+.bottom-sheet .share-card.crop-rice,
+.bottom-sheet .share-card.crop-ragi,
+.bottom-sheet .share-card.crop-sugarcane {
+  color: var(--sheet-on-dark);
+}
+
+.bottom-sheet .share-card.crop-tur,
+.bottom-sheet .share-card.crop-cotton,
+.bottom-sheet .share-card.crop-maize,
+.bottom-sheet .share-card.crop-groundnut {
+  color: var(--sheet-ink);
 }
 
 .sheet-snap-btn svg {
@@ -5374,7 +5382,62 @@ a.ask-kcc-link {
   --ink-muted: #140b24;
   --ink-subtle: #140b24;
   --mist: #ffffff;
+  --sheet-bg: #ffffff;
+  --sheet-surface: #ffffff;
+  --sheet-ink: #0e081a;
+  --sheet-muted: #140b24;
+  --sheet-border: #0e081a;
+  --sheet-on-dark: #ffffff;
   --surface-error: #ffece6;
+}
+
+.dev-build-badge {
+  position: fixed;
+  top: 6px;
+  right: 6px;
+  z-index: 9999;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 2px solid var(--ink);
+  background: var(--marigold);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.settings-build-about {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-top: 8px;
+  background: var(--sheet-surface);
+  color: var(--sheet-ink);
+  border: 2px solid var(--sheet-border);
+  border-radius: var(--radius-chip);
+  font-size: 12px;
+}
+
+.settings-build-about small {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: var(--sheet-ink);
+  text-align: right;
+  word-break: break-all;
+}
+
+.settings-build-footer {
+  margin-top: 16px;
+  padding: 8px 4px 16px;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: var(--ink-muted);
+  word-break: break-all;
 }
 
 /* Short & landscape viewport resilience (568x320, 844x390) + 200% font scale */
@@ -8648,7 +8711,7 @@ a.ask-kcc-link {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
   bottom: calc(18px + env(safe-area-inset-bottom));
-  z-index: 45;
+  z-index: 30;
   display: inline-flex;
   align-items: center;
   gap: 7px;

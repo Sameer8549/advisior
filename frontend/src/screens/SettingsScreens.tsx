@@ -174,7 +174,17 @@ export function SettingsScreen({
               <p>{t.aiNotice}</p>
             </div>
           )}
+          <div className="settings-build-about" data-testid="about-build-stamp">
+            <strong>Build</strong>
+            <small>
+              {__APP_BUILD_SHA__} · {__APP_BUILD_TIME__}
+            </small>
+          </div>
         </section>
+        <footer className="settings-build-footer" data-testid="settings-build-footer">
+          {import.meta.env.DEV ? "DEV · " : ""}
+          {__APP_BUILD_SHA__} · {__APP_BUILD_TIME__}
+        </footer>
       </div>
     </section>
   );

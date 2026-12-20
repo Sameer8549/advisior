@@ -1,8 +1,20 @@
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+
+function resolveBuildSha(): string {
+  if (process.env.VITE_BUILD_SHA?.trim()) return process.env.VITE_BUILD_SHA.trim();
+  try {
+    return execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return "unknown";
+  }
+}
 
 import siteConfiguration from "./.figma/make/site.json";
 
@@ -11,8 +23,16 @@ export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === "development";
 
+  const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || "http://127.0.0.1:8000";
+  const buildSha = resolveBuildSha();
+  const buildTime = new Date().toISOString();
+
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : "/",
+    define: {
+      __APP_BUILD_SHA__: JSON.stringify(buildSha),
+      __APP_BUILD_TIME__: JSON.stringify(buildTime),
+    },
     build: {
       sourcemap: emitSourcemaps ? "inline" : false,
       minify: !emitSourcemaps,
@@ -37,6 +57,20 @@ export default defineConfig(({ mode }) => {
       host: process.env.FIGMA_DEV_SERVER_HOST || "0.0.0.0",
       port: parseInt(process.env.PORT || "8443"),
       strictPort: true,
+      proxy: {
+        "/v1": {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+        "/health": {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+        "/ready": {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+      },
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
         ignored: ["**/.figma/**"],
@@ -45,6 +79,20 @@ export default defineConfig(({ mode }) => {
     preview: {
       host: process.env.FIGMA_DEV_SERVER_HOST || "0.0.0.0",
       port: parseInt(process.env.PORT || "8443"),
+      proxy: {
+        "/v1": {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+        "/health": {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+        "/ready": {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+      },
     },
   };
 });
