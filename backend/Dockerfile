@@ -13,14 +13,13 @@ COPY requirements.prod.txt .
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
     && /opt/venv/bin/pip install -r requirements.prod.txt \
-    && find /opt/venv -type d -name "__pycache__" -exec rm -rf {} + \
-    && find /opt/venv -type f -name "*.pyc" -delete
+    && /opt/venv/bin/pip uninstall -y pip setuptools wheel || true \
+    && /opt/venv/bin/python -m compileall -q -f /opt/venv/lib/python3.11/site-packages
 
 FROM python:3.11-slim AS runtime
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
     APP_ENV=production
 
 RUN groupadd --system appuser \
@@ -30,9 +29,11 @@ WORKDIR /app
 
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=appuser:appuser app /app/app
+# Precompile app bytecode at build time so runtime never writes .pyc files under /app
+RUN python -m compileall -q -f /app/app && chown -R appuser:appuser /app/app
 
 USER appuser
 
 EXPOSE 9000
 
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${X_ZOHO_CATALYST_LISTEN_PORT:-9000}"]
+CMD ["sh", "-c", "exec uvicorn app.bootstrap:app --host 0.0.0.0 --port ${X_ZOHO_CATALYST_LISTEN_PORT:-9000}"]

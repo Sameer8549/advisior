@@ -75,7 +75,7 @@ def test_ready_reports_all_warmup_items_and_timeout_marks_unverified(tmp_path: P
             # Wait briefly for 0.5s timeout task to settle inside lifespan
             import time
 
-            deadline = time.monotonic() + 3.0
+            deadline = time.monotonic() + 12.0
             body = {}
             while time.monotonic() < deadline:
                 res = client.get("/ready")

@@ -20,12 +20,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-import joblib
-import numpy as np
-import pandas as pd
-import scipy
-import sklearn
-
 from app.config import get_settings
 from app.schemas import SeasonRiskBlock, SeasonRiskDriver
 from app.services.soil_estimate import estimate_soil
@@ -84,6 +78,12 @@ class SeasonRiskService:
         self._load_error: str = ""
 
     def _runtime_versions(self) -> dict[str, str]:
+        import joblib
+        import numpy as np
+        import pandas as pd
+        import scipy
+        import sklearn
+
         return {
             "sklearn_version": sklearn.__version__,
             "numpy_version": np.__version__,
@@ -121,6 +121,8 @@ class SeasonRiskService:
             return False
 
         try:
+            import joblib
+
             bundle = joblib.load(self.model_path)
             if not isinstance(bundle, dict) or "classifier" not in bundle:
                 self._load_error = "invalid_bundle_structure"
@@ -307,6 +309,9 @@ class SeasonRiskService:
             "state": st_u,
         }
         feature_cols: list[str] = list(meta.get("feature_names") or [])
+        import numpy as np
+        import pandas as pd
+
         X = pd.DataFrame([{c: row.get(c, np.nan) for c in feature_cols}])
 
         clf = self._bundle["classifier"]
@@ -459,6 +464,8 @@ def extract_latest_seasonal_weather(
         else:
             cur_dry = 0
         prev_d = d
+
+    import numpy as np
 
     return ref_yr, {
         "rain_total_mm": round(sum(p_vals), 2),

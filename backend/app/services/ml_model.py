@@ -7,10 +7,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import joblib
-import pandas as pd
-import sklearn
-
 from app.config import DATA_DIR
 from app.schemas import SoilCardInput
 
@@ -34,6 +30,9 @@ def load_ml_model(
     meta_path: Path = DEFAULT_META_PATH,
 ) -> ModelStatus:
     """Load joblib model only if model_meta.json matches installed sklearn version."""
+    import joblib
+    import sklearn
+
     installed = sklearn.__version__
     if not meta_path.is_file() or not model_path.is_file():
         return ModelStatus(
@@ -102,6 +101,8 @@ def compute_ml_adjustments(
     row = {feat: values_map[feat] for feat in feature_names if feat in values_map}
     if len(row) != len(feature_names):
         return {}, False
+
+    import pandas as pd
 
     frame = pd.DataFrame([row], columns=feature_names)
     probs = status.model.predict_proba(frame)[0]

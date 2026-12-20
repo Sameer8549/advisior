@@ -160,6 +160,59 @@ def check_ruff(subcommand: list[str], label: str) -> CheckResult:
     return CheckResult(label, status, dur, first_line, out)
 
 
+def check_bootstrap_startup() -> CheckResult:
+    """Start uvicorn app.bootstrap:app as a subprocess and assert GET /health 200 <= 2.0 s."""
+    python_bin = venv_exe("python") or sys.executable
+    port = find_free_port(9017)
+    url = f"http://127.0.0.1:{port}/health"
+    env = os.environ.copy()
+    env["WHATSAPP_ENABLED"] = "false"
+    start = time.monotonic()
+    proc = subprocess.Popen(
+        [
+            python_bin,
+            "-m",
+            "uvicorn",
+            "app.bootstrap:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ],
+        cwd=str(BACKEND_DIR),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    try:
+        deadline = start + 2.0
+        while time.monotonic() < deadline:
+            try:
+                with urllib.request.urlopen(url, timeout=0.5) as resp:
+                    if resp.status == 200:
+                        elapsed = time.monotonic() - start
+                        return CheckResult(
+                            "bootstrap startup (<2s)",
+                            "PASS",
+                            elapsed,
+                            f"GET /health 200 in {elapsed:.3f}s (budget <= 2.0s)",
+                        )
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
+                time.sleep(0.05)
+        elapsed = time.monotonic() - start
+        return CheckResult(
+            "bootstrap startup (<2s)",
+            "FAIL",
+            elapsed,
+            f"GET /health did not return 200 within 2.0s (elapsed {elapsed:.3f}s)",
+        )
+    finally:
+        stop_process(proc)
+
+
 def check_network_and_quotas() -> CheckResult:
     py_bin = venv_exe("python") or sys.executable
     script = SCRIPTS_DIR / "check_network_and_quotas.py"
@@ -583,6 +636,7 @@ def main() -> int:
     results: list[CheckResult] = []
     checks = [
         check_network_and_quotas,
+        check_bootstrap_startup,
         check_language_scope_script,
         check_openapi_types_drift,
         check_no_simulation_script,

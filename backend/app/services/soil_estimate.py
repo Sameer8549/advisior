@@ -7,9 +7,10 @@ import math
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import numpy as np
+if TYPE_CHECKING:
+    import numpy as np
 
 from app.config import DATA_DIR
 from app.schemas import (
@@ -55,6 +56,8 @@ def _load_grid_bundle(
     mp = Path(meta_path_str)
     if not gp.is_file() or not mp.is_file():
         return None
+    import numpy as np
+
     npz = np.load(gp)
     arrays = {
         "data": np.asarray(npz["data"]),
@@ -256,6 +259,8 @@ def estimate_soil(
             attribution=str(meta.get("citation", ISRIC_ATTRIBUTION)),
             fetched_at=str(meta.get("built_at", now_iso)),
         )
+
+    import numpy as np
 
     i0 = int(np.argmin(np.abs(lats - lat)))
     j0 = int(np.argmin(np.abs(lons - lon)))

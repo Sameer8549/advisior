@@ -8,8 +8,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from pywebpush import WebPushException, webpush
-
 from app.config import Settings
 from app.providers.registry import ProviderRegistry
 from app.services.rules import load_rule_assets
@@ -109,6 +107,8 @@ def _default_webpush_sender(
     vapid_private_key: str,
     vapid_claims: dict[str, str],
 ) -> None:
+    from pywebpush import webpush
+
     webpush(
         subscription_info=subscription_info,
         data=data,
@@ -146,11 +146,15 @@ async def dispatch_due_push_reminders(
                 {"sub": settings.VAPID_SUBJECT},
             )
             sent += 1
-        except WebPushException as exc:
-            failed += 1
-            if exc.response is not None and exc.response.status_code in (404, 410):
-                storage.delete_push_subscription(str(item["subscription"]["endpoint"]))
         except Exception as exc:
             failed += 1
-            logger.warning("Push dispatch error: %s", exc)
+            resp = getattr(exc, "response", None)
+            if (
+                type(exc).__name__ == "WebPushException"
+                and resp is not None
+                and resp.status_code in (404, 410)
+            ):
+                storage.delete_push_subscription(str(item["subscription"]["endpoint"]))
+            else:
+                logger.warning("Push dispatch error: %s", exc)
     return {"enabled": True, "evaluated": len(reminders), "sent": sent, "failed": failed}
