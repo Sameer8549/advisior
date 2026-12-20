@@ -7,7 +7,7 @@ describe("WhatsAppStickyButton", () => {
   it.each(["en", "kn", "hi", "te", "ta"] as Locale[])(
     "links directly to WhatsApp with pre-loaded 'hi' for %s",
     (loc) => {
-      render(<WhatsAppStickyButton locale={loc} />);
+      render(<WhatsAppStickyButton enabled locale={loc} />);
       const link = screen.getByTestId("whatsapp-sticky-btn") as HTMLAnchorElement;
       expect(link.getAttribute("href")).toBe("https://wa.me/14155238886?text=hi");
       expect(link.getAttribute("target")).toBe("_blank");

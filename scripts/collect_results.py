@@ -217,7 +217,12 @@ def check_network_and_quotas() -> CheckResult:
     py_bin = venv_exe("python") or sys.executable
     script = SCRIPTS_DIR / "check_network_and_quotas.py"
     if not script.is_file():
-        return CheckResult("network & quotas", "BLOCKED", 0.0, "scripts/check_network_and_quotas.py missing")
+        return CheckResult(
+            "network & quotas",
+            "BLOCKED",
+            0.0,
+            "scripts/check_network_and_quotas.py missing",
+        )
     rc, out, dur = run_cmd([py_bin, str(script)], timeout_s=60)
     try:
         data = json.loads(out)
@@ -225,7 +230,11 @@ def check_network_and_quotas() -> CheckResult:
         for k, v in data.items():
             if not isinstance(v, dict):
                 continue
-            tag = "ok" if v.get("ok") else str(v.get("error") or v.get("status") or "fail")
+            tag = (
+                "ok"
+                if v.get("ok")
+                else str(v.get("error") or v.get("status") or "fail")
+            )
             if k == "groq" and v.get("remaining_requests") is not None:
                 tag += f" (rem_req={v.get('remaining_requests')}, rem_tok={v.get('remaining_tokens')})"
             parts.append(f"{k}={tag}")
@@ -525,19 +534,31 @@ def check_playwright(
             ]
             # Extract failed test titles if present after summary header
             tail_idx = next(
-                (i for i, ln in enumerate(out.splitlines()) if "failed" in ln.lower() and "passed" not in ln.lower()),
+                (
+                    i
+                    for i, ln in enumerate(out.splitlines())
+                    if "failed" in ln.lower() and "passed" not in ln.lower()
+                ),
                 None,
             )
             if tail_idx is not None:
-                tail = [ln.strip() for ln in out.splitlines()[tail_idx : tail_idx + 8] if ln.strip()]
+                tail = [
+                    ln.strip()
+                    for ln in out.splitlines()[tail_idx : tail_idx + 8]
+                    if ln.strip()
+                ]
                 summary = " | ".join(tail)[:400]
             elif fail_lines:
-                summary = f"{out.splitlines()[-1]} | " + " ; ".join(fail_lines[-3:])[:300]
+                summary = (
+                    f"{out.splitlines()[-1]} | " + " ; ".join(fail_lines[-3:])[:300]
+                )
             else:
                 summary = out.splitlines()[-1] if out else f"Exit {rc}"
         else:
             summary = out.splitlines()[-1] if out else f"Exit {rc}"
-        results.append(CheckResult(f"playwright ({browser})", status, dur, summary, out))
+        results.append(
+            CheckResult(f"playwright ({browser})", status, dur, summary, out)
+        )
     return results
 
 

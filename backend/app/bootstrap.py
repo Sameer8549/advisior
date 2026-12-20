@@ -210,9 +210,7 @@ class BootstrapApp:
 
         retry_after = b"10" if self._state == "error" else b"3"
         detail = (
-            self._error
-            if self._state == "error"
-            else "Service is warming up. Please retry in a few seconds."
+            self._error if self._state == "error" else "Service is warming up. Please retry in a few seconds."
         )
         await _send_json(
             send,
