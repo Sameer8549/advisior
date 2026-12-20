@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as apiClient from "../api/client";
 import type { InsightsResponse, SoilEstimateResponse } from "../api/types";
 import { FitBreakdownSheet } from "../components/FieldSheets";
-import { FieldCrossSection } from "../components/soil/FieldCrossSection";
 import { QuestionFlowScreen } from "../screens/QuestionFlowScreen";
 import { I18N_COPY, type Locale } from "../i18n";
 
@@ -165,30 +164,7 @@ describe("SoilGrids Auto-detect & Depth Estimates UI", () => {
 
     const insSpy = vi.spyOn(apiClient, "fetchInsights").mockResolvedValue(insightsWithGlobalMap);
 
-    // 1. Check 3D/2D FieldCrossSection depth panel
-    render(
-      <FieldCrossSection
-        cropDisplayName="Jowar"
-        cropName="Jowar"
-        dataSaver
-        locale="en"
-        location={{ state: "Karnataka", district: "Dharwad", lat: 15.45, lon: 75.0 }}
-        seasonEnum="kharif"
-        soilTest={{ ph: 6.1, oc: 0.9 }}
-        soilType="black"
-      />,
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId("soilgrids-depth-panel")).toBeInTheDocument();
-    });
-    const fcPanelText = screen.getByTestId("soilgrids-depth-panel").textContent ?? "";
-    expect(fcPanelText).toContain("Measured topsoil (from your soil test)");
-    expect(fcPanelText).toContain("Estimated from a global map, not a lab test");
-
-    cleanup();
-
-    // 2. Check Breakdown Section 1 depth table
+    // Check Breakdown soil depth data table (3D cross-section removed by owner decision on 2026-12-20)
     render(
       <FitBreakdownSheet
         answers={{ soil: "Black / Regur", season: "Kharif", rain: "Medium", water: "Rainfed only" }}

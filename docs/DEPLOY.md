@@ -81,13 +81,20 @@ Additional spike checks (earlier uncapped `advisior-backend:spike` run):
 - Pilot persistence guard (`APP_ENV=production`): `POST /v1/feedback` → `stored=False`; `GET /v1/stats` → `503`.
 - Forbidden files in `/app`: **None**.
 
-## 6. Footprint & Decision Rule Assessment (Item 4 / Item 7)
+## 6. `compileall` Benchmark, Footprint & AppSail Disk Reality (Item 4)
 
-- **Speed targets met without ONNX/numpy model export:** `app.bootstrap` + lazy imports brought warm runs (`RUN_2`, `RUN_3`) down from **`29.7–38.7 s`** to **`3.66–3.67 s`** (`/health 200`) and **`19.0–19.4 s`** (`/ready` warm) under `--cpus=0.5`, with `RUN_1` (`4.64 s`) still well below Catalyst's `10 s` kill limit.
-- **Disk trade-off:** Full `compileall` on `/opt/venv` increased image size from **`664 MB`** to **`816 MB`** (`+152 MB`).
-  - **Recommended quick follow-up before tagging RC1:** compile bytecode for `/app/app` only (not all of `/opt/venv`), which should retain `~3.7 s` listen time while keeping image size near `664 MB`.
-  - **Export decision:** Keep `sklearn`/`pandas` lazily loaded (no ONNX/numpy export needed for startup speed), **unless** Catalyst AppSail's Console rejects `>= 700–1024 MB` disk — in which case re-evaluate removing `pandas`/`scipy`/`sklearn` from runtime (`<= 450 MB`) OR pivot to Google Cloud Run (`docs/DEPLOY_CLOUDRUN.md`).
-- **Catalyst vs Cloud Run decision checkpoint:** Catalyst stays **primary** **only if** the India DC Console UI allows Disk **`>= 1024 MB`** (for `664–816 MB` image + `/tmp` DB/logs headroom). If not allowed, write `docs/DEPLOY_CLOUDRUN.md` and stop for user decision.
+Measured empirically with 3 fresh containers each under `--cpus=0.5 --memory=512m` (`linux/amd64`, Docker Desktop Windows):
+
+| Variant | `/opt/venv` + `/app` on disk | Run 1 (`health` / `ready`) | Run 2 (`health` / `ready`) | Run 3 (`health` / `ready`) | Idle Mem |
+| --- | ---: | --- | --- | --- | ---: |
+| **Whole-venv `compileall`** (`advisior-backend:spike`) | `440 + 20 = 460 MB` (`816 MB` image, `190 MB` compressed) | `4.641 s` / `30.0 s` | **`3.656 s` / `19.359 s`** | **`3.672 s` / `19.031 s`** | `146–154 MiB` |
+| **Selective `compileall`** (`/app` + `sklearn`, `scipy`, `pandas`, `numpy`, `fastapi`, `starlette`, `pydantic`, `httpx` only) | `425 + 20 = 445 MB` (`-15 MB`) | `4.454 s` / `> 45 s` (timed out) | `7.234 s` / `> 45 s` (timed out) | `7.532 s` / `> 45 s` (timed out) | `150–155 MiB` |
+
+- **Decision (`compileall`):** **Keep whole-venv `compileall` in `backend/Dockerfile`.** Selective compilation saves only **`15 MB`** on disk while slowing `/ready` warm-up by **`> 25 s`** (exceeding the `> 3 s` threshold to keep whole-venv compile) because Python recompiles transitive dependencies at runtime under `0.5 vCPU`.
+- **Plain disk statement (AppSail `App Execution Settings`):**
+  - Official Catalyst docs list Memory options **`128, 256, 512 (default), 1024, 2048 MB` (max)** and **default Disk `256 MB`** (increase if `"No space left on device"` occurs; no public upper GB cap is published in the docs snippet).
+  - **This image WILL NOT FIT in the default `256 MB` disk** (`460 MB` unpacked venv+app; `816 MB` Docker image usage). Confirm in the India DC Console UI that Disk **`>= 1024 MB`** is selectable; otherwise pivot to Google Cloud Run (`docs/DEPLOY_CLOUDRUN.md`).
+- **Export decision:** Keep `sklearn`/`pandas` lazily loaded (no ONNX/numpy export needed for startup speed), unless Catalyst Console rejects `>= 1024 MB` disk.
 
 ## 7. Build, Scan & Rollback Commands (Run Only After Gate `READY` + Decision Confirmed)
 

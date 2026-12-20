@@ -140,6 +140,36 @@ async function assertCleanGeometry(page: Page, screen: string) {
   expect(res.overflowX, `Horizontal scroll on ${screen}`).toBe(false);
   expect(res.clipped, `Viewport clipping on ${screen}: ${res.clipped.join("; ")}`).toEqual([]);
   expect(res.overlaps, `Element overlap on ${screen}: ${res.overlaps.join("; ")}`).toEqual([]);
+
+  // Fixed-position inventory: on phone widths (< 768px), only designed bottom action bars/overlays may be fixed
+  const unexpectedFixed = await page.evaluate(() => {
+    if (window.innerWidth >= 768) return [];
+    const allowed = new Set([
+      "sheet-backdrop",
+      "why-sheet",
+      "bottom-bar",
+      "sticker-toast",
+      "screen-flood",
+      "action-loading",
+      "loading-overlay",
+      "dev-build-badge",
+    ]);
+    return Array.from(document.querySelectorAll<HTMLElement>("*"))
+      .filter((el) => {
+        const st = window.getComputedStyle(el);
+        if (st.position !== "fixed" || st.display === "none" || st.visibility === "hidden") {
+          return false;
+        }
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) return false;
+        return !Array.from(el.classList).some((c) => allowed.has(c));
+      })
+      .map((el) => `${el.tagName.toLowerCase()}.${Array.from(el.classList).join(".")}`);
+  });
+  expect(
+    unexpectedFixed,
+    `Unexpected position:fixed elements at phone width on ${screen}`,
+  ).toEqual([]);
 }
 
 test.describe("Zero Overlap & Viewport Clipping across 320/360/390/412 px in All 5 Languages", () => {

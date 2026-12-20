@@ -6713,268 +6713,6 @@ a.ask-kcc-link {
   color: var(--ink-muted);
 }
 
-/* Interactive 3D / 2D Field Cross-Section */
-.field-cross-section-card {
-  margin: 14px 0 16px;
-  padding: 14px;
-  color: var(--ink);
-  background: var(--white);
-  border: var(--border);
-  border-radius: var(--radius-tile);
-  box-shadow: var(--hard-shadow);
-  display: grid;
-  gap: 10px;
-}
-
-.cross-section-head {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-
-.cross-section-head strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 850;
-}
-
-.cross-section-submeta {
-  display: block;
-  font-size: 12px;
-  font-weight: 650;
-  color: var(--ink-muted);
-}
-
-.cross-section-mode-btn,
-.cross-overlay-chip,
-.cross-gesture-buttons button,
-.cross-layer-pill,
-.cross-table-toggle {
-  min-height: 48px;
-  padding: 8px 12px;
-  color: var(--ink);
-  background: var(--mist);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-chip);
-  font-size: 13px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.cross-section-mode-btn,
-.cross-table-toggle {
-  box-shadow: 2px 2px 0 var(--ink);
-}
-
-.cross-overlay-chip.is-active,
-.cross-layer-pill.is-active {
-  background: var(--lime);
-  box-shadow: 2px 2px 0 var(--ink);
-}
-
-.cross-section-honesty-caption {
-  margin: 0;
-  padding: 8px 10px;
-  background: var(--mist);
-  border: 2px dashed var(--ink);
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.cross-overlay-chips,
-.cross-gesture-buttons,
-.cross-layer-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.cross-overlay-hud {
-  padding: 9px 11px;
-  background: var(--mist);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-chip);
-}
-
-.cross-hud-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  font-size: 13px;
-}
-
-.cross-hud-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.cross-hud-pills small,
-.cross-hud-pills strong {
-  padding: 3px 8px;
-  background: var(--white);
-  border: 1.5px solid var(--ink);
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-.cross-badge {
-  display: inline-flex;
-  padding: 3px 8px;
-  align-items: center;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 850;
-}
-
-.cross-badge.badge-forecast {
-  background: var(--cyan);
-  color: var(--ink);
-}
-
-.cross-badge.badge-measured {
-  background: var(--lime);
-  color: var(--ink);
-}
-
-.cross-badge.badge-typical {
-  background: var(--marigold);
-  color: var(--ink);
-}
-
-.cross-badge.badge-unavailable {
-  background: var(--surface-error);
-  color: var(--ink);
-}
-
-.cross-section-stage {
-  position: relative;
-  display: grid;
-  gap: 6px;
-}
-
-.cross-section-canvas-wrap {
-  width: 100%;
-  height: 290px;
-  background: linear-gradient(180deg, #dff4ff 0%, #f6f4ff 52%, #e9e2d8 100%);
-  border: var(--border);
-  border-radius: var(--radius-tile);
-  overflow: hidden;
-  box-shadow: var(--hard-shadow);
-}
-
-.cross-section-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-}
-
-.cross-section-skeleton {
-  min-height: 290px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, var(--mist) 0%, #eae4ff 100%);
-  border: var(--border);
-  border-radius: var(--radius-tile);
-  font-weight: 800;
-}
-
-.field-cross-section-2d-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: linear-gradient(180deg, #dff4ff 0%, #f6f4ff 48%, #ede7df 100%);
-  border: var(--border);
-  border-radius: var(--radius-tile);
-  box-shadow: var(--hard-shadow);
-}
-
-.cross-fallback-note {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-muted);
-}
-
-.cross-layer-detail-panel {
-  padding: 12px;
-  background: var(--mist);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-chip);
-}
-
-.cross-layer-detail-panel header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.cross-layer-specs {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-  gap: 8px;
-}
-
-.cross-layer-specs dt {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--ink-muted);
-}
-
-.cross-layer-specs dd {
-  margin: 2px 0 0;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.cross-root-meaning {
-  margin: 10px 0 0;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.cross-table-scroll {
-  overflow-x: auto;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-chip);
-}
-
-.cross-section-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-  text-align: left;
-}
-
-.cross-section-table caption {
-  padding: 6px 8px;
-  font-weight: 800;
-  text-align: left;
-  background: var(--mist);
-  border-bottom: 2px solid var(--ink);
-}
-
-.cross-section-table th,
-.cross-section-table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--surface-track);
-}
-
-.cross-section-table th {
-  font-weight: 850;
-  background: var(--white);
-  border-bottom: 2px solid var(--ink);
-}
-
 /* Home header connection dot + popover + banner-free secondary row */
 .connection-dot-btn {
   display: inline-grid;
@@ -8708,14 +8446,14 @@ a.ask-kcc-link {
 
 /* Compact folk-print sticky-note WhatsApp redirect button */
 .wa-sticky-note {
-  position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: calc(18px + env(safe-area-inset-bottom));
+  position: relative;
   z-index: 30;
   display: inline-flex;
+  width: fit-content;
   align-items: center;
   gap: 7px;
   min-height: 48px;
+  margin: 12px max(12px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) auto;
   padding: 8px 14px 8px 12px;
   background: var(--lime);
   color: var(--ink);
@@ -8729,6 +8467,27 @@ a.ask-kcc-link {
   text-decoration: none;
   transform: rotate(-2deg);
   transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+@media (max-width: 1023px) {
+  .app-shell:has(.wa-sticky-note) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wa-sticky-note {
+    display: inline-flex;
+    align-self: flex-end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .wa-sticky-note {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    margin: 0;
+  }
 }
 
 .wa-sticky-note:hover,

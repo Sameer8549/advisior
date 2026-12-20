@@ -95,7 +95,7 @@ test.describe("Click-Everything & i18n Completeness across 5 languages", () => {
       await page.getByRole("button", { name: t.addFirstField }).click();
       const addDialog = page.getByRole("dialog");
       await expect(addDialog).toBeVisible();
-      await addDialog.locator(".add-field-input").fill("North Plot");
+      await addDialog.locator('.add-field-input[type="text"]').fill("North Plot");
       await addDialog.getByRole("button", { name: t.addFieldSaveBtn }).click();
       await expect(page.locator(".saved-field-card").first()).toContainText("North Plot");
       await page

@@ -6,7 +6,8 @@
 ## 1. Build Output & Environment Variables
 
 - **Build command:** `pnpm install --frozen-lockfile && pnpm build` inside `frontend/`.
-- **Output directory:** `frontend/dist/` (static SPA bundle; lazy chunks for Three.js `FieldCrossSection3D` and MapLibre `FieldPlotMap`).
+- **Output directory:** `frontend/dist/` (static SPA bundle; lazy chunk for MapLibre `FieldPlotMap`).
+  *(3D soil cross-section: removed by owner decision on 2026-12-20; replaced by data panels.)*
 - **Required build-time env var:**
   - `VITE_API_URL=https://<your-backend-origin>` — backend API base URL (no trailing slash).
 - **Optional build-time env var:**
@@ -18,7 +19,7 @@
 2. **SPA fallback:** Route unknown paths (e.g. `/internal/review`, `/dev/plants` disabled in prod) to `/index.html` with `200 OK`.
 3. **CORS alignment:** Set `FRONTEND_ORIGIN` on the backend AppSail service to the exact frontend HTTPS origin(s), comma-separated (no wildcard `*`).
 4. **No SSE buffering:** Ask-the-Advisor (`POST /v1/ask`) uses `fetch` + `ReadableStream` SSE with `Cache-Control: no-store` and `X-Accel-Buffering: no`; do not cache or buffer `/v1/ask` in CDN/proxy rules.
-5. **Service Worker updates:** Bump `CACHE_NAME` in `frontend/public/sw.js` on releases affecting HTML/CSS/assets (currently `crop-advisor-v3`, network-first for HTML navigation).
+5. **Service Worker updates:** Bump `CACHE_NAME` in `frontend/public/sw.js` on releases affecting HTML/CSS/assets (currently `crop-advisor-v4`, network-first for HTML navigation).
 
 ## 3. Language & Bundle Rules
 

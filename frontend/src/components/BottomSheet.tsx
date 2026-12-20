@@ -36,6 +36,8 @@ export function BottomSheet({
   const startYRef = useRef<number | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     openerRef.current = document.activeElement as HTMLElement | null;
@@ -51,7 +53,7 @@ export function BottomSheet({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key === "Tab" && dialog) {
@@ -80,7 +82,7 @@ export function BottomSheet({
       document.body.style.overflow = prevOverflow;
       openerRef.current?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   const sheetTree = (
     <div

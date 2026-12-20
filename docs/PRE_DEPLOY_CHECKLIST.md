@@ -36,9 +36,9 @@
 ## 3. Incomplete Earlier Phases Audited from `PROGRESS.md` (No Scope Expansion)
 
 - **Phase 9** (`PARTIAL`): Live `test_live_ask.py` & 5-lang `askAdvisor.spec.ts` blocked by Groq TPD exhaustion (`docs/KNOWN_ISSUES.md`).
-- **Phase 13** (`PARTIAL`): Live pytest & full cross-browser Playwright timeout/quota failures (`docs/TEST_RESULTS.md`).
+- **Phase 13 (3D soil cross-section):** 3D soil cross-section: removed by owner decision on 2026-12-20; replaced by data panels.
 - **Phase 14** (`PARTIAL`): Full cross-browser Playwright sweep pending after UX overhaul.
-- **Phase 15** (`PARTIAL`): Full multi-browser Playwright sweep paused when starting local preview.
+- **Phase 15 (SoilGrids / Prompt 15):** 3D soil cross-section: removed by owner decision on 2026-12-20; replaced by data panels. SoilGrids estimate API & Breakdown data panel remain shipped; full multi-browser Playwright sweep pending.
 - **Phase 16** (`PARTIAL`): Open-Meteo ML cache `37/116` districts; full cross-browser Playwright re-run pending.
 - **Phase 17** (`PARTIAL`): Human gazette `TODO-VERIFY` review pack sign-off & full cross-browser Playwright sweep pending.
 - **Phase 18** (`PARTIAL`): Full multi-browser `collect_results.py` sweep pending.

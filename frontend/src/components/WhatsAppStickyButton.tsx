@@ -10,7 +10,14 @@ function getWhatsAppRedirectUrl(): string {
   return `https://wa.me/${digits}?text=hi`;
 }
 
-export function WhatsAppStickyButton({ locale }: { locale: Locale }) {
+export function WhatsAppStickyButton({
+  locale,
+  enabled = false,
+}: {
+  locale: Locale;
+  enabled?: boolean;
+}) {
+  if (!enabled) return null;
   const t = I18N_COPY[locale].ux.whatsappSticky;
   const href = getWhatsAppRedirectUrl();
 

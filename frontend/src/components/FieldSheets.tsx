@@ -148,7 +148,7 @@ export function WhySheet({
     soil_test: soilTest
       ? `${soilTest.ph != null ? `pH ${soilTest.ph}` : ""} ${soilTest.n_rating ? `N:${soilTest.n_rating}` : ""}`.trim() ||
         t.soilTestAddedChip
-      : t.crossSection.typicalNotMeasured,
+      : t.soilTypicalNotMeasured,
   };
 
   const suppliedCount =
@@ -1112,7 +1112,7 @@ export function FitBreakdownSheet({
     season: seasonLabel,
     rain: rainLabel,
     water: waterLabel,
-    soil_test: soilTestDetails.join(", ") || t.crossSection.typicalNotMeasured,
+    soil_test: soilTestDetails.join(", ") || t.soilTypicalNotMeasured,
   };
 
   const factors = bd?.factors ?? [];

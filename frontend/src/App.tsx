@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { I18N_COPY, type Locale, ensureLocaleLoaded } from "./i18n";
+import { useFeatureFlags } from "./api/useFeatureFlags";
 import { loadLocaleFont } from "./utils/loadLocaleFont";
 import {
   type AdvisorDaysResponse,
@@ -125,6 +126,7 @@ type NavHistoryState = {
 };
 
 export default function App() {
+  const { isEnabled: isFlagEnabled } = useFeatureFlags();
   const devPlantsInitial = isDevPlantsRoute();
   const reviewConsoleInitial = isReviewConsoleRoute();
   const [screen, setScreen] = useState<Screen>(
@@ -867,9 +869,11 @@ export default function App() {
           />
         )}
       </Suspense>
-      {(screen === "home" || screen === "results" || screen === "fields" || screen === "settings") && (
-        <WhatsAppStickyButton locale={locale} />
-      )}
+      {isFlagEnabled("whatsapp_webhook") &&
+        (screen === "home" ||
+          screen === "results" ||
+          screen === "fields" ||
+          screen === "settings") && <WhatsAppStickyButton enabled locale={locale} />}
       {flooding && (
         <div className={`screen-flood ${fieldColor}`} onAnimationEnd={() => setFlooding(false)} />
       )}

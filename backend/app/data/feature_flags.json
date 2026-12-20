@@ -51,10 +51,10 @@
       "key": "soil_3d_cross_section",
       "enabled": false,
       "default": false,
-      "description": "Enable lazy-loaded 3D soil block cross-section (2D SVG fallback always available).",
+      "description": "Removed by owner decision on 2026-12-20; replaced by data panels.",
       "owner": "advisior-ui",
-      "tests_gate": "frontend/src/tests/fieldCrossSection.test.tsx",
-      "updated_at": "2026-12-19"
+      "tests_gate": "frontend/src/tests/soilAutoDetect.test.tsx",
+      "updated_at": "2026-12-20"
     },
     {
       "key": "soilgrids_auto_detect",

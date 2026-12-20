@@ -67,6 +67,7 @@ async function installMocks(
       const [id0, id1, id2] = tripleIdsRef.current;
       return route.fulfill({
         status: 200,
+        headers: { "cache-control": "no-store" },
         contentType: "application/json",
         body: JSON.stringify({
           recommendations: [
@@ -90,6 +91,7 @@ async function installMocks(
     if (url.includes("/v1/mandi/prices")) {
       return route.fulfill({
         status: 200,
+        headers: { "cache-control": "no-store" },
         contentType: "application/json",
         body: JSON.stringify({
           status: "ok",
@@ -127,6 +129,7 @@ async function installMocks(
     if (url.includes("/v1/insights")) {
       return route.fulfill({
         status: 200,
+        headers: { "cache-control": "no-store" },
         contentType: "application/json",
         body: JSON.stringify({
           crop_id: tripleIdsRef.current[0],
@@ -175,6 +178,7 @@ async function installMocks(
     if (url.includes("/v1/weather")) {
       return route.fulfill({
         status: 200,
+        headers: { "cache-control": "no-store" },
         contentType: "application/json",
         body: JSON.stringify({
           status: "ok",
@@ -188,6 +192,7 @@ async function installMocks(
     if (url.includes("/v1/advisor/days")) {
       return route.fulfill({
         status: 200,
+        headers: { "cache-control": "no-store" },
         contentType: "application/json",
         body: JSON.stringify({ days: [], source: "Open-Meteo", fetched_at: new Date().toISOString() }),
       });
@@ -195,6 +200,7 @@ async function installMocks(
     if (url.includes("/v1/crops")) {
       return route.fulfill({
         status: 200,
+        headers: { "cache-control": "no-store" },
         contentType: "application/json",
         body: JSON.stringify({ crops: ALL_CROP_IDS }),
       });
@@ -202,6 +208,7 @@ async function installMocks(
     if (url.includes("/v1/share/text")) {
       return route.fulfill({
         status: 200,
+        headers: { "cache-control": "no-store" },
         contentType: "application/json",
         body: JSON.stringify({ text: "Crop match from Crop Advisor" }),
       });
@@ -209,6 +216,7 @@ async function installMocks(
     if (url.includes("/v1/push/status")) {
       return route.fulfill({
         status: 200,
+        headers: { "cache-control": "no-store" },
         contentType: "application/json",
         body: JSON.stringify({
           enabled: false,
@@ -221,6 +229,7 @@ async function installMocks(
     if (url.includes("/v1/version")) {
       return route.fulfill({
         status: 200,
+        headers: { "cache-control": "no-store" },
         contentType: "application/json",
         body: JSON.stringify({ git_sha: "test123", rules_version: "2026.12.0" }),
       });
