@@ -12,4 +12,4 @@ pywebpush==2.5.0
 python-dotenv==1.2.4
 python-multipart==0.0.34
 scikit-learn==1.9.1
-uvicorn==0.56.0
+uvicorn==0.58.0
