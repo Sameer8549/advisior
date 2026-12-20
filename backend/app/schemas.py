@@ -225,6 +225,7 @@ class VoiceSpeakResponse(BaseModel):
     content_type: str = "audio/wav"
     cached: bool = False
     cache_age_seconds: float = 0.0
+    retry_after_seconds: int | None = None
     latency_ms: float = 0.0
     fallback_used: bool = False
     fallback: Literal["browser"] | None = None
@@ -291,6 +292,7 @@ class WeatherResponse(BaseModel):
     fetched_at: str
     cached: bool = False
     cache_age_seconds: float = 0.0
+    retry_after_seconds: int | None = None
     source: str = "Open-Meteo"
     attribution: str = "Weather data by Open-Meteo.com (https://open-meteo.com)"
     detail: str = ""
@@ -309,6 +311,7 @@ class OutlookResponse(BaseModel):
     fetched_at: str
     cached: bool = False
     cache_age_seconds: float = 0.0
+    retry_after_seconds: int | None = None
     source: str = "Open-Meteo Historical Archive (ERA5)"
     attribution: str = "Historical climate archive by Open-Meteo.com (https://open-meteo.com)"
     detail: str = ""
@@ -355,6 +358,7 @@ class AdvisorDaysResponse(BaseModel):
     fetched_at: str
     cached: bool = False
     cache_age_seconds: float = 0.0
+    retry_after_seconds: int | None = None
     source: str = "Open-Meteo Forecast + Advisior Deterministic Day Rules"
     detail: str = ""
 
@@ -406,6 +410,7 @@ class MandiPricesResponse(BaseModel):
     fetched_at: str
     cached: bool = False
     cache_age_seconds: float = 0.0
+    retry_after_seconds: int | None = None
     source: str = "data.gov.in Agmarknet (resource 9ef84268-d588-465a-a308-a864a43d0070)"
     detail: str = ""
 
@@ -499,6 +504,7 @@ class MandiMarketsResponse(BaseModel):
     fetched_at: str
     cached: bool = False
     cache_age_seconds: float = 0.0
+    retry_after_seconds: int | None = None
     source: str = "data.gov.in Agmarknet (resource 9ef84268-d588-465a-a308-a864a43d0070)"
     detail: str = ""
 
@@ -632,6 +638,7 @@ class FieldTodayAction(BaseModel):
     fetched_at: str = ""
     cached: bool = False
     cache_age_seconds: float = 0.0
+    retry_after_seconds: int | None = None
     verification: str = "TODO-VERIFY"
     threshold_source: str = ""
 
@@ -735,8 +742,10 @@ class FeedbackRequest(BaseModel):
 
 class FeedbackResponse(BaseModel):
     ok: bool = True
+    stored: bool = True
     id: str
     created_at: str
+    note: str | None = None
 
 
 class StatsResponse(BaseModel):
@@ -770,7 +779,7 @@ class KvkDirectoryResponse(BaseModel):
     source: str = "https://kvk.icar.gov.in/"
 
 
-BlockStatus = Literal["ok", "empty", "partial", "unavailable"]
+BlockStatus = Literal["ok", "empty", "partial", "unavailable", "rate_limited"]
 
 
 class InsightsRequest(BaseModel):
@@ -838,6 +847,7 @@ class RainHistoryBlock(BaseModel):
     monthly: list[MonthlyRainSummary] = Field(default_factory=list)
     cached: bool = False
     cache_age_seconds: float = 0.0
+    retry_after_seconds: int | None = None
 
 
 class SeasonalDrySpellPoint(BaseModel):
@@ -855,6 +865,7 @@ class DrySpellsBlock(BaseModel):
     tolerance_source: str = ""
     exceeded_seasons: int = 0
     total_seasons: int = 0
+    retry_after_seconds: int | None = None
     distribution_days: dict[str, float] = Field(default_factory=dict)
     seasons: list[SeasonalDrySpellPoint] = Field(default_factory=list)
 

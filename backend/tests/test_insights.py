@@ -287,7 +287,8 @@ def test_partial_rendering_caching_latency_and_soil_test_post(tmp_path: Path) ->
         assert len(body["soil_profile"]["moisture_layers"]) == 5
         assert len(body["soil_profile"]["temperature_layers"]) == 4
         assert body["soil_profile"]["soil_test_summary"]["ph"] == 6.2
-        assert archive_calls == 3
+        # 30-year precipitation (1 call) + recent 2-year temperature (1 call) = 2 archive calls
+        assert archive_calls == 2
 
         # Verify provenance carries CC BY 4.0, GODL-India, and never exposes internal filenames
         licences = " ".join(p["licence"] for p in body["provenance"])
@@ -312,7 +313,8 @@ def test_partial_rendering_caching_latency_and_soil_test_post(tmp_path: Path) ->
         )
         assert r2.status_code == 200
         body2 = r2.json()
-        assert archive_calls == 3  # Zero extra Open-Meteo archive hits due to 0.1-deg cache
+        # 30-year precipitation (1 call) + recent 2-year temperature (1 call) = 2 archive calls
+        assert archive_calls == 2  # Zero extra Open-Meteo archive hits due to 0.1-deg cache
         assert body2["rain_history"]["cached"] is True
         assert body2["latency_ms"] < 1500.0
 

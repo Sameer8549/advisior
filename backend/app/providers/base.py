@@ -167,6 +167,33 @@ class CircuitBreaker:
             self.opened_at = time.monotonic()
 
 
+class TokenBucket:
+    """Weighted token bucket enforcing free-tier rate limits without blocking the event loop."""
+
+    def __init__(self, *, capacity: float, refill_per_second: float) -> None:
+        self.capacity = max(1.0, float(capacity))
+        self.refill_per_second = max(0.01, float(refill_per_second))
+        self._tokens = self.capacity
+        self._updated_at = time.monotonic()
+
+    def _refill(self) -> None:
+        now = time.monotonic()
+        elapsed = max(0.0, now - self._updated_at)
+        self._tokens = min(self.capacity, self._tokens + elapsed * self.refill_per_second)
+        self._updated_at = now
+
+    def try_consume(self, weight: float = 1.0) -> tuple[bool, float]:
+        """Consume `weight` tokens or return (False, retry_after_seconds)."""
+        self._refill()
+        needed = max(0.1, float(weight))
+        if self._tokens >= needed:
+            self._tokens -= needed
+            return True, 0.0
+        deficit = needed - self._tokens
+        wait_s = deficit / self.refill_per_second
+        return False, max(1.0, wait_s)
+
+
 class ProviderBudget:
     """Tracks call counts against a configured per-provider request budget."""
 
@@ -201,6 +228,8 @@ class BaseProviderClient:
         recovery_timeout_s: float = 30.0,
         probe_ttl_s: float = 60.0,
         budget_limit: int | None = None,
+        count_429_as_failure: bool = True,
+        token_bucket: TokenBucket | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
         verify: bool | ssl.SSLContext = True,
         default_headers: dict[str, str] | None = None,
@@ -231,6 +260,8 @@ class BaseProviderClient:
             recovery_timeout_s=recovery_timeout_s,
         )
         self.budget = ProviderBudget(max_calls=budget_limit)
+        self.count_429_as_failure = count_429_as_failure
+        self.token_bucket = token_bucket
         self.probe_ttl_s = probe_ttl_s
         self._cached_probe: tuple[float, ProbeResult] | None = None
 
@@ -335,8 +366,10 @@ class BaseProviderClient:
         require_auth: bool = True,
         timeout_s: float | None = None,
         retry_on_short_429_s: float = 0.0,
+        deadline_s: float | None = None,
+        request_weight: float = 1.0,
     ) -> tuple[httpx.Response, float]:
-        """Execute an HTTP request with circuit breaker, concurrency cap, budget, and retries."""
+        """Execute an HTTP request with breaker, bucket, concurrency cap, budget, and retries."""
         if require_auth and not self.configured:
             raise ProviderError(
                 provider=self.provider_name,
@@ -356,13 +389,50 @@ class BaseProviderClient:
 
         attempts = (1 + self.max_retries) if idempotent else 1
         client = self._get_client()
-        req_timeout = httpx.Timeout(timeout_s) if timeout_s is not None else self._timeout
+        deadline_at = (time.monotonic() + deadline_s) if deadline_s is not None else None
+
+        def _remaining_timeout() -> httpx.Timeout:
+            if deadline_at is None:
+                return httpx.Timeout(timeout_s) if timeout_s is not None else self._timeout
+            rem = deadline_at - time.monotonic()
+            if rem <= 0.05:
+                raise ProviderError(
+                    provider=self.provider_name,
+                    code="timeout",
+                    message=f"{self.provider_name} request deadline exceeded.",
+                    retryable=False,
+                    secrets=self._secrets,
+                )
+            cap = min(rem, timeout_s) if timeout_s is not None else min(rem, self._timeout.read or rem)
+            return httpx.Timeout(cap)
 
         last_error: ProviderError | None = None
         short_429_used = False
         transport_retry_used = False
         attempt = 0
         while attempt < attempts:
+            if deadline_at is not None and time.monotonic() >= deadline_at:
+                raise last_error or ProviderError(
+                    provider=self.provider_name,
+                    code="timeout",
+                    message=f"{self.provider_name} request deadline exceeded.",
+                    retryable=False,
+                    secrets=self._secrets,
+                )
+            if self.token_bucket is not None:
+                allowed, retry_wait = self.token_bucket.try_consume(request_weight)
+                if not allowed:
+                    raise ProviderError(
+                        provider=self.provider_name,
+                        code="rate_limited",
+                        status_code=429,
+                        retry_after_s=round(retry_wait, 1),
+                        retryable=True,
+                        message=(
+                            f"{self.provider_name} rate limited; retry after {int(round(retry_wait))}s."
+                        ),
+                        secrets=self._secrets,
+                    )
             if not self.budget.consume():
                 raise ProviderError(
                     provider=self.provider_name,
@@ -371,6 +441,7 @@ class BaseProviderClient:
                     secrets=self._secrets,
                 )
 
+            req_timeout = _remaining_timeout()
             start = time.monotonic()
             try:
                 async with self._semaphore:
@@ -439,7 +510,8 @@ class BaseProviderClient:
                     short_429_used = True
                     await asyncio.sleep(min(body_retry + 0.1, retry_on_short_429_s + 0.15))
                     continue
-                self.breaker.record_failure()
+                if self.count_429_as_failure:
+                    self.breaker.record_failure()
                 last_error = ProviderError(
                     provider=self.provider_name,
                     code="rate_limited",
@@ -450,7 +522,10 @@ class BaseProviderClient:
                     secrets=self._secrets,
                 )
                 if idempotent and attempt + 1 < attempts:
-                    await asyncio.sleep(self._sleep_backoff(attempt, retry_after))
+                    sleep_s = self._sleep_backoff(attempt, retry_after)
+                    if deadline_at is not None and (time.monotonic() + sleep_s) >= deadline_at:
+                        raise last_error
+                    await asyncio.sleep(sleep_s)
                     attempt += 1
                     continue
                 raise last_error
@@ -502,6 +577,8 @@ class BaseProviderClient:
         require_auth: bool = True,
         timeout_s: float | None = None,
         retry_on_short_429_s: float = 0.0,
+        deadline_s: float | None = None,
+        request_weight: float = 1.0,
     ) -> tuple[dict[str, Any], float]:
         """Execute request_raw and safely decode JSON, raising invalid_response on bad JSON."""
         resp, latency_ms = await self.request_raw(
@@ -516,6 +593,8 @@ class BaseProviderClient:
             require_auth=require_auth,
             timeout_s=timeout_s,
             retry_on_short_429_s=retry_on_short_429_s,
+            deadline_s=deadline_s,
+            request_weight=request_weight,
         )
         try:
             payload = resp.json()

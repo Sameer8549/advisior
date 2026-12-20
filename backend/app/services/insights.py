@@ -402,6 +402,112 @@ def _coord_fc_key(lat: float, lon: float) -> str:
     return f"{round(lat, 2):.2f},{round(lon, 2):.2f}"
 
 
+_ARCHIVE_INFLIGHT: dict[tuple[int, str], asyncio.Task[tuple[Any, ...]]] = {}
+INSIGHTS_BLOCK_DEADLINE_SECONDS = 20.0
+NEG_CACHE_MIN_SECONDS = 10.0
+NEG_CACHE_MAX_SECONDS = 60.0
+
+
+async def _fetch_archive_upstream(
+    *,
+    grid_lat: float,
+    grid_lon: float,
+    start_str: str,
+    end_str: str,
+    cache_key: str,
+    neg_key: str,
+    registry: ProviderRegistry,
+    cache: dict[str, tuple[float, Any]] | None,
+    storage: Any | None,
+) -> tuple[OpenMeteoArchiveData | None, str, bool, float, str, int | None, str]:
+    deadline_at = time.monotonic() + INSIGHTS_BLOCK_DEADLINE_SECONDS
+    try:
+        start_y = int(start_str[:4])
+        end_y = int(end_str[:4])
+        temp_start_y = max(start_y, end_y - 1)
+        temp_start_str = f"{temp_start_y}-01-01"
+
+        async def _fetch_precip() -> Any:
+            rem = max(1.0, deadline_at - time.monotonic())
+            return await registry.open_meteo.archive_daily(
+                grid_lat,
+                grid_lon,
+                start_date=start_str,
+                end_date=end_str,
+                daily="precipitation_sum",
+                deadline_s=min(19.0, rem),
+            )
+
+        async def _fetch_recent_temps() -> Any:
+            try:
+                rem = max(1.0, deadline_at - time.monotonic())
+                return await registry.open_meteo.archive_daily(
+                    grid_lat,
+                    grid_lon,
+                    start_date=temp_start_str,
+                    end_date=end_str,
+                    daily="temperature_2m_mean,temperature_2m_max",
+                    deadline_s=min(8.0, rem),
+                )
+            except ProviderError:
+                return None
+
+        precip_res, temp_res = await asyncio.gather(_fetch_precip(), _fetch_recent_temps())
+        p_daily = precip_res.data.daily or {}
+        merged_times = [str(dt_raw) for dt_raw in (p_daily.get("time") or [])]
+        raw_precip = p_daily.get("precipitation_sum") or []
+        merged_precip = [raw_precip[i] if i < len(raw_precip) else None for i in range(len(merged_times))]
+
+        temp_map_mean: dict[str, float | None] = {}
+        temp_map_max: dict[str, float | None] = {}
+        if temp_res is not None:
+            t_daily = temp_res.data.daily or {}
+            t_times = t_daily.get("time") or []
+            t_means = t_daily.get("temperature_2m_mean") or []
+            t_maxs = t_daily.get("temperature_2m_max") or []
+            for idx, dt_raw in enumerate(t_times):
+                ds = str(dt_raw)
+                if idx < len(t_means) and t_means[idx] is not None:
+                    temp_map_mean[ds] = t_means[idx]
+                if idx < len(t_maxs) and t_maxs[idx] is not None:
+                    temp_map_max[ds] = t_maxs[idx]
+
+        merged_daily: dict[str, Any] = {"time": merged_times, "precipitation_sum": merged_precip}
+        if temp_map_mean:
+            merged_daily["temperature_2m_mean"] = [temp_map_mean.get(dt) for dt in merged_times]
+        if temp_map_max:
+            merged_daily["temperature_2m_max"] = [temp_map_max.get(dt) for dt in merged_times]
+
+        first = precip_res.data
+        merged_data = OpenMeteoArchiveData(
+            latitude=first.latitude,
+            longitude=first.longitude,
+            timezone=first.timezone,
+            daily=merged_daily,
+        )
+        fetched_at = precip_res.fetched_at.isoformat()
+        now_mono = time.monotonic()
+        if cache is not None:
+            cache.pop(neg_key, None)
+            cache[cache_key] = (now_mono, (merged_data, fetched_at))
+        if storage is not None and hasattr(storage, "set_archive_cache"):
+            storage.set_archive_cache(cache_key, merged_data.model_dump_json(), fetched_at)
+        return merged_data, fetched_at, False, 0.0, "", None, "ok"
+    except ProviderError as exc:
+        now_iso = datetime.now(UTC).isoformat()
+        if exc.code == "rate_limited":
+            retry_s = int(
+                max(
+                    NEG_CACHE_MIN_SECONDS,
+                    min(NEG_CACHE_MAX_SECONDS, round(exc.retry_after_s or 15.0)),
+                )
+            )
+            if cache is not None:
+                cache[neg_key] = (time.monotonic() + retry_s, (retry_s, exc.message))
+            return None, now_iso, False, 0.0, exc.message, retry_s, "rate_limited"
+        return None, now_iso, False, 0.0, exc.message, None, "unavailable"
+
+
 async def _fetch_archive_cached(
     lat: float,
     lon: float,
@@ -412,10 +518,11 @@ async def _fetch_archive_cached(
     settings: Settings,
     cache: dict[str, tuple[float, Any]] | None,
     storage: Any | None,
-) -> tuple[OpenMeteoArchiveData | None, str, bool, float, str]:
+) -> tuple[OpenMeteoArchiveData | None, str, bool, float, str, int | None, str]:
     grid_lat = round(lat, 1)
     grid_lon = round(lon, 1)
     cache_key = f"insights_archive:{_coord_grid_key(lat, lon)}:{start_str}:{end_str}"
+    neg_key = f"{cache_key}:neg"
     ttl = float(settings.INSIGHTS_ARCHIVE_CACHE_TTL_SECONDS)
     now_mono = time.monotonic()
 
@@ -424,7 +531,24 @@ async def _fetch_archive_cached(
         age = max(0.0, round(now_mono - ts, 2))
         if age < ttl:
             arch, fetched_at = payload
-            return arch, fetched_at, True, age, ""
+            return arch, fetched_at, True, age, "", None, "ok"
+
+    # Short negative cache for rate-limited cells so callers fail fast instead of hammering upstream
+    if cache is not None and neg_key in cache:
+        exp_at, neg_payload = cache[neg_key]
+        rem_s = exp_at - now_mono
+        if rem_s > 0:
+            _orig_retry, err_msg = neg_payload
+            return (
+                None,
+                datetime.now(UTC).isoformat(),
+                True,
+                0.0,
+                err_msg,
+                max(1, int(math.ceil(rem_s))),
+                "rate_limited",
+            )
+        cache.pop(neg_key, None)
 
     if storage is not None and hasattr(storage, "get_archive_cache"):
         hit = storage.get_archive_cache(cache_key, ttl)
@@ -433,84 +557,33 @@ async def _fetch_archive_cached(
             arch = OpenMeteoArchiveData.model_validate_json(payload_json)
             if cache is not None:
                 cache[cache_key] = (now_mono - min(age, ttl - 1.0), (arch, fetched_at))
-            return arch, fetched_at, True, age, ""
+            return arch, fetched_at, True, age, "", None, "ok"
 
+    # Single-flight deduplication: concurrent cold requests for the same rounded point share 1 call
+    loop_key = (id(asyncio.get_running_loop()), cache_key)
+    existing = _ARCHIVE_INFLIGHT.get(loop_key)
+    if existing is not None and not existing.done():
+        return await asyncio.shield(existing)  # type: ignore[return-value]
+
+    task = asyncio.create_task(
+        _fetch_archive_upstream(
+            grid_lat=grid_lat,
+            grid_lon=grid_lon,
+            start_str=start_str,
+            end_str=end_str,
+            cache_key=cache_key,
+            neg_key=neg_key,
+            registry=registry,
+            cache=cache,
+            storage=storage,
+        )
+    )
+    _ARCHIVE_INFLIGHT[loop_key] = task
     try:
-        start_y = int(start_str[:4])
-        end_y = int(end_str[:4])
-        chunks: list[tuple[str, str]] = []
-        y = start_y
-        while y <= end_y:
-            chunk_end_y = min(y + 9, end_y)
-            cs = start_str if y == start_y else f"{y}-01-01"
-            ce = end_str if chunk_end_y == end_y else f"{chunk_end_y}-12-31"
-            chunks.append((cs, ce))
-            y = chunk_end_y + 1
-
-        # Fetch precipitation (+ daily mean/max temperature when available) in <=10-year shards
-        # concurrently so Open-Meteo archive avoids slow single-request 30-year reads.
-        chunk_results = await asyncio.gather(
-            *(
-                registry.open_meteo.archive_daily(
-                    grid_lat,
-                    grid_lon,
-                    start_date=cs,
-                    end_date=ce,
-                    daily="precipitation_sum,temperature_2m_mean,temperature_2m_max",
-                )
-                for cs, ce in chunks
-            )
-        )
-        merged_times: list[str] = []
-        merged_precip: list[float | None] = []
-        merged_tmean: list[float | None] = []
-        merged_tmax: list[float | None] = []
-        has_tmean = False
-        has_tmax = False
-        seen_dates: set[str] = set()
-        for (cs, ce), chunk_res in zip(chunks, chunk_results, strict=True):
-            daily_map = chunk_res.data.daily or {}
-            times = daily_map.get("time") or []
-            precips = daily_map.get("precipitation_sum") or []
-            tmeans = daily_map.get("temperature_2m_mean") or []
-            tmaxs = daily_map.get("temperature_2m_max") or []
-            for idx, dt_raw in enumerate(times):
-                dt_str = str(dt_raw)
-                if not (cs <= dt_str <= ce) or dt_str in seen_dates:
-                    continue
-                seen_dates.add(dt_str)
-                merged_times.append(dt_str)
-                merged_precip.append(precips[idx] if idx < len(precips) else None)
-                tm_v = tmeans[idx] if idx < len(tmeans) else None
-                tx_v = tmaxs[idx] if idx < len(tmaxs) else None
-                if tm_v is not None:
-                    has_tmean = True
-                if tx_v is not None:
-                    has_tmax = True
-                merged_tmean.append(tm_v)
-                merged_tmax.append(tx_v)
-
-        merged_daily: dict[str, Any] = {"time": merged_times, "precipitation_sum": merged_precip}
-        if has_tmean:
-            merged_daily["temperature_2m_mean"] = merged_tmean
-        if has_tmax:
-            merged_daily["temperature_2m_max"] = merged_tmax
-
-        first = chunk_results[0].data
-        merged_data = OpenMeteoArchiveData(
-            latitude=first.latitude,
-            longitude=first.longitude,
-            timezone=first.timezone,
-            daily=merged_daily,
-        )
-        fetched_at = chunk_results[-1].fetched_at.isoformat()
-        if cache is not None:
-            cache[cache_key] = (now_mono, (merged_data, fetched_at))
-        if storage is not None and hasattr(storage, "set_archive_cache"):
-            storage.set_archive_cache(cache_key, merged_data.model_dump_json(), fetched_at)
-        return merged_data, fetched_at, False, 0.0, ""
-    except ProviderError as exc:
-        return None, datetime.now(UTC).isoformat(), False, 0.0, exc.message
+        return await asyncio.shield(task)
+    finally:
+        if _ARCHIVE_INFLIGHT.get(loop_key) is task and task.done():
+            _ARCHIVE_INFLIGHT.pop(loop_key, None)
 
 
 async def _fetch_forecast_cached(
@@ -768,12 +841,27 @@ async def get_insights(
         cache=cache,
     )
 
-    archive_res, forecast_res, mandi_res = await asyncio.gather(
-        archive_task,
-        forecast_task,
-        mandi_task,
-        return_exceptions=True,
+    archive_t = asyncio.create_task(archive_task)
+    forecast_t = asyncio.create_task(forecast_task)
+    mandi_t = asyncio.create_task(mandi_task)
+    _done, pending = await asyncio.wait(
+        {archive_t, forecast_t, mandi_t},
+        timeout=INSIGHTS_BLOCK_DEADLINE_SECONDS,
     )
+    for p_task in pending:
+        p_task.cancel()
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+
+    def _task_val(t: asyncio.Task[Any]) -> Any:
+        if t.cancelled():
+            return TimeoutError(f"Insights block timed out after {INSIGHTS_BLOCK_DEADLINE_SECONDS:.0f}s.")
+        exc = t.exception()
+        return exc if exc is not None else t.result()
+
+    archive_res = _task_val(archive_t)
+    forecast_res = _task_val(forecast_t)
+    mandi_res = _task_val(mandi_t)
 
     now_iso = datetime.now(UTC).isoformat()
 
@@ -797,27 +885,45 @@ async def get_insights(
     archive_cached = False
     archive_age = 0.0
     archive_err = ""
+    archive_retry_after: int | None = None
+    archive_status = "unavailable"
     if isinstance(archive_res, Exception):
         archive_err = str(archive_res)
     else:
-        archive_data, archive_fetched_at, archive_cached, archive_age, archive_err = archive_res
+        (
+            archive_data,
+            archive_fetched_at,
+            archive_cached,
+            archive_age,
+            archive_err,
+            archive_retry_after,
+            archive_status,
+        ) = archive_res
 
     rain_by_year: dict[int, float] | None = None
     if archive_data is None:
+        fail_status = "rate_limited" if archive_status == "rate_limited" else "unavailable"
+        detail_msg = (
+            f"Rate limited — try again in {archive_retry_after} seconds."
+            if fail_status == "rate_limited" and archive_retry_after
+            else (archive_err or "Historical rainfall archive unavailable.")
+        )
         rain_block = RainHistoryBlock(
-            status="unavailable",
-            detail=archive_err or "Historical rainfall archive unavailable.",
+            status=fail_status,
+            detail=detail_msg,
             season=req.season,
             season_months=sorted(SEASON_MONTHS[req.season]),
             crop_need_mm=crop_need,
+            retry_after_seconds=archive_retry_after,
         )
         dry_block = DrySpellsBlock(
-            status="unavailable",
-            detail=archive_err or "Historical daily rainfall unavailable.",
+            status=fail_status,
+            detail=detail_msg,
             threshold_mm=settings.INSIGHTS_DRY_SPELL_THRESHOLD_MM,
             tolerance_days=dry_tol_days,
             tolerance_verification=str(dry_tol_raw.get("verification", "TODO-VERIFY")),
             tolerance_source=str(dry_tol_raw.get("source", "")),
+            retry_after_seconds=archive_retry_after,
         )
     else:
         rain_pts, dry_pts = compute_seasonal_rain_and_dry_spells(

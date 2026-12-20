@@ -39,6 +39,11 @@ def test_live_insights_eight_karnataka_points_all_eight_crops(tmp_path: Path) ->
     app = create_app(cfg)
     with TestClient(app) as client:
         for idx, (district, lat, lon, soil) in enumerate(KARNATAKA_POINTS):
+            if idx > 0:
+                import time
+
+                # Pace cold archive fetches to respect Open-Meteo weighted free-tier limits
+                time.sleep(2.0)
             crop_id = CROPS[idx]
             resp = client.get(
                 "/v1/insights",
