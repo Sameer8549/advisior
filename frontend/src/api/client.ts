@@ -9,6 +9,7 @@ import { MAX_AUDIO_BYTES } from "../utils/audio";
 import type {
   AdvisorDaysResponse,
   FeedbackRequest,
+  FeedbackResponse,
   FieldActionStateOut,
   FieldActionStateRequest,
   FieldSeasonHistoryCreate,
@@ -264,13 +265,16 @@ export function postFieldSeasonHistory(
   });
 }
 
-export function submitFeedback(payload: FeedbackRequest, signal?: AbortSignal): Promise<void> {
-  return fetchJson<unknown>("/v1/feedback", {
+export function submitFeedback(
+  payload: FeedbackRequest,
+  signal?: AbortSignal,
+): Promise<FeedbackResponse> {
+  return fetchJson<FeedbackResponse>("/v1/feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
     signal,
-  }).then(() => undefined);
+  });
 }
 
 export function fetchShareText(

@@ -459,6 +459,7 @@ export function SeasonCheckInScreen({
   const [recording, setRecording] = useState(false);
   const [note, setNote] = useState("");
   const [thanks, setThanks] = useState(false);
+  const [feedbackNotStored, setFeedbackNotStored] = useState(false);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -521,7 +522,11 @@ export function SeasonCheckInScreen({
           <Icon name="sprout" size={86} />
         </div>
         <h1>{t.thankYou}</h1>
-        <p>{t.checkInSaved}</p>
+        <p>
+          {feedbackNotStored
+            ? t.ux.pilotFeedbackNotStored
+            : t.checkInSaved}
+        </p>
         <PrimaryButton onClick={onSaved}>{t.backToFields}</PrimaryButton>
       </section>
     );
@@ -582,18 +587,24 @@ export function SeasonCheckInScreen({
       <div className="check-in-action">
         <PrimaryButton
           disabled={!answer}
-          onClick={() => {
+          onClick={async () => {
             const selectedChoice = choices.find((c) => c.label === answer);
             const rating =
               selectedChoice?.key === "great" ? 5 : selectedChoice?.key === "okay" ? 3 : 1;
-            void submitFeedback({
+            const res = await submitFeedback({
               anonymous_id: getAnonymousId(),
               rating,
               helpful: selectedChoice?.key !== "bad",
               crop_id: field.cropId || null,
               lang: locale,
               category: "recommendation",
-            }).catch(() => undefined);
+            }).catch(() => null);
+            if (res && res.stored === false) {
+              // Pilot mode without verified persistent store: never claim stored, do not retry/queue
+              setFeedbackNotStored(true);
+            } else {
+              setFeedbackNotStored(false);
+            }
             onSubmit(answer, note);
             setThanks(true);
           }}

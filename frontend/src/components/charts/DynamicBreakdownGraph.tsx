@@ -670,7 +670,9 @@ export function DynamicBreakdownGraph({
               .replace("{adequate}", String(block?.adequacy?.adequate_seasons ?? 0))
               .replace("{total}", String(block?.adequacy?.total_seasons ?? pts.length))
               .replace("{mean}", String(meanMm))
-          : block?.detail || tb.historyUnavailable;
+          : block?.status === "rate_limited"
+            ? `Rate limited — try again in ${block.retry_after_seconds ?? 15} seconds.`
+            : block?.detail || tb.historyUnavailable;
 
     return {
       points: pts,

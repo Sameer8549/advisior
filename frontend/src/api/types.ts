@@ -30,6 +30,7 @@ export interface AdvisorDaysResponse {
   fetched_at: string;
   cached?: boolean;
   cache_age_seconds?: number;
+  retry_after_seconds?: number | null;
   source?: string;
   detail?: string;
 }
@@ -150,7 +151,7 @@ export interface DayAlert {
 }
 
 export interface DrySpellsBlock {
-  status: "ok" | "empty" | "partial" | "unavailable";
+  status: "ok" | "empty" | "partial" | "unavailable" | "rate_limited";
   detail?: string;
   threshold_mm?: number;
   tolerance_days?: number | null;
@@ -158,6 +159,7 @@ export interface DrySpellsBlock {
   tolerance_source?: string;
   exceeded_seasons?: number;
   total_seasons?: number;
+  retry_after_seconds?: number | null;
   distribution_days?: Record<string, number>;
   seasons?: SeasonalDrySpellPoint[];
 }
@@ -180,8 +182,10 @@ export interface FeedbackRequest {
 
 export interface FeedbackResponse {
   ok?: boolean;
+  stored?: boolean;
   id: string;
   created_at: string;
+  note?: string | null;
 }
 
 export interface FieldActionStateOut {
@@ -244,6 +248,7 @@ export interface FieldTodayAction {
   fetched_at?: string;
   cached?: boolean;
   cache_age_seconds?: number;
+  retry_after_seconds?: number | null;
   verification?: string;
   threshold_source?: string;
 }
@@ -429,6 +434,7 @@ export interface MandiMarketsResponse {
   fetched_at: string;
   cached?: boolean;
   cache_age_seconds?: number;
+  retry_after_seconds?: number | null;
   source?: string;
   detail?: string;
 }
@@ -462,6 +468,7 @@ export interface MandiPricesResponse {
   fetched_at: string;
   cached?: boolean;
   cache_age_seconds?: number;
+  retry_after_seconds?: number | null;
   source?: string;
   detail?: string;
 }
@@ -568,6 +575,7 @@ export interface OutlookResponse {
   fetched_at: string;
   cached?: boolean;
   cache_age_seconds?: number;
+  retry_after_seconds?: number | null;
   source?: string;
   attribution?: string;
   detail?: string;
@@ -605,7 +613,7 @@ export interface PlannerResponse {
 }
 
 export interface PriceInsightsBlock {
-  status: "ok" | "empty" | "partial" | "unavailable";
+  status: "ok" | "empty" | "partial" | "unavailable" | "rate_limited";
   detail?: string;
   forecast_supported?: boolean;
   msp_verification?: string;
@@ -654,7 +662,7 @@ export interface RainAdequacyCounts {
 }
 
 export interface RainHistoryBlock {
-  status: "ok" | "empty" | "partial" | "unavailable";
+  status: "ok" | "empty" | "partial" | "unavailable" | "rate_limited";
   detail?: string;
   grid_resolution?: string;
   archive_lat?: number | null;
@@ -671,6 +679,7 @@ export interface RainHistoryBlock {
   monthly?: MonthlyRainSummary[];
   cached?: boolean;
   cache_age_seconds?: number;
+  retry_after_seconds?: number | null;
 }
 
 export type RainLevel = "low" | "medium" | "high";
@@ -873,7 +882,7 @@ export interface SoilHorizonItem {
 }
 
 export interface SoilProfileBlock {
-  status: "ok" | "empty" | "partial" | "unavailable";
+  status: "ok" | "empty" | "partial" | "unavailable" | "rate_limited";
   detail?: string;
   soil_type: SoilType;
   typical_label?: string;
@@ -972,6 +981,7 @@ export interface VoiceSpeakResponse {
   content_type?: string;
   cached?: boolean;
   cache_age_seconds?: number;
+  retry_after_seconds?: number | null;
   latency_ms?: number;
   fallback_used?: boolean;
   fallback?: "browser" | null;
@@ -1022,13 +1032,14 @@ export interface WeatherResponse {
   fetched_at: string;
   cached?: boolean;
   cache_age_seconds?: number;
+  retry_after_seconds?: number | null;
   source?: string;
   attribution?: string;
   detail?: string;
 }
 
 export interface YieldInsightsBlock {
-  status: "ok" | "empty" | "partial" | "unavailable";
+  status: "ok" | "empty" | "partial" | "unavailable" | "rate_limited";
   detail?: string;
   scope?: "district" | "state" | "none";
   normalized_state?: string;

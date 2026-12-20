@@ -1,4 +1,4 @@
-const CACHE_NAME = "crop-advisor-v3";
+const CACHE_NAME = "crop-advisor-v4";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/favicon.png"];
 const CACHEABLE_API_PREFIXES = [
   "/v1/weather",
@@ -74,6 +74,23 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin === self.location.origin) {
+    // Self-hosted Anek WOFF2 fonts: cache-first for fast offline rendering
+    if (url.pathname.endsWith(".woff2")) {
+      event.respondWith(
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((resp) => {
+            if (resp.ok) {
+              const copy = resp.clone();
+              void caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            }
+            return resp;
+          });
+        }),
+      );
+      return;
+    }
+
     const isHtmlNav =
       req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html";
     if (isHtmlNav) {
@@ -90,6 +107,7 @@ self.addEventListener("fetch", (event) => {
       );
       return;
     }
+
     event.respondWith(
       caches.match(req).then((cached) => {
         const net = fetch(req)

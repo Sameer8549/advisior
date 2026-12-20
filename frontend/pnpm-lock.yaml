@@ -8,6 +8,21 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/anek-devanagari':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/anek-kannada':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/anek-latin':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/anek-tamil':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/anek-telugu':
+        specifier: ^5.3.1
+        version: 5.3.1
       maplibre-gl:
         specifier: ^6.23.0
         version: 6.23.0(@types/react@19.2.14)(react@19.2.4)
@@ -116,6 +131,21 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/anek-devanagari@5.3.1':
+    resolution: {integrity: sha512-474B976ckdXgWkSHwW87AIC03SBEkpxUalaUWgFqUsgwP1Bd4y3413BWtjOprNL5WWxfmVHWHNRtsUMavt9Wcw==}
+
+  '@fontsource/anek-kannada@5.3.1':
+    resolution: {integrity: sha512-23ORw7fMGZkBNsyTO5RArDyYsFie36mWgH/Dpe1jdiLofe5Ijcc1U//onbhRqtmz2mv/JC7v6GVmSLKIUCLmlQ==}
+
+  '@fontsource/anek-latin@5.3.1':
+    resolution: {integrity: sha512-pCqEFXCjKcILnkWecP+MfGv9piw5w59VVgTdou8K8e1hFTFGYaJOmlP9QuJm+5CYofRjoF6bQD/PB7/c0xO8Mg==}
+
+  '@fontsource/anek-tamil@5.3.1':
+    resolution: {integrity: sha512-KIC7Vu2yhg/FrlSBSoqVbXmR+zP9XPtTYt33nhPBLe42S+W882NKrRziYfFocoQazkxzTQw0VLB6vt7tLrFBcQ==}
+
+  '@fontsource/anek-telugu@5.3.1':
+    resolution: {integrity: sha512-v4/G7QKuVa4V5y7utWxQR2ZU7NatP/7/Zt//b8Qcvt56sz9OxR/M14aimFErtQc8yn9CdNTOjgZp1zFauXrxYA==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -1418,6 +1448,16 @@ snapshots:
     optional: true
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource/anek-devanagari@5.3.1': {}
+
+  '@fontsource/anek-kannada@5.3.1': {}
+
+  '@fontsource/anek-latin@5.3.1': {}
+
+  '@fontsource/anek-tamil@5.3.1': {}
+
+  '@fontsource/anek-telugu@5.3.1': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 

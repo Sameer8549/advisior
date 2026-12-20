@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { I18N_COPY, type Locale, ensureLocaleLoaded } from "./i18n";
+import { loadLocaleFont } from "./utils/loadLocaleFont";
 import {
   type AdvisorDaysResponse,
   type OutlookResponse,
@@ -353,6 +354,10 @@ export default function App() {
     screen === "review" ||
     screen === "results" ||
     screen === "fields";
+
+  useEffect(() => {
+    void loadLocaleFont(locale);
+  }, [locale]);
 
   useEffect(() => {
     if (screen === "questions" || screen === "review") {

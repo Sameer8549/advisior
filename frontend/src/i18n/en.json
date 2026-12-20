@@ -935,6 +935,7 @@
       "reviewedBy": "Reviewed by {name} ({institution}) on {date}",
       "reviewPending": "Expert review pending"
     },
+    "pilotFeedbackNotStored": "Feedback is not stored in this pilot until persistent storage is enabled. Your local check-in stays on this phone only.",
     "ethicsPage": {
       "title": "Limitations & Ethics",
       "navHint": "What the app does not do, privacy & pilot plan",
