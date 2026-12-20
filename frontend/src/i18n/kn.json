@@ -202,6 +202,11 @@
     "risk": "ಅಪಾಯ"
   },
   "best": "ಉತ್ತಮ",
+  "compareBadges": {
+    "shortest": "ಕಡಿಮೆ ಅವಧಿ",
+    "lowestWater": "ಕಡಿಮೆ ನೀರಿನ ಅಗತ್ಯ",
+    "lowestRisk": "ಕಡಿಮೆ ಅಪಾಯ"
+  },
   "shareMessageTemplate": "ನನ್ನ ಜಮೀನಿಗೆ {crop} ಒಂದು {fit} ಆಗಿದೆ. {soil} · {season} · {rain} · {water}. ಬೆಳೆ ಸಲಹೆಗಾರರೊಂದಿಗೆ ಪರಿಶೀಲಿಸಲಾಗಿದೆ.",
   "loadingResults": "ಹೊಂದಾಣಿಕೆಯ ಬೆಳೆಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ...",
   "resultsUnavailable": "ಶಿಫಾರಸುಗಳು ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ.",

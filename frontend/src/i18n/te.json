@@ -202,6 +202,11 @@
     "risk": "రిస్క్"
   },
   "best": "ఉత్తమమైనది",
+  "compareBadges": {
+    "shortest": "అతి తక్కువ వ్యవధి",
+    "lowestWater": "తక్కువ నీటి అవసరం",
+    "lowestRisk": "తక్కువ రిస్క్"
+  },
   "shareMessageTemplate": "నా పొలం కోసం {crop} అనేది {fit}. {soil} · {season} · {rain} · {water}. పంట సలహాదారుతో తనిఖీ చేయబడింది.",
   "loadingResults": "సరిపోయే పంటలను కనుగొనడం...",
   "resultsUnavailable": "ప్రస్తుతం సిఫార్సులు అందుబాటులో లేవు.",

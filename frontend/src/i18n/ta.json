@@ -202,6 +202,11 @@
     "risk": "ஆபத்து"
   },
   "best": "சிறந்தது",
+  "compareBadges": {
+    "shortest": "குறைந்த காலம்",
+    "lowestWater": "குறைந்த நீர் தேவை",
+    "lowestRisk": "குறைந்த ஆபத்து"
+  },
   "shareMessageTemplate": "{crop} என்பது எனது வயலுக்கான {fit} ஆகும். {soil} · {season} · {rain} · {water}. பயிர் ஆலோசகருடன் சரிபார்க்கப்பட்டது.",
   "loadingResults": "பொருத்தமான பயிர்களைக் கண்டுபிடித்துக் கொண்டிருக்கிறேன்...",
   "resultsUnavailable": "பரிந்துரைகள் இப்போது கிடைக்கவில்லை.",

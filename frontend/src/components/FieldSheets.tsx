@@ -26,6 +26,7 @@ import {
   type SoilCardValues,
   type UiCropResult,
 } from "../engine/advisor";
+import { buildCompareRows } from "../engine/compareCrops";
 import {
   buildComputedWarnings,
   buildWhatIfHints,
@@ -417,12 +418,15 @@ export function CompareSheet({
 }) {
   const t = I18N_COPY[locale];
   const top3 = crops.slice(0, 3);
-  const rows: Array<{ label: string; key: keyof UiCropResult; best: number[] }> = [
-    { label: t.compareRows.fit, key: "fit", best: [0] },
-    { label: t.compareRows.water, key: "water", best: [0, 1] },
-    { label: t.compareRows.duration, key: "duration", best: [1] },
-    { label: t.compareRows.risk, key: "risk", best: [0] },
-  ];
+  const rows = buildCompareRows(top3, {
+    rows: t.compareRows,
+    badges: {
+      best: t.best,
+      lowestWater: t.compareBadges.lowestWater,
+      shortest: t.compareBadges.shortest,
+      lowestRisk: t.compareBadges.lowestRisk,
+    },
+  });
   return (
     <BottomSheet
       backdropClass="result-backdrop"
@@ -444,12 +448,12 @@ export function CompareSheet({
             ))}
           </div>
           {rows.map((row) => (
-            <div className="compare-row" key={row.label}>
+            <div className="compare-row" key={row.id}>
               <strong>{row.label}</strong>
               {top3.map((crop, index) => (
                 <span key={crop.name}>
                   {String(crop[row.key])}
-                  {row.best.includes(index) && <b>{t.best}</b>}
+                  {row.highlightedIndices.includes(index) && <b>{row.badgeLabel}</b>}
                 </span>
               ))}
             </div>
@@ -741,9 +745,9 @@ export function MandiSheet({
               .replace("{price}", String(data.msp.msp))}
           </div>
           <small>
-            {data.msp.verification === "TODO-VERIFY"
+            {!data.msp.verification || data.msp.verification.includes("TODO-VERIFY")
               ? t.ux.sourcesSheet.expertReviewPending
-              : data.msp.verification || t.ux.sourcesSheet.expertReviewPending}
+              : data.msp.verification}
             {data.msp.source_url && (
               <>
                 {" · "}

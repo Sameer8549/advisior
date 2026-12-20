@@ -202,6 +202,11 @@
     "risk": "जोखिम"
   },
   "best": "सर्वश्रेष्ठ",
+  "compareBadges": {
+    "shortest": "सबसे कम अवधि",
+    "lowestWater": "सबसे कम पानी की ज़रूरत",
+    "lowestRisk": "सबसे कम जोखिम"
+  },
   "shareMessageTemplate": "{crop} मेरे खेत के लिए एक {fit} है। {soil} · {season} · {rain} · {water}। फसल सलाहकार से जाँच की गई।",
   "loadingResults": "मिलती-जुलती फसलें ढूँढना...",
   "resultsUnavailable": "सिफारिशें अभी उपलब्ध नहीं हैं।",

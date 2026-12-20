@@ -201,6 +201,11 @@
     "risk": "Risk"
   },
   "best": "Best",
+  "compareBadges": {
+    "shortest": "Shortest",
+    "lowestWater": "Lowest water need",
+    "lowestRisk": "Lowest risk"
+  },
   "shareMessageTemplate": "{crop} is a {fit} for my field. {soil} · {season} · {rain} · {water}. Checked with Crop Advisor.",
   "loadingResults": "Finding matching crops…",
   "resultsUnavailable": "Recommendations are unavailable right now.",
