@@ -1,0 +1,38 @@
+# Multi-stage production Dockerfile for Zoho Catalyst AppSail (linux/amd64)
+# Build explicitly with: docker buildx build --platform linux/amd64 -t advisior-backend:<sha> --load backend
+
+FROM python:3.11-slim AS builder
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /build
+
+COPY requirements.prod.txt .
+RUN python -m venv /opt/venv \
+    && /opt/venv/bin/pip install --upgrade pip \
+    && /opt/venv/bin/pip install -r requirements.prod.txt \
+    && find /opt/venv -type d -name "__pycache__" -exec rm -rf {} + \
+    && find /opt/venv -type f -name "*.pyc" -delete
+
+FROM python:3.11-slim AS runtime
+
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    APP_ENV=production
+
+RUN groupadd --system appuser \
+    && useradd --system --gid appuser --home-dir /app --shell /sbin/nologin appuser
+
+WORKDIR /app
+
+COPY --from=builder /opt/venv /opt/venv
+COPY --chown=appuser:appuser app /app/app
+
+USER appuser
+
+EXPOSE 9000
+
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${X_ZOHO_CATALYST_LISTEN_PORT:-9000}"]

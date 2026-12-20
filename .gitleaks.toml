@@ -1,0 +1,17 @@
+# Gitleaks configuration for Advisior (Crop Advisor)
+# Allowlist ONLY verified dummy test-fixture placeholders; CI fails on any other hit.
+
+title = "Advisior gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist obviously fake unit-test placeholder strings in historical/test commits only"
+paths = [
+  '''^backend/tests/test_providers_unit\.py$''',
+]
+regexes = [
+  '''example-(sarvam|gnani|groq|datagov)-placeholder-not-a-key''',
+  '''(sarvam|gnani|groq|datagov)-secret-\d{3}''',
+]

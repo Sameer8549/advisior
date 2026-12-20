@@ -24,10 +24,10 @@ from app.providers.sarvam import SarvamClient
 
 def _test_settings(**overrides) -> Settings:
     base = {
-        "SARVAM_API_KEY": "sarvam-secret-123",
-        "GNANI_API_KEY": "gnani-secret-456",
-        "GROQ_API_KEY": "groq-secret-789",
-        "DATA_GOV_IN_API_KEY": "datagov-secret-000",
+        "SARVAM_API_KEY": "example-sarvam-placeholder-not-a-key",
+        "GNANI_API_KEY": "example-gnani-placeholder-not-a-key",
+        "GROQ_API_KEY": "example-groq-placeholder-not-a-key",
+        "DATA_GOV_IN_API_KEY": "example-datagov-placeholder-not-a-key",
         "PROVIDER_TIMEOUT_SECONDS": 2.0,
     }
     base.update(overrides)
@@ -357,7 +357,17 @@ def test_groq_startup_warns_on_missing_model_and_ready_reports(tmp_path, caplog)
     )
     app = create_app(settings, provider_transport=httpx.MockTransport(handler))
     with TestClient(app) as client:
+        import time
+
+        deadline = time.monotonic() + 3.0
         ready = client.get("/ready").json()
+        while (
+            time.monotonic() < deadline
+            and ready.get("checks", {}).get("warmup", {}).get("provider_validation", {}).get("status")
+            == "warming_up"
+        ):
+            time.sleep(0.05)
+            ready = client.get("/ready").json()
         groq_info = ready["checks"]["groq_models"]
         assert groq_info["models_checked"] is True
         assert "openai/gpt-oss-safeguard-20b" in groq_info["missing_models"]

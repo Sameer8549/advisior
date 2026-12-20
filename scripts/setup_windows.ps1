@@ -58,16 +58,19 @@ if (-not (Test-Path $VenvPython)) {
     Write-Host "Using existing backend/.venv (preserved)."
 }
 
-# 4. Install pinned backend requirements
-$ReqFile = Join-Path $RepoRoot "backend\requirements.txt"
+# 4. Install pinned backend requirements (dev includes prod pins)
+$ReqFile = Join-Path $RepoRoot "backend\requirements-dev.txt"
+if (-not (Test-Path $ReqFile)) {
+    $ReqFile = Join-Path $RepoRoot "backend\requirements.txt"
+}
 if (Test-Path $ReqFile) {
-    Write-Host "Installing backend requirements into backend/.venv..."
+    Write-Host "Installing backend requirements ($ReqFile) into backend/.venv..."
     & $VenvPython -m pip install --upgrade pip
     if ($LASTEXITCODE -ne 0) { throw "Failed to upgrade pip in backend/.venv" }
     & $VenvPython -m pip install -r $ReqFile
-    if ($LASTEXITCODE -ne 0) { throw "Failed to install backend/requirements.txt" }
+    if ($LASTEXITCODE -ne 0) { throw "Failed to install $ReqFile" }
 } else {
-    Write-Warning "backend/requirements.txt not found; skipping Python package install."
+    Write-Warning "backend/requirements-dev.txt not found; skipping Python package install."
 }
 
 # 5. Install frontend dependencies with frozen lockfile (never delete node_modules or lockfile)
