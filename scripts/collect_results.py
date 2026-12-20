@@ -160,6 +160,29 @@ def check_ruff(subcommand: list[str], label: str) -> CheckResult:
     return CheckResult(label, status, dur, first_line, out)
 
 
+def check_network_and_quotas() -> CheckResult:
+    py_bin = venv_exe("python") or sys.executable
+    script = SCRIPTS_DIR / "check_network_and_quotas.py"
+    if not script.is_file():
+        return CheckResult("network & quotas", "BLOCKED", 0.0, "scripts/check_network_and_quotas.py missing")
+    rc, out, dur = run_cmd([py_bin, str(script)], timeout_s=60)
+    try:
+        data = json.loads(out)
+        parts = []
+        for k, v in data.items():
+            if not isinstance(v, dict):
+                continue
+            tag = "ok" if v.get("ok") else str(v.get("error") or v.get("status") or "fail")
+            if k == "groq" and v.get("remaining_requests") is not None:
+                tag += f" (rem_req={v.get('remaining_requests')}, rem_tok={v.get('remaining_tokens')})"
+            parts.append(f"{k}={tag}")
+        summary = "; ".join(parts)
+    except ValueError:
+        summary = out.splitlines()[-1] if out else f"Exit {rc}"
+    status = "PASS" if rc == 0 else "BLOCKED"
+    return CheckResult("network & quotas", status, dur, summary, out)
+
+
 def check_language_scope_script() -> CheckResult:
     py_bin = venv_exe("python") or sys.executable
     script = SCRIPTS_DIR / "check_language_scope.py"
@@ -201,16 +224,29 @@ def check_no_simulation_script() -> CheckResult:
 
 def check_pip_audit() -> CheckResult:
     pip_audit_bin = venv_exe("pip-audit")
-    req_file = BACKEND_DIR / "requirements.txt"
+    req_file = BACKEND_DIR / "requirements.prod.txt"
+    if not req_file.is_file():
+        req_file = BACKEND_DIR / "requirements.txt"
     if not pip_audit_bin:
         return CheckResult(
             "pip-audit", "BLOCKED", 0.0, "pip-audit not found in backend/.venv"
         )
     if not req_file.is_file():
         return CheckResult(
-            "pip-audit", "BLOCKED", 0.0, "backend/requirements.txt missing"
+            "pip-audit", "BLOCKED", 0.0, "backend/requirements.prod.txt missing"
         )
     rc, out, dur = run_cmd([pip_audit_bin, "-r", str(req_file)])
+    if rc != 0 and "Failed to install packages" in out:
+        rc2, out2, dur2 = run_cmd(
+            [pip_audit_bin, "--no-deps", "--disable-pip", "-r", str(req_file)]
+        )
+        status = "PASS" if rc2 == 0 else "FAIL"
+        summary = (
+            "No known vulnerabilities found (--no-deps --disable-pip fallback)"
+            if rc2 == 0
+            else (out2.splitlines()[-1] if out2 else f"Exit {rc2}")
+        )
+        return CheckResult("pip-audit", status, dur + dur2, summary, out2)
     status = "PASS" if rc == 0 else "FAIL"
     summary = (
         "No known vulnerabilities found"
@@ -238,7 +274,11 @@ def check_pytest(marker: str, label: str, *, is_live: bool) -> CheckResult:
         return CheckResult(
             label, "BLOCKED", 0.0, "No backend test_*.py files present yet"
         )
-    rc, out, dur = run_cmd([py_bin, "-m", "pytest", str(tests_dir), "-m", marker, "-q"])
+    test_env = {"WHATSAPP_ENABLED": "false"}
+    rc, out, dur = run_cmd(
+        [py_bin, "-m", "pytest", str(tests_dir), "-m", marker, "-q"],
+        env=test_env,
+    )
     summary = parse_pytest_summary(out)
     if rc == 5:
         return CheckResult(
@@ -366,6 +406,7 @@ def start_servers(
             "http://127.0.0.1:8443,http://localhost:8443"
         )
         backend_env.setdefault("RATE_LIMIT_MAX_REQUESTS", "600")
+        backend_env["WHATSAPP_ENABLED"] = "false"
         backend_proc = subprocess.Popen(
             [
                 py_bin,
@@ -423,10 +464,27 @@ def check_playwright(
             env=pw_env,
         )
         status = "PASS" if rc == 0 else "FAIL"
-        summary = out.splitlines()[-1] if out else f"Exit {rc}"
-        results.append(
-            CheckResult(f"playwright ({browser})", status, dur, summary, out)
-        )
+        if status == "FAIL":
+            fail_lines = [
+                ln.strip()
+                for ln in out.splitlines()
+                if "[chromium]" in ln or "[firefox]" in ln or "[webkit]" in ln
+            ]
+            # Extract failed test titles if present after summary header
+            tail_idx = next(
+                (i for i, ln in enumerate(out.splitlines()) if "failed" in ln.lower() and "passed" not in ln.lower()),
+                None,
+            )
+            if tail_idx is not None:
+                tail = [ln.strip() for ln in out.splitlines()[tail_idx : tail_idx + 8] if ln.strip()]
+                summary = " | ".join(tail)[:400]
+            elif fail_lines:
+                summary = f"{out.splitlines()[-1]} | " + " ; ".join(fail_lines[-3:])[:300]
+            else:
+                summary = out.splitlines()[-1] if out else f"Exit {rc}"
+        else:
+            summary = out.splitlines()[-1] if out else f"Exit {rc}"
+        results.append(CheckResult(f"playwright ({browser})", status, dur, summary, out))
     return results
 
 
@@ -454,7 +512,13 @@ def check_lighthouse(npx_bin: str | None, preview_url: str | None) -> CheckResul
             if cand.is_file():
                 chrome_env["CHROME_PATH"] = str(cand)
                 break
-    out_json = REPO_ROOT / ".lighthouse.report.json"
+    lh_dir = DOCS_DIR / "lighthouse"
+    lh_dir.mkdir(parents=True, exist_ok=True)
+    ts_slug = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    sha_rc, sha_out, _ = run_cmd(["git", "rev-parse", "--short", "HEAD"])
+    sha_slug = sha_out.strip() if sha_rc == 0 and sha_out.strip() else "unknown"
+    out_json = lh_dir / f"{ts_slug}-{sha_slug}.json"
+    rel_json = f"docs/lighthouse/{out_json.name}"
     try:
         lh_exec = str(local_lh) if local_lh.is_file() else (lh_bin or npx_bin)
         cmd = [
@@ -480,15 +544,14 @@ def check_lighthouse(npx_bin: str | None, preview_url: str | None) -> CheckResul
         data = json.loads(out_json.read_text(encoding="utf-8"))
         cats = data.get("categories", {})
         scores = {k: round((v.get("score") or 0) * 100) for k, v in cats.items()}
-        summary = ", ".join(f"{k}={v}" for k, v in scores.items()) or "Report generated"
+        summary = ", ".join(f"{k}={v}" for k, v in scores.items()) + f" ({rel_json})"
         required = ("performance", "accessibility", "best-practices", "seo")
         status = "PASS" if all(scores.get(cat, 0) >= 90 for cat in required) else "FAIL"
         return CheckResult(
             "lighthouse", status, dur, summary, out if status == "FAIL" else ""
         )
-    finally:
-        if out_json.is_file():
-            out_json.unlink()
+    except Exception as exc:  # noqa: BLE001
+        return CheckResult("lighthouse", "FAIL", 0.0, str(exc), str(exc))
 
 
 def write_report(results: list[CheckResult], ready: bool) -> None:
@@ -519,6 +582,7 @@ def main() -> int:
 
     results: list[CheckResult] = []
     checks = [
+        check_network_and_quotas,
         check_language_scope_script,
         check_openapi_types_drift,
         check_no_simulation_script,

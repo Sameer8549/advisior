@@ -10,13 +10,19 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 
-from app.config import get_settings  # noqa: E402
-from app.services.expert_review import build_export_pack, merge_review_state, scan_todo_verify_items  # noqa: E402
+from app.config import get_settings
+from app.services.expert_review import (
+    build_export_pack,
+    merge_review_state,
+    scan_todo_verify_items,
+)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", default=str(REPO_ROOT / "docs" / "review_pack_export.json"))
+    parser.add_argument(
+        "--output", default=str(REPO_ROOT / "docs" / "review_pack_export.json")
+    )
     args = parser.parse_args()
 
     settings = get_settings()
@@ -24,7 +30,9 @@ def main() -> int:
     pack = build_export_pack(rules_version=settings.RULES_VERSION, merged_items=items)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(pack, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    out.write_text(
+        json.dumps(pack, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     print(f"Exported {pack['summary']['total']} TODO-VERIFY items to {out}")
     return 0
 

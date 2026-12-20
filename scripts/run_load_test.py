@@ -31,8 +31,8 @@ import httpx
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 
-from app.config import Settings  # noqa: E402
-from app.main import create_app  # noqa: E402
+from app.config import Settings
+from app.main import create_app
 
 
 def _tiny_wav() -> bytes:
@@ -90,7 +90,9 @@ async def _run_benchmark(users: int, duration_s: float) -> dict:
         )
         app = create_app(cfg, provider_transport=_mock_provider_transport())
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://loadtest") as client:
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://loadtest"
+        ) as client:
             deadline = time.monotonic() + duration_s
 
             async def worker(uid: int) -> None:
@@ -130,7 +132,11 @@ async def _run_benchmark(users: int, duration_s: float) -> dict:
                         t0 = time.perf_counter()
                         r = await client.post(
                             "/v1/ask",
-                            json={"question": "What is PM-KISAN?", "lang": "en", "ui_lang": "en"},
+                            json={
+                                "question": "What is PM-KISAN?",
+                                "lang": "en",
+                                "ui_lang": "en",
+                            },
                         )
                     else:
                         name = "POST /v1/voice/transcribe"

@@ -67,11 +67,17 @@ def main() -> int:
     sid = env.get("WHATSAPP_TWILIO_ACCOUNT_SID", "")
     tok = env.get("WHATSAPP_TWILIO_AUTH_TOKEN", "")
     if not sid or not tok:
-        print("Missing WHATSAPP_TWILIO_ACCOUNT_SID or WHATSAPP_TWILIO_AUTH_TOKEN in backend/.env")
+        print(
+            "Missing WHATSAPP_TWILIO_ACCOUNT_SID or WHATSAPP_TWILIO_AUTH_TOKEN in backend/.env"
+        )
         return 1
 
     auth = (sid, tok)
-    acct = httpx.get(f"https://api.twilio.com/2010-04-01/Accounts/{sid}.json", auth=auth, timeout=15.0)
+    acct = httpx.get(
+        f"https://api.twilio.com/2010-04-01/Accounts/{sid}.json",
+        auth=auth,
+        timeout=15.0,
+    )
     print(f"Account HTTP={acct.status_code}")
     if acct.status_code == 200:
         data = acct.json()
@@ -86,9 +92,13 @@ def main() -> int:
     if senders.status_code == 200:
         for s in senders.json().get("senders", []):
             prof = s.get("profile") or {}
-            print(f"  {s.get('sender_id')} status={s.get('status')} name={prof.get('name')!r}")
+            print(
+                f"  {s.get('sender_id')} status={s.get('status')} name={prof.get('name')!r}"
+            )
 
-    existing_tpl = httpx.get("https://content.twilio.com/v1/Content", auth=auth, timeout=15.0)
+    existing_tpl = httpx.get(
+        "https://content.twilio.com/v1/Content", auth=auth, timeout=15.0
+    )
     existing_names: set[str] = set()
     if existing_tpl.status_code == 200:
         for item in existing_tpl.json().get("contents", []):

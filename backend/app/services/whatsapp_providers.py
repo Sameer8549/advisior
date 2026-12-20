@@ -520,9 +520,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
         secret = self.settings.WHATSAPP_META_APP_SECRET.strip()
         if not secret:
             return False
-        provided = (
-            headers.get("x-hub-signature-256") or headers.get("X-Hub-Signature-256") or ""
-        ).strip()
+        provided = (headers.get("x-hub-signature-256") or headers.get("X-Hub-Signature-256") or "").strip()
         if not provided.startswith("sha256="):
             return False
         expected = compute_meta_signature(raw_body, secret)
@@ -654,9 +652,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
             temp_url = str(meta.get("url") or "").strip()
             if not temp_url:
                 raise RuntimeError("Meta media metadata missing download url.")
-            content, ctype = await self._stream_capped(
-                client, temp_url, headers=self._auth_headers()
-            )
+            content, ctype = await self._stream_capped(client, temp_url, headers=self._auth_headers())
         raw_mime = ctype or str(meta.get("mime_type") or "") or fallback_mime or "audio/ogg"
         mime = raw_mime.split(";")[0].strip().lower()
         ext = "ogg" if "ogg" in mime else "mp3" if "mpeg" in mime or "mp3" in mime else "audio"
@@ -683,9 +679,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
     async def send_text(self, to_phone: str, body: str) -> None:
         to_norm = normalize_phone_e164(to_phone).lstrip("+")
         for part in chunk_whatsapp_text(body, max_len=4096):
-            await self._post_graph_message(
-                {"to": to_norm, "type": "text", "text": {"body": part}}
-            )
+            await self._post_graph_message({"to": to_norm, "type": "text", "text": {"body": part}})
 
     async def send_buttons(
         self,
@@ -696,10 +690,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
         if len(options) > 3:
             raise ValueError("Meta Cloud API reply buttons support at most 3 buttons.")
         to_norm = normalize_phone_e164(to_phone).lstrip("+")
-        buttons = [
-            {"type": "reply", "reply": {"id": opt.id, "title": opt.title[:20]}}
-            for opt in options
-        ]
+        buttons = [{"type": "reply", "reply": {"id": opt.id, "title": opt.title[:20]}} for opt in options]
         await self._post_graph_message(
             {
                 "to": to_norm,
@@ -772,9 +763,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
             if not media_id:
                 return False
         to_norm = normalize_phone_e164(to_phone).lstrip("+")
-        return await self._post_graph_message(
-            {"to": to_norm, "type": "audio", "audio": {"id": media_id}}
-        )
+        return await self._post_graph_message({"to": to_norm, "type": "audio", "audio": {"id": media_id}})
 
     async def send_image(
         self,
@@ -806,9 +795,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
         image_obj: dict[str, Any] = {"id": media_id}
         if caption.strip():
             image_obj["caption"] = caption.strip()[:1024]
-        return await self._post_graph_message(
-            {"to": to_norm, "type": "image", "image": image_obj}
-        )
+        return await self._post_graph_message({"to": to_norm, "type": "image", "image": image_obj})
 
 
 def build_whatsapp_adapter(

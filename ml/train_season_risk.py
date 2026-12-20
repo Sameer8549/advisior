@@ -68,10 +68,14 @@ def assert_single_weather_source(
 ) -> str:
     """Fail loudly if any training dataset aggregates rows from multiple weather sources."""
     if "source" not in df.columns:
-        raise ValueError("Dataset missing required 'source' column; refusing to aggregate weather.")
+        raise ValueError(
+            "Dataset missing required 'source' column; refusing to aggregate weather."
+        )
     sources = sorted(str(s).strip() for s in df["source"].dropna().unique())
     if df["source"].isna().any():
-        raise ValueError("Dataset contains null 'source' values; refusing to aggregate weather.")
+        raise ValueError(
+            "Dataset contains null 'source' values; refusing to aggregate weather."
+        )
     if len(sources) != 1 or sources[0] != expected_source:
         raise ValueError(
             f"Mixed or unexpected weather sources detected: {sources}; expected solely ['{expected_source}']."
@@ -139,15 +143,30 @@ def _fit_group_stats(train_df: pd.DataFrame) -> dict[str, Any]:
             trend_scs[key] = (mean_y, 0.0)
 
     # Crop-season fallback
-    mean_cs = {k: float(v) for k, v in train_df.groupby(["crop_id", "season"])["yield_kg_ha"].mean().items()}
+    mean_cs = {
+        k: float(v)
+        for k, v in train_df.groupby(["crop_id", "season"])["yield_kg_ha"]
+        .mean()
+        .items()
+    }
     global_mean_y = float(train_df["yield_kg_ha"].mean())
 
     # Climate normals per (district_key, season), fallback (state, season), fallback season
     clim_ds = (
-        train_df.groupby(["district_key", "season"])[["rain_total_mm", "temp_mean_c"]].mean().to_dict("index")
+        train_df.groupby(["district_key", "season"])[["rain_total_mm", "temp_mean_c"]]
+        .mean()
+        .to_dict("index")
     )
-    clim_ss = train_df.groupby(["state", "season"])[["rain_total_mm", "temp_mean_c"]].mean().to_dict("index")
-    clim_s = train_df.groupby("season")[["rain_total_mm", "temp_mean_c"]].mean().to_dict("index")
+    clim_ss = (
+        train_df.groupby(["state", "season"])[["rain_total_mm", "temp_mean_c"]]
+        .mean()
+        .to_dict("index")
+    )
+    clim_s = (
+        train_df.groupby("season")[["rain_total_mm", "temp_mean_c"]]
+        .mean()
+        .to_dict("index")
+    )
 
     return {
         "trend_dcs": trend_dcs,
@@ -311,7 +330,9 @@ def _make_models(seed: int = RANDOM_SEED) -> dict[str, tuple[Pipeline, Pipeline]
     }
 
 
-def _calibration_bins(y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 10) -> list[dict[str, Any]]:
+def _calibration_bins(
+    y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 10
+) -> list[dict[str, Any]]:
     edges = np.linspace(0.0, 1.0, n_bins + 1)
     bins: list[dict[str, Any]] = []
     for i in range(n_bins):
@@ -339,13 +360,17 @@ def _score_predictions(
 ) -> dict[str, Any]:
     pred_prob_c = np.clip(pred_prob, 0.0, 1.0)
     pred_lbl = (pred_prob_c >= 0.5).astype(int)
-    auc = float(roc_auc_score(y_cls, pred_prob_c)) if len(np.unique(y_cls)) > 1 else None
+    auc = (
+        float(roc_auc_score(y_cls, pred_prob_c)) if len(np.unique(y_cls)) > 1 else None
+    )
     return {
-        "n": int(len(y_cls)),
+        "n": len(y_cls),
         "positive_rate": round(float(np.mean(y_cls)), 4),
         "reg_mae_pct_pts": round(float(mean_absolute_error(y_anom, pred_anom)), 3),
         "reg_r2": round(float(r2_score(y_anom, pred_anom)), 4),
-        "cls_precision": round(float(precision_score(y_cls, pred_lbl, zero_division=0)), 4),
+        "cls_precision": round(
+            float(precision_score(y_cls, pred_lbl, zero_division=0)), 4
+        ),
         "cls_recall": round(float(recall_score(y_cls, pred_lbl, zero_division=0)), 4),
         "cls_f1": round(float(f1_score(y_cls, pred_lbl, zero_division=0)), 4),
         "cls_brier": round(float(brier_score_loss(y_cls, pred_prob_c)), 4),
@@ -361,7 +386,11 @@ def _baseline_probs(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return (pred_anom_pct, pred_prob_below_normal) for district_mean or linear_trend baseline."""
     global_rate = float(train_p["below_normal"].mean())
-    rate_dcs = train_p.groupby(["district_key", "crop_id", "season"])["below_normal"].mean().to_dict()
+    rate_dcs = (
+        train_p.groupby(["district_key", "crop_id", "season"])["below_normal"]
+        .mean()
+        .to_dict()
+    )
     rate_cs = train_p.groupby(["crop_id", "season"])["below_normal"].mean().to_dict()
 
     probs = np.empty(len(val_p), dtype=np.float64)
@@ -370,7 +399,9 @@ def _baseline_probs(
         mp = val_p["mean_pred_kg_ha"].to_numpy(dtype=np.float64)
         tp = val_p["trend_pred_kg_ha"].to_numpy(dtype=np.float64)
         # Convert district_mean forecast into the same anomaly-vs-trend scale for fair MAE/R2
-        pred_anom = np.clip((mp - tp) / np.maximum(tp, 1.0) * 100.0, -ANOMALY_CLIP_PCT, ANOMALY_CLIP_PCT)
+        pred_anom = np.clip(
+            (mp - tp) / np.maximum(tp, 1.0) * 100.0, -ANOMALY_CLIP_PCT, ANOMALY_CLIP_PCT
+        )
         _ = ylds
     else:
         pred_anom = np.zeros(len(val_p), dtype=np.float64)
@@ -388,7 +419,12 @@ def run_cv_splits(
     seed: int = RANDOM_SEED,
 ) -> dict[str, Any]:
     """Evaluate baselines + RF + HGB across explicit (name, train_idx, val_idx) folds."""
-    model_names = ("district_mean", "linear_trend", "random_forest", "hist_gradient_boosting")
+    model_names = (
+        "district_mean",
+        "linear_trend",
+        "random_forest",
+        "hist_gradient_boosting",
+    )
     y_anom_all: list[np.ndarray] = []
     y_cls_all: list[np.ndarray] = []
     states_all: list[np.ndarray] = []
@@ -443,7 +479,9 @@ def run_cv_splits(
             if mask.sum() >= 20:
                 fairness[str(st)] = {
                     "n": int(mask.sum()),
-                    "brier": round(float(brier_score_loss(yc[mask], np.clip(pp[mask], 0, 1))), 4),
+                    "brier": round(
+                        float(brier_score_loss(yc[mask], np.clip(pp[mask], 0, 1))), 4
+                    ),
                     "mae": round(float(mean_absolute_error(ya[mask], pa[mask])), 3),
                     "positive_rate": round(float(np.mean(yc[mask])), 4),
                 }
@@ -454,7 +492,9 @@ def run_cv_splits(
             if mask.sum() >= 20:
                 per_crop[str(cr)] = {
                     "n": int(mask.sum()),
-                    "brier": round(float(brier_score_loss(yc[mask], np.clip(pp[mask], 0, 1))), 4),
+                    "brier": round(
+                        float(brier_score_loss(yc[mask], np.clip(pp[mask], 0, 1))), 4
+                    ),
                     "mae": round(float(mean_absolute_error(ya[mask], pa[mask])), 3),
                 }
         entry["by_crop"] = per_crop
@@ -489,7 +529,9 @@ def build_causal_splits(
     return splits
 
 
-def build_ldgo_splits(df: pd.DataFrame, n_splits: int = 5) -> list[tuple[str, np.ndarray, np.ndarray]]:
+def build_ldgo_splits(
+    df: pd.DataFrame, n_splits: int = 5
+) -> list[tuple[str, np.ndarray, np.ndarray]]:
     groups = df["district_group"].to_numpy()
     gkf = GroupKFold(n_splits=n_splits)
     splits: list[tuple[str, np.ndarray, np.ndarray]] = []
@@ -544,8 +586,15 @@ def _compute_shap_summary(
         )
         if fname in NUMERIC_FEATURES:
             driver_weights[fname] = {
-                "median": round(float(np.nanmedian(X_full[fname].to_numpy(dtype=np.float64))), 4),
-                "std": round(max(1e-6, float(np.nanstd(X_full[fname].to_numpy(dtype=np.float64)))), 4),
+                "median": round(
+                    float(np.nanmedian(X_full[fname].to_numpy(dtype=np.float64))), 4
+                ),
+                "std": round(
+                    max(
+                        1e-6, float(np.nanstd(X_full[fname].to_numpy(dtype=np.float64)))
+                    ),
+                    4,
+                ),
                 "signed_weight": round(signed_slope, 5),
             }
 
@@ -562,7 +611,12 @@ def _write_model_card(meta: dict[str, Any]) -> None:
 
     def _rows(block: dict[str, Any]) -> list[str]:
         out = []
-        for m in ("district_mean", "linear_trend", "random_forest", "hist_gradient_boosting"):
+        for m in (
+            "district_mean",
+            "linear_trend",
+            "random_forest",
+            "hist_gradient_boosting",
+        ):
             r = block[m]
             auc_s = f"{r['cls_roc_auc']:.4f}" if r["cls_roc_auc"] is not None else "n/a"
             out.append(
@@ -576,8 +630,10 @@ def _write_model_card(meta: dict[str, Any]) -> None:
         "# Season-Risk Model Card (`docs/MODEL_CARD.md`)",
         "",
         f"- **Generated at:** `{meta['trained_at']}`",
-        f"- **Selected Model:** `{winner}` (`random_state={meta['random_seed']}`, "
-        f"`{meta['model_size_kb']:.1f} KB`)",
+        (
+            f"- **Selected Model:** `{winner}` (`random_state={meta['random_seed']}`, "
+            f"`{meta['model_size_kb']:.1f} KB`)"
+        ),
         f"- **Beats Both Baselines (LOYO & LDGO):** **`{beats}`**",
         "- **Ranking Integration:** "
         + (
@@ -588,23 +644,33 @@ def _write_model_card(meta: dict[str, Any]) -> None:
         ),
         "",
         "## 1. Intended Use & Out-of-Scope",
-        "- **Intended use:** Estimate historical-pattern probability of a **below-normal season** "
-        "(`yield >= 10% below the district's own trend`) for supported South/West Indian states "
-        "and crops, paired with plain-language drivers and honest uncertainty.",
-        "- **Out-of-scope / abstention:** Automatically abstains outside trained states "
-        f"({', '.join(meta['trained_states'])}), crops ({', '.join(meta['trained_crops'])}), "
-        f"years (`< {meta['year_min']}`), missing weather/soil, or library version mismatch.",
-        "- **Legacy Kaggle model (`ml/train.py` / `model.joblib`):** Retained strictly as a "
-        "documented baseline experiment (`4` crops, synthetic/lab N-P-K-pH dataset). **Never used "
-        "when farmer `soil_test` is supplied** because Kaggle NPK units do not match Soil Health "
-        "Card units.",
+        (
+            "- **Intended use:** Estimate historical-pattern probability of a **below-normal season** "
+            "(`yield >= 10% below the district's own trend`) for supported South/West Indian states "
+            "and crops, paired with plain-language drivers and honest uncertainty."
+        ),
+        (
+            "- **Out-of-scope / abstention:** Automatically abstains outside trained states "
+            f"({', '.join(meta['trained_states'])}), crops ({', '.join(meta['trained_crops'])}), "
+            f"years (`< {meta['year_min']}`), missing weather/soil, or library version mismatch."
+        ),
+        (
+            "- **Legacy Kaggle model (`ml/train.py` / `model.joblib`):** Retained strictly as a "
+            "documented baseline experiment (`4` crops, synthetic/lab N-P-K-pH dataset). **Never used "
+            "when farmer `soil_test` is supplied** because Kaggle NPK units do not match Soil Health "
+            "Card units."
+        ),
         "",
         "## 2. Training Data",
-        f"- **Rows used:** `{meta['n_rows']:,}` across `{meta['n_districts']}` matched districts "
-        f"(`{meta['year_min']}–{meta['year_max']}`, minimum `{MIN_SERIES_YEARS}` years per "
-        "district-crop-season series).",
-        "- See `ml/DATA_CARD.md` for full coverage tables, absent `irrigated_share`, and "
-        "district split/rename notes.",
+        (
+            f"- **Rows used:** `{meta['n_rows']:,}` across `{meta['n_districts']}` matched districts "
+            f"(`{meta['year_min']}–{meta['year_max']}`, minimum `{MIN_SERIES_YEARS}` years per "
+            "district-crop-season series)."
+        ),
+        (
+            "- See `ml/DATA_CARD.md` for full coverage tables, absent `irrigated_share`, and "
+            "district split/rename notes."
+        ),
         "",
         "## 3. Validation Metrics (No Random Splits)",
         "",
@@ -624,16 +690,24 @@ def _write_model_card(meta: dict[str, Any]) -> None:
         *_rows(causal),
         "",
         "## 4. Plain Assessment vs Baselines",
-        f"- LOYO Brier: `district_mean={loyo['district_mean']['cls_brier']:.4f}`, "
-        f"`linear_trend={loyo['linear_trend']['cls_brier']:.4f}`, "
-        f"`{winner}={loyo[winner]['cls_brier']:.4f}`.",
-        f"- LDGO Brier: `district_mean={ldgo['district_mean']['cls_brier']:.4f}`, "
-        f"`linear_trend={ldgo['linear_trend']['cls_brier']:.4f}`, "
-        f"`{winner}={ldgo[winner]['cls_brier']:.4f}`.",
-        f"- LOYO Reg MAE: `linear_trend={loyo['linear_trend']['reg_mae_pct_pts']:.3f}`, "
-        f"`{winner}={loyo[winner]['reg_mae_pct_pts']:.3f}`.",
-        f"- LDGO Reg MAE: `linear_trend={ldgo['linear_trend']['reg_mae_pct_pts']:.3f}`, "
-        f"`{winner}={ldgo[winner]['reg_mae_pct_pts']:.3f}`.",
+        (
+            f"- LOYO Brier: `district_mean={loyo['district_mean']['cls_brier']:.4f}`, "
+            f"`linear_trend={loyo['linear_trend']['cls_brier']:.4f}`, "
+            f"`{winner}={loyo[winner]['cls_brier']:.4f}`."
+        ),
+        (
+            f"- LDGO Brier: `district_mean={ldgo['district_mean']['cls_brier']:.4f}`, "
+            f"`linear_trend={ldgo['linear_trend']['cls_brier']:.4f}`, "
+            f"`{winner}={ldgo[winner]['cls_brier']:.4f}`."
+        ),
+        (
+            f"- LOYO Reg MAE: `linear_trend={loyo['linear_trend']['reg_mae_pct_pts']:.3f}`, "
+            f"`{winner}={loyo[winner]['reg_mae_pct_pts']:.3f}`."
+        ),
+        (
+            f"- LDGO Reg MAE: `linear_trend={ldgo['linear_trend']['reg_mae_pct_pts']:.3f}`, "
+            f"`{winner}={ldgo[winner]['reg_mae_pct_pts']:.3f}`."
+        ),
         "",
         "## 5. Calibration Curve (`LOYO`, Selected Model)",
         "| Predicted Bin | Count | Mean Pred Prob | Empirical Shortfall Rate |",
@@ -666,13 +740,19 @@ def _write_model_card(meta: dict[str, Any]) -> None:
         ],
         "",
         "## 8. Failure Cases & Limits",
-        "- **Missing irrigation & management data:** `data.gov.in` APY lacks irrigated area share, "
-        "seed variety, sowing date, and pest/disease outbreaks — shocks from pests or canal cuts "
-        "cannot be explained by centroid weather + SoilGrids alone.",
-        "- **Point-centroid weather smoothing:** Coastal/Western Ghats districts (e.g., Dakshina "
-        "Kannada, Udupi, Kodagu) have sharp rainfall gradients poorly captured by one centroid cell.",
-        "- **District splits & APY truncation:** Official APY series end in `2014–2015`; climate "
-        "shifts and new cultivars after `2015` are outside the training distribution.",
+        (
+            "- **Missing irrigation & management data:** `data.gov.in` APY lacks irrigated area share, "
+            "seed variety, sowing date, and pest/disease outbreaks — shocks from pests or canal cuts "
+            "cannot be explained by centroid weather + SoilGrids alone."
+        ),
+        (
+            "- **Point-centroid weather smoothing:** Coastal/Western Ghats districts (e.g., Dakshina "
+            "Kannada, Udupi, Kodagu) have sharp rainfall gradients poorly captured by one centroid cell."
+        ),
+        (
+            "- **District splits & APY truncation:** Official APY series end in `2014–2015`; climate "
+            "shifts and new cultivars after `2015` are outside the training distribution."
+        ),
         "",
         "## 9. Pinned Library Versions (Refuses to Load on Mismatch)",
         f"- `scikit-learn=={meta['sklearn_version']}`",
@@ -685,14 +765,20 @@ def _write_model_card(meta: dict[str, Any]) -> None:
     MODEL_CARD_OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def train_and_save(dataset_path: Path = DATASET_PATH, seed: int = RANDOM_SEED) -> dict[str, Any]:
+def train_and_save(
+    dataset_path: Path = DATASET_PATH, seed: int = RANDOM_SEED
+) -> dict[str, Any]:
     if not dataset_path.is_file():
-        raise FileNotFoundError(f"Dataset not found: {dataset_path}. Run ml/build_season_risk_dataset.py.")
+        raise FileNotFoundError(
+            f"Dataset not found: {dataset_path}. Run ml/build_season_risk_dataset.py."
+        )
 
     raw_df = pd.read_csv(dataset_path)
     assert_single_weather_source(raw_df)
     # Require >= MIN_SERIES_YEARS valid observations per (district, crop, season)
-    counts = raw_df.groupby(["district_key", "crop_id", "season"])["year"].transform("count")
+    counts = raw_df.groupby(["district_key", "crop_id", "season"])["year"].transform(
+        "count"
+    )
     df = raw_df.loc[counts >= MIN_SERIES_YEARS].copy().reset_index(drop=True)
     print(
         f"Filtered to {len(df):,} rows ({df['district_key'].nunique()} districts, "
@@ -711,16 +797,20 @@ def train_and_save(dataset_path: Path = DATASET_PATH, seed: int = RANDOM_SEED) -
     cands = ("hist_gradient_boosting", "random_forest")
     winner = min(
         cands,
-        key=lambda m: (loyo_metrics[m]["cls_brier"] + ldgo_metrics[m]["cls_brier"]) / 2.0,
+        key=lambda m: (
+            (loyo_metrics[m]["cls_brier"] + ldgo_metrics[m]["cls_brier"]) / 2.0
+        ),
     )
 
     beats_loyo_brier = (
         loyo_metrics[winner]["cls_brier"] < loyo_metrics["district_mean"]["cls_brier"]
-        and loyo_metrics[winner]["cls_brier"] < loyo_metrics["linear_trend"]["cls_brier"]
+        and loyo_metrics[winner]["cls_brier"]
+        < loyo_metrics["linear_trend"]["cls_brier"]
     )
     beats_ldgo_brier = (
         ldgo_metrics[winner]["cls_brier"] < ldgo_metrics["district_mean"]["cls_brier"]
-        and ldgo_metrics[winner]["cls_brier"] < ldgo_metrics["linear_trend"]["cls_brier"]
+        and ldgo_metrics[winner]["cls_brier"]
+        < ldgo_metrics["linear_trend"]["cls_brier"]
     )
     beats_both = bool(beats_loyo_brier and beats_ldgo_brier)
 
@@ -754,7 +844,9 @@ def train_and_save(dataset_path: Path = DATASET_PATH, seed: int = RANDOM_SEED) -
     }
 
     BACKEND_DATA_DIR.mkdir(parents=True, exist_ok=True)
-    joblib.dump({"regressor": reg_final, "classifier": clf_final}, MODEL_OUT, compress=3)
+    joblib.dump(
+        {"regressor": reg_final, "classifier": clf_final}, MODEL_OUT, compress=3
+    )
     size_kb = MODEL_OUT.stat().st_size / 1024.0
 
     meta: dict[str, Any] = {
@@ -765,7 +857,7 @@ def train_and_save(dataset_path: Path = DATASET_PATH, seed: int = RANDOM_SEED) -
         "target_definition": (
             f"below_normal=1 if detrended yield_anomaly_pct <= {BELOW_NORMAL_THRESHOLD_PCT}%"
         ),
-        "n_rows": int(len(df)),
+        "n_rows": len(df),
         "n_districts": int(df["district_key"].nunique()),
         "year_min": int(df["year"].min()),
         "year_max": int(df["year"].max()),
@@ -794,7 +886,9 @@ def train_and_save(dataset_path: Path = DATASET_PATH, seed: int = RANDOM_SEED) -
         "climate_normals_season": clim_s,
     }
     META_OUT.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-    METRICS_OUT.write_text(json.dumps(meta["cv_metrics"], indent=2) + "\n", encoding="utf-8")
+    METRICS_OUT.write_text(
+        json.dumps(meta["cv_metrics"], indent=2) + "\n", encoding="utf-8"
+    )
     _write_model_card(meta)
     print(
         f"Saved {MODEL_OUT.name} ({size_kb:.1f} KB), winner={winner}, "
@@ -805,7 +899,9 @@ def train_and_save(dataset_path: Path = DATASET_PATH, seed: int = RANDOM_SEED) -
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Train season-risk anomaly & shortfall models.")
+    parser = argparse.ArgumentParser(
+        description="Train season-risk anomaly & shortfall models."
+    )
     parser.add_argument("--dataset", type=Path, default=DATASET_PATH)
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
     args = parser.parse_args()

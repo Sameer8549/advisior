@@ -267,11 +267,7 @@ def parse_cdse_statistics(
             return round(max(-1.0, min(1.0, f)), 4)
 
         parsed_mean = _valid_num(mean_val)
-        is_gap = (
-            sample_count == 0
-            or valid_ratio < min_valid_ratio
-            or parsed_mean is None
-        )
+        is_gap = sample_count == 0 or valid_ratio < min_valid_ratio or parsed_mean is None
 
         if is_gap:
             observations.append(

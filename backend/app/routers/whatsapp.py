@@ -38,9 +38,7 @@ def _get_limiters(request: Request, settings) -> tuple[WhatsAppRateLimiter, What
     msg_lim = getattr(request.app.state, "whatsapp_msg_limiter", None)
     media_lim = getattr(request.app.state, "whatsapp_media_limiter", None)
     if msg_lim is None:
-        msg_lim = WhatsAppRateLimiter(
-            max_requests=settings.WHATSAPP_RATE_LIMIT_PER_MIN, window_seconds=60.0
-        )
+        msg_lim = WhatsAppRateLimiter(max_requests=settings.WHATSAPP_RATE_LIMIT_PER_MIN, window_seconds=60.0)
         request.app.state.whatsapp_msg_limiter = msg_lim
     if media_lim is None:
         media_lim = WhatsAppRateLimiter(

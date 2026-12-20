@@ -239,9 +239,7 @@ async def _send_dynamic_option_cards(
                     tok = get_media_store().put(png, mime_type="image/png")
                     public_url = f"{base}/v1/whatsapp/media/{tok}.png"
             try:
-                ok = await adapter.send_image(
-                    to_phone, png, caption=caption, public_media_url=public_url
-                )
+                ok = await adapter.send_image(to_phone, png, caption=caption, public_media_url=public_url)
                 if ok:
                     sent_any = True
             except Exception:
@@ -474,9 +472,7 @@ async def _send_recommendations(
             if idx == len(top3):
                 cap_lines.append(m["results_footer"])
                 if settings.WHATSAPP_PUBLIC_APP_URL.strip():
-                    cap_lines.append(
-                        m["results_more"].format(url=settings.WHATSAPP_PUBLIC_APP_URL.strip())
-                    )
+                    cap_lines.append(m["results_more"].format(url=settings.WHATSAPP_PUBLIC_APP_URL.strip()))
             try:
                 png = render_single_crop_card_png(idx, crop, answers)
             except Exception:
@@ -604,9 +600,7 @@ async def _handle_ask(
     clean_answer = _clean_whatsapp_answer(result.answer)
     parts = [clean_answer]
     if result.citations:
-        cite_lines = [
-            f"- {c.title}: {c.url}" if c.url else f"- {c.title}" for c in result.citations[:3]
-        ]
+        cite_lines = [f"- {c.title}: {c.url}" if c.url else f"- {c.title}" for c in result.citations[:3]]
         parts.append(f"{m['sources_label']}:\n" + "\n".join(cite_lines))
     body = "\n\n".join(p for p in parts if p)
     await adapter.send_text(to_phone, body)
@@ -756,9 +750,7 @@ async def _dispatch_message(
     text_clean = msg.text.strip()
 
     # 1. Global STOP / opt-out check (highest priority).
-    if msg.kind in {"text", "button"} and (
-        msg.selection_id == "opt:stop" or _is_stop_command(text_clean)
-    ):
+    if msg.kind in {"text", "button"} and (msg.selection_id == "opt:stop" or _is_stop_command(text_clean)):
         locale = session.get("locale") if session else "en"
         storage.upsert_whatsapp_session(
             phone_hash,
@@ -783,9 +775,7 @@ async def _dispatch_message(
                 "answers": {},
             }
             _save_session(storage, phone_hash, session, settings)
-            await _send_language_picker(
-                adapter, msg.sender_phone, session.get("locale") or "en", settings
-            )
+            await _send_language_picker(adapter, msg.sender_phone, session.get("locale") or "en", settings)
         return
 
     # 3. Abuse guards: unsupported media & oversized text.
@@ -840,9 +830,7 @@ async def _dispatch_message(
             session["opted_in"] = True
             session["step"] = "lang"
             _save_session(storage, phone_hash, session, settings)
-            await _send_language_picker(
-                adapter, msg.sender_phone, session.get("locale") or "en", settings
-            )
+            await _send_language_picker(adapter, msg.sender_phone, session.get("locale") or "en", settings)
         else:
             m = _msgs("en")
             await adapter.send_buttons(

@@ -32,8 +32,10 @@ def render_status_markdown(ready_payload: dict, *, source_label: str) -> str:
     lines = [
         "# Service & Provider Status",
         "",
-        f"> Generated automatically by `scripts/render_status.py` at `{datetime.now(UTC).isoformat()}` "
-        f"from `{source_label}` (zero secrets included).",
+        (
+            f"> Generated automatically by `scripts/render_status.py` at `{datetime.now(UTC).isoformat()}` "
+            f"from `{source_label}` (zero secrets included)."
+        ),
         "",
         f"**Overall readiness:** `{overall}`",
         "",
@@ -41,14 +43,20 @@ def render_status_markdown(ready_payload: dict, *, source_label: str) -> str:
         "",
         "| Component | Status | Detail |",
         "| --- | --- | --- |",
-        f"| Rules Engine | `{rules.get('status', 'unknown')}` | "
-        f"version=`{rules.get('version', 'n/a')}`, crops=`{rules.get('crop_count', 0)}` |",
+        (
+            f"| Rules Engine | `{rules.get('status', 'unknown')}` | "
+            f"version=`{rules.get('version', 'n/a')}`, crops=`{rules.get('crop_count', 0)}` |"
+        ),
         f"| Database | `{db.get('status', 'unknown')}` | {db.get('detail', '')} |",
-        f"| Crop ML Model | `{model.get('status', 'unknown')}` | "
-        f"loaded=`{model.get('loaded', False)}`, sklearn=`{model.get('installed_sklearn', 'n/a')}` |",
-        f"| Groq Model Check | `{'ok' if not groq_models.get('missing_models') else 'degraded'}` | "
-        f"checked=`{groq_models.get('models_checked', False)}`, "
-        f"missing=`{len(groq_models.get('missing_models') or [])}` |",
+        (
+            f"| Crop ML Model | `{model.get('status', 'unknown')}` | "
+            f"loaded=`{model.get('loaded', False)}`, sklearn=`{model.get('installed_sklearn', 'n/a')}` |"
+        ),
+        (
+            f"| Groq Model Check | `{'ok' if not groq_models.get('missing_models') else 'degraded'}` | "
+            f"checked=`{groq_models.get('models_checked', False)}`, "
+            f"missing=`{len(groq_models.get('missing_models') or [])}` |"
+        ),
         "",
         "## External Providers",
         "",
@@ -59,15 +67,22 @@ def render_status_markdown(ready_payload: dict, *, source_label: str) -> str:
     norm_configured = dict(configured)
     if "data_gov_in" in norm_configured:
         norm_configured["agmarknet"] = norm_configured["data_gov_in"]
-    all_providers = sorted((set(configured.keys()) - set(alias_map.values())) | set(probes.keys()))
+    all_providers = sorted(
+        (set(configured.keys()) - set(alias_map.values())) | set(probes.keys())
+    )
     for name in all_providers:
         is_cfg = "yes" if norm_configured.get(name) else "no"
         probe = probes.get(name) or {}
-        p_status = str(probe.get("status") or ("unprobed" if configured.get(name) else "unconfigured"))
+        p_status = str(
+            probe.get("status")
+            or ("unprobed" if configured.get(name) else "unconfigured")
+        )
         lat = probe.get("latency_ms")
         lat_str = f"{lat:.1f}" if isinstance(lat, (int, float)) else "--"
         checked_at = str(probe.get("checked_at") or "--")
-        lines.append(f"| `{name}` | {is_cfg} | `{p_status}` | {lat_str} | `{checked_at}` |")
+        lines.append(
+            f"| `{name}` | {is_cfg} | `{p_status}` | {lat_str} | `{checked_at}` |"
+        )
 
     lines.extend(["", "## Startup Warnings", ""])
     if warnings:

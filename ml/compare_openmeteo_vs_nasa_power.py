@@ -43,9 +43,14 @@ def _seasonal_totals_om(
         if p is not None:
             by_yr_p[yr] = by_yr_p.get(yr, 0.0) + max(0.0, float(p))
         tm = tmeans[i] if i < len(tmeans) and tmeans[i] is not None else None
-        if tm is None and i < len(tmaxs) and i < len(tmins):
-            if tmaxs[i] is not None and tmins[i] is not None:
-                tm = (float(tmaxs[i]) + float(tmins[i])) / 2.0
+        if (
+            tm is None
+            and i < len(tmaxs)
+            and i < len(tmins)
+            and tmaxs[i] is not None
+            and tmins[i] is not None
+        ):
+            tm = (float(tmaxs[i]) + float(tmins[i])) / 2.0
         if tm is not None:
             by_yr_t.setdefault(yr, []).append(float(tm))
     return {
@@ -86,7 +91,11 @@ def main() -> int:
         print("ingestion_status.json not found.", file=sys.stderr)
         return 1
     status = json.loads(STATUS_PATH.read_text(encoding="utf-8"))
-    done = [(k, v) for k, v in status.get("districts", {}).items() if v.get("status") == "done"]
+    done = [
+        (k, v)
+        for k, v in status.get("districts", {}).items()
+        if v.get("status") == "done"
+    ]
     ka = [item for item in done if item[0].startswith("KARNATAKA|")][:5]
     tn = [item for item in done if item[0].startswith("TAMIL NADU|")][:5]
     sample = ka + tn
@@ -94,7 +103,9 @@ def main() -> int:
         print("No finished Open-Meteo districts available.", file=sys.stderr)
         return 1
 
-    print(f"Comparing Open-Meteo ERA5 vs NASA POWER AG (Kharif, 1998-2013) on {len(sample)} districts:")
+    print(
+        f"Comparing Open-Meteo ERA5 vs NASA POWER AG (Kharif, 1998-2013) on {len(sample)} districts:"
+    )
     print(
         "| District | OM Rain Mean (mm) | POWER Rain Mean (mm) | "
         "Bias (mm) | Rain MAE (mm) | Rain ρ | Temp Bias (°C) |"

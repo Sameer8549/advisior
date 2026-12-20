@@ -49,7 +49,9 @@ FORBIDDEN_PATTERNS: list[tuple[str, re.Pattern[str], set[str]]] = [
     ),
 ]
 
-API_PATH_RE = re.compile(r"""[`'"](/v1/(?:[a-zA-Z0-9_/{}-]|\$\{[^}]+\})+|/health|/ready)""")
+API_PATH_RE = re.compile(
+    r"""[`'"](/v1/(?:[a-zA-Z0-9_/{}-]|\$\{[^}]+\})+|/health|/ready)"""
+)
 
 
 def _route_matches_allowed(route: str, allowed_paths: set[str]) -> bool:
@@ -113,7 +115,9 @@ def main() -> int:
             if rel != "frontend/src/api/types.ts":
                 for match in API_PATH_RE.finditer(line):
                     route = match.group(1)
-                    if allowed_paths and not _route_matches_allowed(route, allowed_paths):
+                    if allowed_paths and not _route_matches_allowed(
+                        route, allowed_paths
+                    ):
                         errors.append(
                             f"{rel}:{lineno}: fetch/API path {route!r} not in generated OpenAPI ApiOperations"
                         )

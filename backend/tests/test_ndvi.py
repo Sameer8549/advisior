@@ -243,9 +243,7 @@ async def test_fetch_polygon_ndvi_caches_by_rounded_hash(tmp_path: Path) -> None
                             "outputs": {
                                 "ndvi": {
                                     "bands": {
-                                        "B0": {
-                                            "stats": {"sampleCount": 10, "noDataCount": 90, "mean": 0.12}
-                                        }
+                                        "B0": {"stats": {"sampleCount": 10, "noDataCount": 90, "mean": 0.12}}
                                     }
                                 }
                             },

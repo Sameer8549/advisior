@@ -114,9 +114,7 @@ def test_expert_review_console_auth_audit_export_and_badge(tmp_path: Path):
     with TestClient(app_on) as client:
         # Missing/wrong token -> 401
         assert client.get("/v1/review/items").status_code == 401
-        assert (
-            client.get("/v1/review/items", headers={"X-Review-Token": "wrong"}).status_code == 401
-        )
+        assert client.get("/v1/review/items", headers={"X-Review-Token": "wrong"}).status_code == 401
         # Badge stays false until approved sign-off
         assert client.get("/v1/review/badge").json()["approved"] is False
 

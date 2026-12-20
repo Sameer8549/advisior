@@ -87,3 +87,20 @@ Status values follow `AGENTS.md`: `PASS`, `FAIL`, `PARTIAL`, `BLOCKED` (or `PEND
 - [x] Added `satellite_ndvi_plot` (`default: false`) to `backend/app/data/feature_flags.json`, `SATELLITE_NDVI_*` / `CDSE_*` config fields (`CDSE_CLIENT_SECRET` redacted in `secret_values()`), `backend/app/services/ndvi.py` (geodesic area limit `0.01–25 ha`, ring closure & self-intersection checks, `SCL` pixel cloud mask `{0,1,3,8,9,10,11}`, cloud gaps kept strictly `null` with `cloud_gap: true`, SQLite cache keyed by rounded SHA-256), and `POST /v1/field/ndvi` (`backend/app/routers/ndvi.py`).
 - [x] Added lazy-loaded MapLibre GL plot picker (`FieldPlotMap.tsx` using OpenFreeMap tiles), device-only `localStorage` polygon storage (`plotPolygonStorage.ts`), gap-breaking SVG NDVI timeline chart overlaid with crop growth stages (`NdviTimelineChart.tsx`), `SatelliteNdviSheet.tsx`, flag-gated trigger in `FieldsScreens.tsx`, and 5-language i18n (`en`, `kn`, `hi`, `te`, `ta`) carrying `"Satellite estimate, 10 m, cloud gaps shown"`.
 - [ ] Live CDSE API calls remain **`BLOCKED`** pending free `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET` credentials.
+
+## Pre-Deploy Audit Table (Phases 9, 13–18, 20, 22)
+
+| Phase | Status | Exactly What Is Missing | Ships Flagged OFF? | Blocks Deploy (`v1.0.0-rc1`)? |
+| --- | --- | --- | --- | --- |
+| 9 | PARTIAL | Full fresh `collect_results.py` run (previously blocked by Groq TPD exhaustion, now cleared). | No (core Ask/E2E) | **Yes** — cleared by Item 7 GATE rerun. |
+| 13 | PARTIAL | Full cross-browser Playwright re-run after old `720 s` timeout & Groq quota. | Yes (`soil_3d_cross_section=false`; 2D SVG always works) | **No** (feature flagged OFF; core gate verified in Item 7). |
+| 14 | PARTIAL | Full multi-browser Playwright sweep (`chromium`, `firefox`, `webkit`). | No (shipped core UI) | **Yes** — cleared by Item 7 GATE rerun. |
+| 15 | PARTIAL | Full multi-browser Playwright sweep after local preview pause. | Yes (`soilgrids_auto_detect=false`) | **No** (flagged OFF). |
+| 16 | PARTIAL | Open-Meteo ML cache `37/116` districts; model does not beat baselines (`display-only`). | Yes (`season_risk_ranking=false`) | **No** (display-only, flagged OFF). |
+| 17 | PARTIAL | Human gazette `TODO-VERIFY` review pack sign-off + multi-browser Playwright sweep. | Yes (`income_history_bands=false`) | **No** (flagged OFF; `TODO-VERIFY` labelled honestly). |
+| 18 | PARTIAL | Full multi-browser Playwright sweep. | Yes (`field_today_actions=false`; Push OFF) | **No** (flagged OFF). |
+| 20 | PARTIAL | Remote GitHub branch protection & secrets setup (`docs/BRANCH_PROTECTION.md`). | Yes (`expert_review_console=false`, `sentry_error_reporting=false`) | **No** (manual GitHub repo setting post-RC). |
+| 22 | PASS (offline) / BLOCKED (live) | Live CDSE Sentinel-2 NDVI API tests await `CDSE_CLIENT_ID` / `CDSE_CLIENT_SECRET`. | Yes (`satellite_ndvi_plot=false`, `SATELLITE_NDVI_ENABLED=false`) | **No** (flagged OFF). |
+
+- Also note: **`CatalystDataStoreAdapter`** is deferred for `v1.0.0-rc1` only (**blocks Production promotion**; `POST /v1/feedback` returns honest `stored=false` and `GET /v1/stats` returns `503` when `APP_ENV=production` and `PERSISTENT_STORE_VERIFIED=false`).
+- Standalone `docs/REPORT_NOTES.md` created from verified repository outputs only.

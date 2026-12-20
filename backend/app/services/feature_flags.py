@@ -72,9 +72,7 @@ def resolve_feature_flags(
     effective["expert_review_console"] = bool(
         settings.EXPERT_REVIEW_ENABLED and settings.EXPERT_REVIEW_TOKEN.strip()
     )
-    effective["sentry_error_reporting"] = bool(
-        settings.SENTRY_ENABLED and settings.SENTRY_DSN.strip()
-    )
+    effective["sentry_error_reporting"] = bool(settings.SENTRY_ENABLED and settings.SENTRY_DSN.strip())
     effective["satellite_ndvi_plot"] = bool(settings.SATELLITE_NDVI_ENABLED)
 
     override_raw = settings.FEATURE_FLAGS_OVERRIDES_JSON.strip()

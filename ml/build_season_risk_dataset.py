@@ -48,7 +48,11 @@ DATASET_OUT = ML_DATA_DIR / "season_risk_dataset.csv.gz"
 DATA_CARD_OUT = ML_DIR / "DATA_CARD.md"
 
 WEATHER_SOURCE_OPENMETEO = "open_meteo_archive"
-OPENMETEO_MODEL_DAILY_VARS = ("precipitation_sum", "temperature_2m_max", "temperature_2m_min")
+OPENMETEO_MODEL_DAILY_VARS = (
+    "precipitation_sum",
+    "temperature_2m_max",
+    "temperature_2m_min",
+)
 OPENMETEO_CLIMATOLOGY_DAILY_VARS = ("precipitation_sum",)
 OPENMETEO_LIMIT_PER_MIN = 600
 OPENMETEO_LIMIT_PER_HOUR = 5000
@@ -57,7 +61,7 @@ OPENMETEO_LIMIT_PER_DAY = 10000
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.services.soil_estimate import estimate_soil  # noqa: E402
+from app.services.soil_estimate import estimate_soil
 
 # Priority order: Karnataka first, then remaining demo/South-West states
 TARGET_STATES = (
@@ -232,7 +236,14 @@ def _feature_centroid(geom: dict[str, Any]) -> tuple[float, float]:
 
 
 def _clean_key(name: str) -> str:
-    return " ".join(name.replace("-", " ").replace("_", " ").replace(".", " ").strip().lower().split())
+    return " ".join(
+        name.replace("-", " ")
+        .replace("_", " ")
+        .replace(".", " ")
+        .strip()
+        .lower()
+        .split()
+    )
 
 
 def _norm_district(raw: str, renames: dict[str, str]) -> str:
@@ -246,17 +257,24 @@ def _norm_district(raw: str, renames: dict[str, str]) -> str:
 
 def _load_aliases() -> tuple[dict[str, str], dict[str, str]]:
     doc = json.loads((YIELD_DIR / "district_aliases.json").read_text(encoding="utf-8"))
-    renames = {k.strip().lower(): v.strip().upper() for k, v in doc.get("renames", {}).items()}
+    renames = {
+        k.strip().lower(): v.strip().upper() for k, v in doc.get("renames", {}).items()
+    }
     parent_map = {
-        k.strip().upper(): str(v["parent"]).strip().upper() for k, v in doc.get("parent_splits", {}).items()
+        k.strip().upper(): str(v["parent"]).strip().upper()
+        for k, v in doc.get("parent_splits", {}).items()
     }
     return renames, parent_map
 
 
-def _download_geoboundaries_centroids(renames: dict[str, str]) -> dict[str, list[tuple[str, float, float]]]:
+def _download_geoboundaries_centroids(
+    renames: dict[str, str],
+) -> dict[str, list[tuple[str, float, float]]]:
     ML_DATA_DIR.mkdir(parents=True, exist_ok=True)
     if not GEOJSON_CACHE.is_file():
-        meta = httpx.get("https://www.geoboundaries.org/api/current/gbOpen/IND/ADM2/", timeout=20.0).json()
+        meta = httpx.get(
+            "https://www.geoboundaries.org/api/current/gbOpen/IND/ADM2/", timeout=20.0
+        ).json()
         url = meta["simplifiedGeometryGeoJSON"]
         resp = httpx.get(url, timeout=90.0, follow_redirects=True)
         resp.raise_for_status()
@@ -291,7 +309,9 @@ def _match_centroid(
                 seen_pts.append(item)
 
     in_state = [
-        (raw, lat, lon) for raw, lat, lon in seen_pts if lat_lo <= lat <= lat_hi and lon_lo <= lon <= lon_hi
+        (raw, lat, lon)
+        for raw, lat, lon in seen_pts
+        if lat_lo <= lat <= lat_hi and lon_lo <= lon <= lon_hi
     ]
     if in_state:
         raw, lat, lon = in_state[0]
@@ -300,7 +320,8 @@ def _match_centroid(
     near_state = [
         (raw, lat, lon)
         for raw, lat, lon in seen_pts
-        if (lat_lo - 0.35) <= lat <= (lat_hi + 0.35) and (lon_lo - 0.35) <= lon <= (lon_hi + 0.35)
+        if (lat_lo - 0.35) <= lat <= (lat_hi + 0.35)
+        and (lon_lo - 0.35) <= lon <= (lon_hi + 0.35)
     ]
     if len(near_state) == 1:
         raw, lat, lon = near_state[0]
@@ -396,23 +417,33 @@ class OpenMeteoBudgetTracker:
     def usage(self, now_ts: float | None = None) -> tuple[int, int, int]:
         now = now_ts if now_ts is not None else time.time()
         self._prune(now)
-        u_min = sum(int(e["weight"]) for e in self.events if now - float(e["ts"]) < 60.0)
-        u_hr = sum(int(e["weight"]) for e in self.events if now - float(e["ts"]) < 3600.0)
+        u_min = sum(
+            int(e["weight"]) for e in self.events if now - float(e["ts"]) < 60.0
+        )
+        u_hr = sum(
+            int(e["weight"]) for e in self.events if now - float(e["ts"]) < 3600.0
+        )
         u_day = sum(int(e["weight"]) for e in self.events)
         return u_min, u_hr, u_day
 
-    def wait_seconds_for(self, weight: int, now_ts: float | None = None) -> tuple[float, str]:
+    def wait_seconds_for(
+        self, weight: int, now_ts: float | None = None
+    ) -> tuple[float, str]:
         now = now_ts if now_ts is not None else time.time()
         u_min, u_hr, u_day = self.usage(now)
         if u_day + weight > OPENMETEO_LIMIT_PER_DAY:
             oldest = min((float(e["ts"]) for e in self.events), default=now)
             return max(60.0, (oldest + 86400.0) - now + 2.0), "daily"
         if u_hr + weight > OPENMETEO_LIMIT_PER_HOUR:
-            hr_events = [float(e["ts"]) for e in self.events if now - float(e["ts"]) < 3600.0]
+            hr_events = [
+                float(e["ts"]) for e in self.events if now - float(e["ts"]) < 3600.0
+            ]
             oldest_hr = min(hr_events, default=now)
             return max(60.0, (oldest_hr + 3600.0) - now + 2.0), "hourly"
         if u_min + weight > OPENMETEO_LIMIT_PER_MIN:
-            min_events = [float(e["ts"]) for e in self.events if now - float(e["ts"]) < 60.0]
+            min_events = [
+                float(e["ts"]) for e in self.events if now - float(e["ts"]) < 60.0
+            ]
             oldest_min = min(min_events, default=now)
             return max(2.0, (oldest_min + 60.0) - now + 1.0), "minute"
         return 0.0, ""
@@ -428,12 +459,18 @@ def _seconds_until_next_hour() -> float:
     return max(30.0, (59 - now.minute) * 60 + (60 - now.second) + 5.0)
 
 
-def _find_existing_model_cache(rlat: float, rlon: float, start_date: str, end_date: str) -> Path | None:
+def _find_existing_model_cache(
+    rlat: float, rlon: float, start_date: str, end_date: str
+) -> Path | None:
     """Reuse an exact overlapping cache file or legacy 1997-2015 Open-Meteo cell."""
-    exact = WEATHER_CACHE_DIR / f"cell_{rlat:.1f}_{rlon:.1f}_{start_date}_{end_date}.json"
+    exact = (
+        WEATHER_CACHE_DIR / f"cell_{rlat:.1f}_{rlon:.1f}_{start_date}_{end_date}.json"
+    )
     if exact.is_file():
         return exact
-    legacy = WEATHER_CACHE_DIR / f"cell_{rlat:.1f}_{rlon:.1f}_1997-01-01_2015-12-31.json"
+    legacy = (
+        WEATHER_CACHE_DIR / f"cell_{rlat:.1f}_{rlon:.1f}_1997-01-01_2015-12-31.json"
+    )
     if legacy.is_file():
         return legacy
     return None
@@ -476,14 +513,28 @@ def _fetch_openmeteo_single(
     rlon = round(lon, 1)
     cache_file = cache_dir / f"cell_{rlat:.1f}_{rlon:.1f}_{start_date}_{end_date}.json"
     if cache_file.is_file():
-        return json.loads(cache_file.read_text(encoding="utf-8")), cache_file, 0, "cached"
+        return (
+            json.loads(cache_file.read_text(encoding="utf-8")),
+            cache_file,
+            0,
+            "cached",
+        )
 
-    weight = estimate_openmeteo_call_weight(start_date, end_date, n_vars=len(daily_vars), n_locations=1)
+    weight = estimate_openmeteo_call_weight(
+        start_date, end_date, n_vars=len(daily_vars), n_locations=1
+    )
     wait_s, window = budget.wait_seconds_for(weight)
     if wait_s > 0:
         if no_wait or window == "daily":
-            return None, cache_file, weight, f"rate_limited:{window}:wait_{int(wait_s)}s"
-        print(f"  [budget] {window} cap reached; sleeping {int(wait_s)}s before next call...")
+            return (
+                None,
+                cache_file,
+                weight,
+                f"rate_limited:{window}:wait_{int(wait_s)}s",
+            )
+        print(
+            f"  [budget] {window} cap reached; sleeping {int(wait_s)}s before next call..."
+        )
         time.sleep(wait_s)
 
     params = {
@@ -506,18 +557,36 @@ def _fetch_openmeteo_single(
                 retry_hdr = _parse_retry_after_seconds(r.headers.get("Retry-After"))
                 body_l = (r.text or "").lower()
                 if "hourly" in body_l or "daily" in body_l:
-                    sleep_s = retry_hdr if retry_hdr is not None else _seconds_until_next_hour()
+                    sleep_s = (
+                        retry_hdr
+                        if retry_hdr is not None
+                        else _seconds_until_next_hour()
+                    )
                     kind = "daily" if "daily" in body_l else "hourly"
                     if no_wait or kind == "daily":
-                        return None, cache_file, weight, f"rate_limited:{kind}:wait_{int(sleep_s)}s"
-                    print(f"  [429] Open-Meteo {kind} limit hit; sleeping {int(sleep_s)}s...")
+                        return (
+                            None,
+                            cache_file,
+                            weight,
+                            f"rate_limited:{kind}:wait_{int(sleep_s)}s",
+                        )
+                    print(
+                        f"  [429] Open-Meteo {kind} limit hit; sleeping {int(sleep_s)}s..."
+                    )
                     time.sleep(sleep_s)
                     continue
                 backoff = min(120.0, 4.0 * (2**attempt))
                 sleep_s = max(retry_hdr or 0.0, backoff)
                 if no_wait and sleep_s > 30.0:
-                    return None, cache_file, weight, f"rate_limited:backoff:wait_{int(sleep_s)}s"
-                print(f"  [429] Backing off {int(sleep_s)}s (attempt {attempt + 1}/5)...")
+                    return (
+                        None,
+                        cache_file,
+                        weight,
+                        f"rate_limited:backoff:wait_{int(sleep_s)}s",
+                    )
+                print(
+                    f"  [429] Backing off {int(sleep_s)}s (attempt {attempt + 1}/5)..."
+                )
                 time.sleep(sleep_s)
                 continue
             r.raise_for_status()
@@ -531,7 +600,9 @@ def _fetch_openmeteo_single(
     return None, cache_file, weight, f"failed:{last_err[:120]}"
 
 
-def _aggregate_seasonal_weather(daily: dict[str, list[Any]]) -> dict[tuple[str, int], dict[str, float]]:
+def _aggregate_seasonal_weather(
+    daily: dict[str, list[Any]],
+) -> dict[tuple[str, int], dict[str, float]]:
     times = daily.get("time") or []
     precs = daily.get("precipitation_sum") or []
     tmeans = daily.get("temperature_2m_mean") or []
@@ -556,7 +627,9 @@ def _aggregate_seasonal_weather(daily: dict[str, list[Any]]) -> dict[tuple[str, 
             tm = None
         parsed_rows.append((d, pr, tm, tx))
 
-    buckets: dict[tuple[str, int], list[tuple[date, float | None, float | None, float | None]]] = {}
+    buckets: dict[
+        tuple[str, int], list[tuple[date, float | None, float | None, float | None]]
+    ] = {}
     for d, pr, tm, tx in parsed_rows:
         for s_name, months in SEASON_MONTHS.items():
             if d.month not in months:
@@ -647,14 +720,20 @@ def _extract_soil_features(lat: float, lon: float) -> dict[str, Any]:
         "soil_nitrogen_top": top_vals.get("nitrogen"),
         "soil_cec_top": top_vals.get("cec"),
         "soil_bdod_top": top_vals.get("bdod"),
-        "soil_ph_unc_width": round(ph_span_num / ph_span_den, 3) if ph_span_den > 0 else None,
-        "soil_clay_sub": round(clay_sub_num / clay_sub_den, 3) if clay_sub_den > 0 else None,
+        "soil_ph_unc_width": round(ph_span_num / ph_span_den, 3)
+        if ph_span_den > 0
+        else None,
+        "soil_clay_sub": round(clay_sub_num / clay_sub_den, 3)
+        if clay_sub_den > 0
+        else None,
         "soil_texture_class": est.texture_class,
         "soil_grid_dist_km": est.distance_km,
     }
 
 
-def _district_group_cluster(state: str, norm_dist: str, parent_map: dict[str, str]) -> str:
+def _district_group_cluster(
+    state: str, norm_dist: str, parent_map: dict[str, str]
+) -> str:
     root = norm_dist
     seen: set[str] = set()
     while root in parent_map and root not in seen:
@@ -677,37 +756,51 @@ def _write_data_card(
         "",
         f"- **Built at:** `{datetime.now(UTC).isoformat(timespec='seconds')}`",
         f"- **Artifact:** `ml/data/season_risk_dataset.csv.gz` ({len(df):,} rows)",
-        f"- **States with weather rows ({df['state'].nunique()}):** "
-        f"{', '.join(sorted(df['state'].unique()))}",
+        (
+            f"- **States with weather rows ({df['state'].nunique()}):** "
+            f"{', '.join(sorted(df['state'].unique()))}"
+        ),
         f"- **Target states configured ({len(TARGET_STATES)}):** {', '.join(TARGET_STATES)}",
-        f"- **Districts matched:** **{len(matched)}** (in CSV with weather: "
-        f"**{df['district_key'].nunique()}**; unmatched: **{len(unmatched)}**)",
+        (
+            f"- **Districts matched:** **{len(matched)}** (in CSV with weather: "
+            f"**{df['district_key'].nunique()}**; unmatched: **{len(unmatched)}**)"
+        ),
         f"- **Years:** `{int(df['year'].min())}–{int(df['year'].max())}`",
         f"- **Crops ({df['crop_id'].nunique()}):** {', '.join(sorted(df['crop_id'].unique()))}",
         f"- **Seasons:** {', '.join(sorted(df['season'].unique()))}",
         "",
         "## 0. Weather Archive Coverage & Attribution",
-        "- **Exclusive source:** `open_meteo_archive` (**Weather data by Open-Meteo.com**, CC BY 4.0, "
-        "non-commercial free tier: `600/min`, `5,000/hr`, `10,000/day` weighted). "
-        "NASA POWER is **never** mixed into production datasets or model training.",
+        (
+            "- **Exclusive source:** `open_meteo_archive` (**Weather data by Open-Meteo.com**, CC BY 4.0, "
+            "non-commercial free tier: `600/min`, `5,000/hr`, `10,000/day` weighted). "
+            "NASA POWER is **never** mixed into production datasets or model training."
+        ),
         (
             f"- Built with **{weather_cells_used}/{weather_cells_total}** finished Open-Meteo ERA5 "
             "districts (resumable checkpoint: `ml/data/ingestion_status.json`)."
         ),
         "",
         "## 1. Sources & Licences",
-        "- **Official Yield (APY):** `data.gov.in` resource `35be999b-0208-4354-b557-f6ca9a5355de` "
-        "(DES, Ministry of Agriculture & Farmers Welfare, GoI — **GODL-India**). Cotton production "
-        "normalized from 170 kg bales to metric tonnes during ingestion.",
-        "- **District Centroids:** `geoBoundaries IND ADM2` (`IND-ADM2-76128533`, year 2021, "
-        "**ODbL 1.0**, Pathways Data Pvt. Ltd. / `lgdirectory.gov.in`), polygon centroids computed "
-        "in pure Python.",
-        "- **Historical Weather:** Open-Meteo ERA5 / ERA5-Land daily archive "
-        "(`precipitation_sum`, `temperature_2m_max`, `temperature_2m_min`; overlapping yield years only "
-        "for model dataset, separate 30-year climatology window; **Weather data by Open-Meteo.com**, "
-        "CC BY 4.0, non-commercial free tier).",
-        "- **Soil Properties:** ISRIC SoilGrids 2.0 pre-sampled `0.10°` India grid "
-        "(`backend/app/data/soil/soilgrids_india_v1.npz`, **CC BY 4.0**, Poggio et al. 2021).",
+        (
+            "- **Official Yield (APY):** `data.gov.in` resource `35be999b-0208-4354-b557-f6ca9a5355de` "
+            "(DES, Ministry of Agriculture & Farmers Welfare, GoI — **GODL-India**). Cotton production "
+            "normalized from 170 kg bales to metric tonnes during ingestion."
+        ),
+        (
+            "- **District Centroids:** `geoBoundaries IND ADM2` (`IND-ADM2-76128533`, year 2021, "
+            "**ODbL 1.0**, Pathways Data Pvt. Ltd. / `lgdirectory.gov.in`), polygon centroids computed "
+            "in pure Python."
+        ),
+        (
+            "- **Historical Weather:** Open-Meteo ERA5 / ERA5-Land daily archive "
+            "(`precipitation_sum`, `temperature_2m_max`, `temperature_2m_min`; overlapping yield years only "
+            "for model dataset, separate 30-year climatology window; **Weather data by Open-Meteo.com**, "
+            "CC BY 4.0, non-commercial free tier)."
+        ),
+        (
+            "- **Soil Properties:** ISRIC SoilGrids 2.0 pre-sampled `0.10°` India grid "
+            "(`backend/app/data/soil/soilgrids_india_v1.npz`, **CC BY 4.0**, Poggio et al. 2021)."
+        ),
         "",
         "## 2. Coverage by Crop",
         "",
@@ -734,8 +827,10 @@ def _write_data_card(
     lines += [
         "",
         "## 4. Missingness & Absent Features",
-        "- **`irrigated_share`:** **NOT available** in `data.gov.in` APY resource "
-        "`35be999b-0208-4354-b557-f6ca9a5355de`; omitted honestly (never imputed or invented).",
+        (
+            "- **`irrigated_share`:** **NOT available** in `data.gov.in` APY resource "
+            "`35be999b-0208-4354-b557-f6ca9a5355de`; omitted honestly (never imputed or invented)."
+        ),
         "",
         "| Column | Missing Count | Missing % |",
         "| --- | ---: | ---: |",
@@ -748,21 +843,29 @@ def _write_data_card(
     lines += [
         "",
         "## 5. Known Data Problems & Leakage Controls",
-        "- **District splits & renames:** Karnataka records use historic spellings (`DAKSHIN KANNAD`, "
-        "`UTTAR KANNAD`) and post-1997/2007/2010 splits (`HAVERI`/`GADAG`←`DHARWAD`, "
-        "`CHIKKABALLAPUR`←`KOLAR`, `BENGALURU SOUTH`←`BENGALURU RURAL`, `YADGIR`←`KALABURAGI`). "
-        "Maharashtra includes `AHMEDNAGAR`/`BEED`/`CHHATRAPATI SAMBHAJINAGAR`/`DHARASHIV`. "
-        "Each row carries `district_group` mapped to its parent district cluster so "
-        "leave-district-group-out CV never leaks split pairs across folds.",
-        "- **No global detrending in CSV:** Yield anomaly targets (`yield_anomaly_pct`) and "
-        "`below_normal` labels (`<= -10%`), as well as weather anomaly features (`rain_anom_pct`, "
-        "`temp_anom_c`), are computed strictly inside each CV fold in `ml/train_season_risk.py`.",
-        "- **Weather & Soil grid mismatch:** District centroids represent a single point per "
-        "district (`~0.1°` ERA5-Land / SoilGrids cell), which smooths micro-climate variation across "
-        "large districts and coastal/ghat gradients.",
-        "- **Legacy Kaggle dataset:** `ml/data/Crop_recommendation.csv` (2,200 synthetic/lab rows, "
-        "only 4 covered crops) remains solely as a documented baseline experiment and is never used "
-        "for Soil Health Card requests due to unit mismatch.",
+        (
+            "- **District splits & renames:** Karnataka records use historic spellings (`DAKSHIN KANNAD`, "
+            "`UTTAR KANNAD`) and post-1997/2007/2010 splits (`HAVERI`/`GADAG`←`DHARWAD`, "
+            "`CHIKKABALLAPUR`←`KOLAR`, `BENGALURU SOUTH`←`BENGALURU RURAL`, `YADGIR`←`KALABURAGI`). "
+            "Maharashtra includes `AHMEDNAGAR`/`BEED`/`CHHATRAPATI SAMBHAJINAGAR`/`DHARASHIV`. "
+            "Each row carries `district_group` mapped to its parent district cluster so "
+            "leave-district-group-out CV never leaks split pairs across folds."
+        ),
+        (
+            "- **No global detrending in CSV:** Yield anomaly targets (`yield_anomaly_pct`) and "
+            "`below_normal` labels (`<= -10%`), as well as weather anomaly features (`rain_anom_pct`, "
+            "`temp_anom_c`), are computed strictly inside each CV fold in `ml/train_season_risk.py`."
+        ),
+        (
+            "- **Weather & Soil grid mismatch:** District centroids represent a single point per "
+            "district (`~0.1°` ERA5-Land / SoilGrids cell), which smooths micro-climate variation across "
+            "large districts and coastal/ghat gradients."
+        ),
+        (
+            "- **Legacy Kaggle dataset:** `ml/data/Crop_recommendation.csv` (2,200 synthetic/lab rows, "
+            "only 4 covered crops) remains solely as a documented baseline experiment and is never used "
+            "for Soil Health Card requests due to unit mismatch."
+        ),
     ]
     if unmatched:
         lines += [
@@ -808,7 +911,9 @@ def main() -> int:
     unique_districts: set[tuple[str, str]] = set()
     dist_year_bounds: dict[str, tuple[int, int, bool]] = {}
     for crop_id in CROPS:
-        payload = json.loads((YIELD_DIR / f"{crop_id}.json").read_text(encoding="utf-8"))
+        payload = json.loads(
+            (YIELD_DIR / f"{crop_id}.json").read_text(encoding="utf-8")
+        )
         rbs = payload.get("records_by_state", {})
         for state in TARGET_STATES:
             dmap = rbs.get(state, {})
@@ -832,29 +937,41 @@ def main() -> int:
                         else:
                             lo, hi, had_rabi_max = prev
                             n_hi = max(hi, yr)
-                            n_rabi = is_rabi if yr > hi else (had_rabi_max or (is_rabi and yr == hi))
+                            n_rabi = (
+                                is_rabi
+                                if yr > hi
+                                else (had_rabi_max or (is_rabi and yr == hi))
+                            )
                             dist_year_bounds[dkey] = (min(lo, yr), n_hi, n_rabi)
                         raw_records.append(
                             {
                                 "state": state,
                                 "district": norm_dist,
-                                "district_group": _district_group_cluster(state, norm_dist, parent_map),
+                                "district_group": _district_group_cluster(
+                                    state, norm_dist, parent_map
+                                ),
                                 "crop_id": crop_id,
                                 "season": season,
                                 "year": yr,
                                 "area_ha": area,
-                                "production_tonnes": float(pt.get("production_tonnes") or 0.0),
+                                "production_tonnes": float(
+                                    pt.get("production_tonnes") or 0.0
+                                ),
                                 "yield_kg_ha": yld,
                             }
                         )
 
-    print(f"Collected {len(raw_records)} yield records across {len(unique_districts)} districts in 5 states.")
+    print(
+        f"Collected {len(raw_records)} yield records across {len(unique_districts)} districts in 5 states."
+    )
 
     # Priority ordering: Karnataka first, then remaining TARGET_STATES in order
     state_rank = {st: idx for idx, st in enumerate(TARGET_STATES)}
     matched: dict[str, dict[str, Any]] = {}
     unmatched: list[str] = []
-    for state, norm_dist in sorted(unique_districts, key=lambda x: (state_rank.get(x[0], 99), x[1])):
+    for state, norm_dist in sorted(
+        unique_districts, key=lambda x: (state_rank.get(x[0], 99), x[1])
+    ):
         hit = _match_centroid(state, norm_dist, geo_index)
         dkey = f"{state}|{norm_dist}"
         if hit is None:
@@ -925,7 +1042,11 @@ def main() -> int:
                 )
                 if payload is not None:
                     done_n += 1
-                    if note == "fetched" and args.max_districts > 0 and done_n >= args.max_districts:
+                    if (
+                        note == "fetched"
+                        and args.max_districts > 0
+                        and done_n >= args.max_districts
+                    ):
                         break
                 elif note.startswith("rate_limited"):
                     break
@@ -954,7 +1075,9 @@ def main() -> int:
             existing_cf = _find_existing_model_cache(rlat, rlon, sd, ed)
             if existing_cf is not None:
                 payload = json.loads(existing_cf.read_text(encoding="utf-8"))
-                weather_by_dist[dkey] = _aggregate_seasonal_weather(payload.get("daily") or {})
+                weather_by_dist[dkey] = _aggregate_seasonal_weather(
+                    payload.get("daily") or {}
+                )
                 dist_status[dkey] = {
                     "status": "done",
                     "source": WEATHER_SOURCE_OPENMETEO,
@@ -982,7 +1105,9 @@ def main() -> int:
                     "yield_start_date": sd,
                     "yield_end_date": ed,
                     "cache_file": "",
-                    "weight_cost": estimate_openmeteo_call_weight(sd, ed, len(OPENMETEO_MODEL_DAILY_VARS)),
+                    "weight_cost": estimate_openmeteo_call_weight(
+                        sd, ed, len(OPENMETEO_MODEL_DAILY_VARS)
+                    ),
                     "attempts": int(prev_st.get("attempts") or 0),
                     "last_error": "",
                     "updated_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -1002,7 +1127,9 @@ def main() -> int:
             )
             attempts = int(prev_st.get("attempts") or 0) + 1
             if payload is not None:
-                weather_by_dist[dkey] = _aggregate_seasonal_weather(payload.get("daily") or {})
+                weather_by_dist[dkey] = _aggregate_seasonal_weather(
+                    payload.get("daily") or {}
+                )
                 dist_status[dkey] = {
                     "status": "done",
                     "source": WEATHER_SOURCE_OPENMETEO,
@@ -1029,10 +1156,14 @@ def main() -> int:
                 )
                 _save_status_file(status_doc)
                 if args.max_districts > 0 and newly_fetched >= args.max_districts:
-                    print(f"Reached --max-districts={args.max_districts}; checkpoint saved.")
+                    print(
+                        f"Reached --max-districts={args.max_districts}; checkpoint saved."
+                    )
                     break
             else:
-                st_label = "rate_limited" if note.startswith("rate_limited") else "failed"
+                st_label = (
+                    "rate_limited" if note.startswith("rate_limited") else "failed"
+                )
                 dist_status[dkey] = {
                     "status": st_label,
                     "source": WEATHER_SOURCE_OPENMETEO,
@@ -1066,13 +1197,20 @@ def main() -> int:
         cf_path = WEATHER_CACHE_DIR / cf_name
         if cf_path.is_file():
             payload = json.loads(cf_path.read_text(encoding="utf-8"))
-            weather_by_dist[dkey] = _aggregate_seasonal_weather(payload.get("daily") or {})
+            weather_by_dist[dkey] = _aggregate_seasonal_weather(
+                payload.get("daily") or {}
+            )
 
     done_total = sum(1 for v in dist_status.values() if v.get("status") == "done")
-    print(f"District checkpoint status: {done_total}/{len(matched)} done ({INGESTION_STATUS_PATH.name}).")
+    print(
+        f"District checkpoint status: {done_total}/{len(matched)} done ({INGESTION_STATUS_PATH.name})."
+    )
 
     # Precompute SoilGrids features once per matched district centroid
-    soil_by_dist = {dkey: _extract_soil_features(info["lat"], info["lon"]) for dkey, info in matched.items()}
+    soil_by_dist = {
+        dkey: _extract_soil_features(info["lat"], info["lon"])
+        for dkey, info in matched.items()
+    }
 
     # Join records -> weather -> soil (zero target leakage, explicit single source column)
     joined: list[dict[str, Any]] = []
@@ -1099,7 +1237,9 @@ def main() -> int:
     df = pd.DataFrame(joined)
     df = (
         df.sort_values(["state", "district", "crop_id", "season", "year"])
-        .drop_duplicates(subset=["district_key", "crop_id", "season", "year"], keep="first")
+        .drop_duplicates(
+            subset=["district_key", "crop_id", "season", "year"], keep="first"
+        )
         .reset_index(drop=True)
     )
     ML_DATA_DIR.mkdir(parents=True, exist_ok=True)

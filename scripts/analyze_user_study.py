@@ -21,7 +21,9 @@ EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"(?:\+?91[\s-]?)?[6-9]\d{9}")
 
 
-def wilson_ci(successes: int, total: int, z: float = 1.959963984540054) -> tuple[float, float]:
+def wilson_ci(
+    successes: int, total: int, z: float = 1.959963984540054
+) -> tuple[float, float]:
     """Compute 95% Wilson score interval for a binomial proportion."""
     if total <= 0:
         return (0.0, 0.0)
@@ -60,10 +62,14 @@ def analyze_rows(rows: list[dict[str, str]]) -> dict[str, Any]:
         for col, val in row.items():
             s = str(val or "")
             if EMAIL_RE.search(s) or PHONE_RE.search(s):
-                raise ValueError(f"PII detected in column {col!r} for {pid}; remove before analysis.")
+                raise ValueError(
+                    f"PII detected in column {col!r} for {pid}; remove before analysis."
+                )
         lang = (row.get("language") or "").strip()
         if lang not in ALLOWED_LANGS:
-            raise ValueError(f"Invalid language {lang!r} for {pid}; allowed: {sorted(ALLOWED_LANGS)}")
+            raise ValueError(
+                f"Invalid language {lang!r} for {pid}; allowed: {sorted(ALLOWED_LANGS)}"
+            )
         langs[lang] = langs.get(lang, 0) + 1
         coh = (row.get("cohort") or "unspecified").strip()
         cohorts[coh] = cohorts.get(coh, 0) + 1
@@ -87,7 +93,9 @@ def analyze_rows(rows: list[dict[str, str]]) -> dict[str, Any]:
 
     for t in range(1, 6):
         s_vals = [int(r[f"t{t}_success"]) for r in rows]
-        t_vals = [float(r[f"t{t}_sec"]) for r in rows if str(r.get(f"t{t}_sec") or "").strip()]
+        t_vals = [
+            float(r[f"t{t}_sec"]) for r in rows if str(r.get(f"t{t}_sec") or "").strip()
+        ]
         succ = sum(1 for v in s_vals if v == 1)
         lo, hi = wilson_ci(succ, n)
         tasks[f"T{t}"] = {
@@ -97,7 +105,9 @@ def analyze_rows(rows: list[dict[str, str]]) -> dict[str, Any]:
             "wilson_95_ci": (lo, hi),
             "median_sec": round(float(np.median(t_vals)), 1) if t_vals else None,
             "mean_sec": round(float(np.mean(t_vals)), 1) if t_vals else None,
-            "iqr_sec": round(float(np.percentile(t_vals, 75) - np.percentile(t_vals, 25)), 1)
+            "iqr_sec": round(
+                float(np.percentile(t_vals, 75) - np.percentile(t_vals, 25)), 1
+            )
             if len(t_vals) >= 2
             else None,
         }
@@ -134,8 +144,10 @@ def render_markdown(summary: dict[str, Any]) -> str:
         f"- **Participants (`n`):** `{summary['n']}`",
         f"- **Languages:** `{summary['languages']}`",
         f"- **Cohorts:** `{summary['cohorts']}`",
-        f"- **SUS Score (`0–100`):** mean **`{summary['sus']['mean']}`**, SD `{summary['sus']['sd']}`, "
-        f"95% CI `[{summary['sus']['ci_95'][0]}, {summary['sus']['ci_95'][1]}]`",
+        (
+            f"- **SUS Score (`0–100`):** mean **`{summary['sus']['mean']}`**, SD `{summary['sus']['sd']}`, "
+            f"95% CI `[{summary['sus']['ci_95'][0]}, {summary['sus']['ci_95'][1]}]`"
+        ),
         "",
         "## Task Performance",
         "",
@@ -148,7 +160,15 @@ def render_markdown(summary: dict[str, Any]) -> str:
             f"[{info['wilson_95_ci'][0] * 100:.1f}%, {info['wilson_95_ci'][1] * 100:.1f}%] | "
             f"{info['median_sec']} | {info['mean_sec']} | {info['iqr_sec']} |"
         )
-    lines.extend(["", "## Trust & Comprehension (1–5)", "", "| Item | Mean | Median |", "| --- | ---: | ---: |"])
+    lines.extend(
+        [
+            "",
+            "## Trust & Comprehension (1–5)",
+            "",
+            "| Item | Mean | Median |",
+            "| --- | ---: | ---: |",
+        ]
+    )
     for k, v in summary["trust"].items():
         lines.append(f"| `{k}` | {v['mean']} | {v['median']} |")
     lines.append("")

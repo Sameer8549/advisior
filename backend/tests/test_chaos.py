@@ -114,9 +114,7 @@ def test_all_external_providers_killed_core_stays_up(tmp_path: Path):
     )
     app = create_app(
         cfg,
-        provider_transport=_chaos_transport(
-            {"open-meteo", "data.gov.in", "groq", "sarvam", "vachana"}
-        ),
+        provider_transport=_chaos_transport({"open-meteo", "data.gov.in", "groq", "sarvam", "vachana"}),
     )
     with TestClient(app) as client:
         assert client.get("/health").status_code == 200

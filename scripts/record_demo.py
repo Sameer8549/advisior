@@ -9,7 +9,6 @@ import argparse
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 import httpx
@@ -20,7 +19,9 @@ FRONTEND_DIR = REPO_ROOT / "frontend"
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--locale", choices=["en", "kn", "hi", "te", "ta"], default="kn")
+    parser.add_argument(
+        "--locale", choices=["en", "kn", "hi", "te", "ta"], default="kn"
+    )
     parser.add_argument("--base-url", default="http://127.0.0.1:4173")
     parser.add_argument("--backend-url", default="http://127.0.0.1:8000")
     args = parser.parse_args()
@@ -30,13 +31,16 @@ def main() -> int:
         return 1
 
     # Verify real backend & frontend are reachable before recording
-    for label, url in [("backend", f"{args.backend_url}/health"), ("frontend", args.base_url)]:
+    for label, url in [
+        ("backend", f"{args.backend_url}/health"),
+        ("frontend", args.base_url),
+    ]:
         try:
             r = httpx.get(url, timeout=5.0)
             if r.status_code != 200:
                 print(f"ERROR: {label} returned HTTP {r.status_code} at {url}")
                 return 1
-        except Exception as exc:
+        except (OSError, httpx.RequestError, TimeoutError) as exc:
             print(f"ERROR: {label} unreachable at {url}: {exc}")
             return 1
 

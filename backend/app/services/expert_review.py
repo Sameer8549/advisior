@@ -41,9 +41,7 @@ def _walk_todo_verify(
     if isinstance(node, dict):
         if str(node.get("verification") or "").strip().upper() == "TODO-VERIFY":
             value_preview = {
-                k: v
-                for k, v in node.items()
-                if k not in {"verification", "source", "source_url", "notes"}
+                k: v for k, v in node.items() if k not in {"verification", "source", "source_url", "notes"}
             }
             out.append(
                 {

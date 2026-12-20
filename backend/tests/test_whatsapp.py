@@ -651,7 +651,9 @@ def test_opted_in_hi_shows_menu_and_ask_strips_inline_tags(tmp_path: Path, monke
             safety_category="schemes",
             grounded=True,
             citations=[
-                AskCitation(id="kcc", title="Kisan Call Centre Helpline", source="GoI", url="https://mkisan.gov.in")
+                AskCitation(
+                    id="kcc", title="Kisan Call Centre Helpline", source="GoI", url="https://mkisan.gov.in"
+                )
             ],
         )
 
