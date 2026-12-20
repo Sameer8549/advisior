@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.config import Settings, get_settings
+from app.config import Settings, get_settings, validate_whatsapp_fail_closed
 from app.middleware import SecurityAndLoggingMiddleware, SlidingWindowRateLimiter
 from app.observability import configure_observability_logging, init_optional_sentry
 from app.providers.registry import ProviderRegistry
@@ -66,27 +66,107 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app_instance: FastAPI):
+        # Fail closed immediately if WhatsApp is enabled without credentials/signature secrets.
+        validate_whatsapp_fail_closed(cfg)
+
         app_instance.state.settings = cfg
+        # Synchronous fast rules load (~5 ms) so /v1/recommend works immediately on boot.
         app_instance.state.rule_assets = load_rule_assets()
-        app_instance.state.model_status = load_ml_model()
-        kb_index = load_kb_index()
-        if not kb_index.chunks:
-            raise RuntimeError(
-                "Knowledge base index is empty or missing; run scripts/build_kb.py before starting."
-            )
-        app_instance.state.kb_chunk_count = len(kb_index.chunks)
+        app_instance.state.model_status = None
+        app_instance.state.kb_chunk_count = 0
+        app_instance.state.kb_ready = asyncio.Event()
+        app_instance.state.warmup_status = {
+            "rules": {"status": "ready", "crop_count": len(app_instance.state.rule_assets.crops)},
+            "model": {"status": "warming_up"},
+            "kb": {"status": "warming_up", "chunks": 0},
+            "db": {"status": "warming_up"},
+            "provider_validation": {"status": "warming_up"},
+        }
         app_instance.state.ask_diagnostics = {
-            "kb_chunks": len(kb_index.chunks),
+            "kb_chunks": 0,
             "last_request_id": None,
             "stages": {},
         }
         app_instance.state.ttl_cache = {}
-        check_db_ready(str(cfg.resolved_db_path))
         storage = build_storage_adapter(cfg)
         app_instance.state.storage = storage
         registry = ProviderRegistry(cfg, transport=provider_transport)
-        await registry.startup_validate()
         app_instance.state.providers = registry
+
+        log = logging.getLogger("advisior.startup")
+
+        async def _background_warmup() -> None:
+            # 1) DB readiness check (off event loop)
+            try:
+                ok, detail = await asyncio.to_thread(check_db_ready, str(cfg.resolved_db_path))
+                app_instance.state.warmup_status["db"] = {
+                    "status": "ready" if ok else "error",
+                    "detail": detail,
+                }
+            except Exception as exc:  # noqa: BLE001
+                log.warning("DB warm-up failed: %s", exc)
+                app_instance.state.warmup_status["db"] = {"status": "error", "detail": str(exc)}
+
+            # 2) ML model load (off event loop; /v1/recommend skips ML until ready)
+            try:
+                ms = await asyncio.to_thread(load_ml_model)
+                app_instance.state.model_status = ms
+                app_instance.state.warmup_status["model"] = {
+                    "status": "ready" if ms.loaded else "degraded",
+                    "detail": ms.reason,
+                }
+            except Exception as exc:  # noqa: BLE001
+                log.warning("ML model warm-up failed: %s", exc)
+                app_instance.state.warmup_status["model"] = {"status": "error", "detail": str(exc)}
+
+            # 3) KB index load (off event loop; Ask waits briefly then returns 503 warming_up)
+            try:
+                kb_index = await asyncio.to_thread(load_kb_index)
+                chunk_count = len(kb_index.chunks)
+                app_instance.state.kb_chunk_count = chunk_count
+                app_instance.state.ask_diagnostics["kb_chunks"] = chunk_count
+                if chunk_count == 0:
+                    log.error("Knowledge base index is empty or missing; run scripts/build_kb.py.")
+                    app_instance.state.warmup_status["kb"] = {"status": "empty", "chunks": 0}
+                else:
+                    app_instance.state.warmup_status["kb"] = {
+                        "status": "ready",
+                        "chunks": chunk_count,
+                    }
+            except Exception as exc:  # noqa: BLE001
+                log.error("KB index warm-up failed: %s", exc)
+                app_instance.state.warmup_status["kb"] = {"status": "error", "detail": str(exc)}
+            finally:
+                app_instance.state.kb_ready.set()
+
+            # 4) External provider validation with strict timeout — never blocks startup
+            try:
+                warnings = await asyncio.wait_for(
+                    registry.startup_validate(),
+                    timeout=cfg.STARTUP_VALIDATE_TIMEOUT_SECONDS,
+                )
+                app_instance.state.warmup_status["provider_validation"] = {
+                    "status": "ready",
+                    "warnings_count": len(warnings),
+                }
+            except TimeoutError:
+                log.warning(
+                    "Provider startup_validate timed out after %.1fs; marking unverified.",
+                    cfg.STARTUP_VALIDATE_TIMEOUT_SECONDS,
+                )
+                app_instance.state.warmup_status["provider_validation"] = {
+                    "status": "unverified",
+                    "detail": f"Timed out after {cfg.STARTUP_VALIDATE_TIMEOUT_SECONDS}s",
+                }
+            except Exception as exc:  # noqa: BLE001
+                log.warning("Provider startup_validate failed: %s; marking unverified.", exc)
+                app_instance.state.warmup_status["provider_validation"] = {
+                    "status": "unverified",
+                    "detail": str(exc),
+                }
+
+        warmup_task = asyncio.create_task(_background_warmup())
+        app_instance.state.warmup_task = warmup_task
 
         push_task: asyncio.Task[None] | None = None
         if cfg.push_effectively_enabled:
@@ -113,6 +193,10 @@ def create_app(
         try:
             yield
         finally:
+            if not warmup_task.done():
+                warmup_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await warmup_task
             if push_task is not None:
                 push_task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
@@ -130,8 +214,16 @@ def create_app(
 
     app.state.settings = cfg
     app.state.rule_assets = load_rule_assets()
-    app.state.model_status = load_ml_model()
+    app.state.model_status = None
     app.state.kb_chunk_count = 0
+    app.state.kb_ready = asyncio.Event()
+    app.state.warmup_status = {
+        "rules": {"status": "ready", "crop_count": len(app.state.rule_assets.crops)},
+        "model": {"status": "warming_up"},
+        "kb": {"status": "warming_up", "chunks": 0},
+        "db": {"status": "warming_up"},
+        "provider_validation": {"status": "warming_up"},
+    }
     app.state.ask_diagnostics = {"kb_chunks": 0, "last_request_id": None, "stages": {}}
     app.state.ttl_cache = {}
     app.state.storage = build_storage_adapter(cfg)

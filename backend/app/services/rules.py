@@ -26,7 +26,7 @@ from app.schemas import (
     SourceInfo,
     WaterSource,
 )
-from app.services.ml_model import ModelStatus, compute_ml_adjustments, load_ml_model
+from app.services.ml_model import ModelStatus, compute_ml_adjustments
 
 CROPS_JSON_PATH = DATA_DIR / "crops.json"
 CROPS_USER_CSV_PATH = DATA_DIR / "crops_user.csv"
@@ -634,12 +634,16 @@ def recommend_crops(
         ml_used = False
         ml_adjustments = {}
     elif req.soil_card is not None:
-        status = model_status or load_ml_model()
-        ml_adjustments, ml_used = compute_ml_adjustments(
-            req.soil_card,
-            status,
-            max_adjustment=cfg.ML_ADJUSTMENT_MAX,
-        )
+        if model_status is not None:
+            ml_adjustments, ml_used = compute_ml_adjustments(
+                req.soil_card,
+                model_status,
+                max_adjustment=cfg.ML_ADJUSTMENT_MAX,
+            )
+        else:
+            # Skip ML adjustment when model is not yet warmed up (non-blocking startup)
+            ml_used = False
+            ml_adjustments = {}
 
     soil_test_effect: list[SoilTestEffect] | None = None
 

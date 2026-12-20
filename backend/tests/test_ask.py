@@ -583,11 +583,49 @@ def test_source_chunk_prefix_normalization_and_extractive_multis_grounding() -> 
 
 
 def test_empty_kb_fails_startup_loudly(tmp_path: Path, monkeypatch) -> None:
+    import time
+
     monkeypatch.setattr("app.main.load_kb_index", lambda: KbIndex([]))
     app = create_app(Settings(_env_file=None, DB_PATH=str(tmp_path / "empty_kb.db")))
-    with pytest.raises(RuntimeError, match="Knowledge base index is empty"):
-        with TestClient(app):
-            pass
+    with TestClient(app) as client:
+        deadline = time.monotonic() + 3.0
+        ready = client.get("/ready")
+        while (
+            time.monotonic() < deadline and ready.json()["checks"]["warmup"]["kb"]["status"] == "warming_up"
+        ):
+            time.sleep(0.05)
+            ready = client.get("/ready")
+        assert app.state.warmup_status["kb"]["status"] == "empty"
+        assert ready.json()["checks"]["warmup"]["kb"]["status"] == "empty"
+
+        ask_res = client.post("/v1/ask", json={"question": "What is PM-KISAN?", "lang": "en"})
+        assert ask_res.status_code == 503
+        assert ask_res.headers.get("retry-after") is not None
+        assert ask_res.json()["status"] == "unavailable"
+
+
+def test_production_ready_fails_when_kb_empty(tmp_path: Path, monkeypatch) -> None:
+    import time
+
+    monkeypatch.setattr("app.main.load_kb_index", lambda: KbIndex([]))
+    app = create_app(
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            DB_PATH=str(tmp_path / "empty_kb_prod.db"),
+        )
+    )
+    with TestClient(app) as client:
+        deadline = time.monotonic() + 3.0
+        ready = client.get("/ready")
+        while (
+            time.monotonic() < deadline and ready.json()["checks"]["warmup"]["kb"]["status"] == "warming_up"
+        ):
+            time.sleep(0.05)
+            ready = client.get("/ready")
+        assert ready.status_code == 503
+        assert ready.json()["status"] == "not_ready"
+        assert ready.json()["checks"]["warmup"]["kb"]["status"] == "empty"
 
 
 def test_ask_diagnostics_debug_gating_and_no_pii(tmp_path: Path) -> None:

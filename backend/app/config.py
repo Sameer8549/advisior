@@ -28,12 +28,15 @@ class Settings(BaseSettings):
     )
 
     # Security & network
+    APP_ENV: Literal["development", "staging", "production"] = "development"
     FRONTEND_ORIGIN: str = (
         "http://localhost:4173,http://127.0.0.1:4173,http://localhost:8443,http://127.0.0.1:8443"
     )
     DB_PATH: str = str(DATA_DIR / "advisior.db")
     STORAGE_BACKEND: Literal["sqlite", "catalyst_datastore"] = "sqlite"
     PERSISTENT_STORE_VERIFIED: bool = False
+    STARTUP_VALIDATE_TIMEOUT_SECONDS: float = Field(default=3.0, ge=0.5, le=10.0)
+    ASK_KB_WAIT_SECONDS: float = Field(default=3.0, ge=0.1, le=10.0)
     TRUSTED_PROXY_COUNT: int = Field(default=1, ge=0, le=10)
     RATE_LIMIT_MAX_REQUESTS: int = Field(default=60, ge=1)
     RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1)
@@ -208,6 +211,11 @@ class Settings(BaseSettings):
             and self.PERSISTENT_STORE_VERIFIED
         )
 
+    @property
+    def persistent_writes_disabled(self) -> bool:
+        """Disable misleading feedback writes / stats in production without verified persistence."""
+        return self.APP_ENV == "production" and not self.PERSISTENT_STORE_VERIFIED
+
     def secret_values(self) -> list[str]:
         """Return non-empty secret strings for redaction only; never log or return externally."""
         raw = [
@@ -236,6 +244,35 @@ class Settings(BaseSettings):
             "data_gov_in": bool(self.DATA_GOV_IN_API_KEY.strip()),
             "open_meteo": True,
         }
+
+
+def validate_whatsapp_fail_closed(settings: Settings) -> None:
+    """Refuse to start when WHATSAPP_ENABLED=true without required credentials & signature keys."""
+    if not settings.WHATSAPP_ENABLED:
+        return
+    missing: list[str] = []
+    if settings.WHATSAPP_PROVIDER == "twilio":
+        if not settings.WHATSAPP_TWILIO_ACCOUNT_SID.strip():
+            missing.append("WHATSAPP_TWILIO_ACCOUNT_SID")
+        if not settings.WHATSAPP_TWILIO_AUTH_TOKEN.strip():
+            missing.append("WHATSAPP_TWILIO_AUTH_TOKEN")
+        if not settings.WHATSAPP_TWILIO_FROM.strip():
+            missing.append("WHATSAPP_TWILIO_FROM")
+    else:
+        if not settings.WHATSAPP_META_APP_SECRET.strip():
+            missing.append("WHATSAPP_META_APP_SECRET")
+        if not settings.WHATSAPP_META_ACCESS_TOKEN.strip():
+            missing.append("WHATSAPP_META_ACCESS_TOKEN")
+        if not settings.WHATSAPP_META_PHONE_NUMBER_ID.strip():
+            missing.append("WHATSAPP_META_PHONE_NUMBER_ID")
+        if not settings.WHATSAPP_META_VERIFY_TOKEN.strip():
+            missing.append("WHATSAPP_META_VERIFY_TOKEN")
+    if missing:
+        raise RuntimeError(
+            "Refusing to start: WHATSAPP_ENABLED=true for provider "
+            f"{settings.WHATSAPP_PROVIDER!r} is missing required credential/signature vars: "
+            + ", ".join(missing)
+        )
 
 
 def validate_startup_config(settings: Settings) -> list[str]:

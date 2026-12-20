@@ -37,18 +37,35 @@ async def _build_ready(request: Request) -> tuple[int, dict]:
         rules_ok = False
         rules_info = {"status": "error", "detail": str(exc)}
 
-    model_status = getattr(request.app.state, "model_status", None) or load_ml_model()
-    model_info = {
-        "loaded": model_status.loaded,
-        "status": "ok" if model_status.loaded else "degraded",
-        "reason": model_status.reason,
-        "installed_sklearn": model_status.installed_sklearn,
-        "expected_sklearn": model_status.expected_sklearn,
-        "covered_crops": model_status.covered_crops or [],
-    }
+    model_status = getattr(request.app.state, "model_status", None)
+    if model_status is None:
+        warmup_model = (getattr(request.app.state, "warmup_status", None) or {}).get("model") or {}
+        model_info = {
+            "loaded": False,
+            "status": str(warmup_model.get("status") or "warming_up"),
+            "reason": str(warmup_model.get("detail") or "Model is warming up in the background."),
+            "installed_sklearn": None,
+            "expected_sklearn": None,
+            "covered_crops": [],
+        }
+    else:
+        model_info = {
+            "loaded": model_status.loaded,
+            "status": "ok" if model_status.loaded else "degraded",
+            "reason": model_status.reason,
+            "installed_sklearn": model_status.installed_sklearn,
+            "expected_sklearn": model_status.expected_sklearn,
+            "covered_crops": model_status.covered_crops or [],
+        }
 
-    db_ok, db_detail = check_db_ready(str(settings.resolved_db_path))
-    db_info = {"status": "ok" if db_ok else "error", "detail": db_detail}
+    warmup_state = getattr(request.app.state, "warmup_status", None) or {}
+    db_warm = warmup_state.get("db") or {}
+    if db_warm.get("status") == "warming_up":
+        db_ok = True
+        db_info = {"status": "warming_up", "detail": "Initializing database in background."}
+    else:
+        db_ok, db_detail = check_db_ready(str(settings.resolved_db_path))
+        db_info = {"status": "ok" if db_ok else "error", "detail": db_detail}
 
     registry: ProviderRegistry | None = getattr(request.app.state, "providers", None)
     provider_probes: dict[str, dict] = {}
@@ -70,13 +87,29 @@ async def _build_ready(request: Request) -> tuple[int, dict]:
         startup_warnings = list(registry.startup_warnings)
 
     providers = settings.configured_providers()
-    overall_ok = rules_ok and db_ok
+    kb_chunks = int(getattr(request.app.state, "kb_chunk_count", 0) or 0)
+    kb_warm = warmup_state.get("kb") or {
+        "status": "ready" if kb_chunks > 0 else "warming_up",
+        "chunks": kb_chunks,
+    }
+    warmup_report = {
+        "rules": warmup_state.get("rules") or {"status": "ready" if rules_ok else "error"},
+        "model": warmup_state.get("model")
+        or {"status": "ready" if (model_status and model_status.loaded) else "warming_up"},
+        "kb": kb_warm,
+        "db": warmup_state.get("db") or {"status": "ready" if db_ok else "error"},
+        "provider_validation": warmup_state.get("provider_validation") or {"status": "warming_up"},
+    }
+    # In production, an empty or failed KB after warm-up MUST fail /ready so deploys never pass silently.
+    kb_blocks_ready = settings.APP_ENV == "production" and kb_warm.get("status") in {"empty", "error"}
+    overall_ok = rules_ok and db_ok and not kb_blocks_ready
     body = {
         "status": "ready" if overall_ok else "not_ready",
         "checks": {
             "rules": rules_info,
             "model": model_info,
             "db": db_info,
+            "warmup": warmup_report,
             "providers": providers,
             "provider_probes": provider_probes,
             "groq_models": groq_models_info,

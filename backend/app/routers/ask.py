@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from app.config import get_settings
 from app.schemas import AskDiagnosticsResponse, AskRequest
@@ -13,10 +15,34 @@ from app.services.kb import load_kb_index
 router = APIRouter(prefix="/v1", tags=["ask"])
 
 
-@router.post("/ask")
-async def ask_advisor(payload: AskRequest, request: Request) -> StreamingResponse:
+@router.post("/ask", response_model=None)
+async def ask_advisor(payload: AskRequest, request: Request) -> StreamingResponse | JSONResponse:
     """Answer farmer questions via incremental SSE streaming with grounding, tools, and safety refusals."""
     settings = getattr(request.app.state, "settings", None) or get_settings()
+    kb_ready = getattr(request.app.state, "kb_ready", None)
+    if kb_ready is not None and not kb_ready.is_set():
+        try:
+            await asyncio.wait_for(kb_ready.wait(), timeout=settings.ASK_KB_WAIT_SECONDS)
+        except TimeoutError:
+            return JSONResponse(
+                status_code=503,
+                headers={"Retry-After": "3"},
+                content={
+                    "status": "warming_up",
+                    "detail": "Knowledge base is warming up. Please retry in a few seconds.",
+                },
+            )
+    warmup = getattr(request.app.state, "warmup_status", None) or {}
+    kb_state = (warmup.get("kb") or {}).get("status")
+    if kb_state == "empty" or kb_state == "error":
+        return JSONResponse(
+            status_code=503,
+            headers={"Retry-After": "10"},
+            content={
+                "status": "unavailable",
+                "detail": "Knowledge base is unavailable.",
+            },
+        )
     registry = request.app.state.providers
     cache = getattr(request.app.state, "ttl_cache", None)
     request_id = getattr(request.state, "request_id", "") or request.headers.get("x-request-id", "")

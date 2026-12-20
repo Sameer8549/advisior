@@ -92,7 +92,13 @@ def test_ready_reports_sklearn_version_mismatch(tmp_path: Path, monkeypatch) -> 
     monkeypatch.setattr("app.routers.health.load_ml_model", lambda: mismatch_status)
 
     with _make_client(tmp_path) as client:
+        import time
+
+        deadline = time.monotonic() + 3.0
         r = client.get("/ready")
+        while time.monotonic() < deadline and r.json()["checks"]["model"]["status"] == "warming_up":
+            time.sleep(0.05)
+            r = client.get("/ready")
         assert r.status_code == 200
         model_check = r.json()["checks"]["model"]
         assert model_check["loaded"] is False

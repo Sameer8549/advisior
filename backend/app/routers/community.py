@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from app.config import get_settings
 from app.schemas import (
@@ -32,15 +33,30 @@ def _get_storage(request: Request):
 
 @router.post("/feedback", response_model=FeedbackResponse)
 async def submit_feedback(payload: FeedbackRequest, request: Request) -> FeedbackResponse:
-    """Record anonymous helpfulness/rating feedback with zero PII."""
+    """Record anonymous helpfulness/rating feedback with zero PII (honest pilot guard)."""
+    settings = getattr(request.app.state, "settings", None) or get_settings()
+    if settings.persistent_writes_disabled:
+        return FeedbackResponse(
+            ok=True,
+            stored=False,
+            id="not-stored",
+            created_at=datetime.now(tz=UTC).isoformat(),
+            note="Not stored in this pilot until persistent storage (Catalyst Data Store) is verified.",
+        )
     storage = _get_storage(request)
     fid, created = storage.record_feedback(payload)
-    return FeedbackResponse(ok=True, id=fid, created_at=created)
+    return FeedbackResponse(ok=True, stored=True, id=fid, created_at=created)
 
 
 @router.get("/stats", response_model=StatsResponse)
 async def get_stats(request: Request) -> StatsResponse:
-    """Return strictly aggregate usage/feedback stats with no individual records."""
+    """Return strictly aggregate usage/feedback stats (disabled without verified prod storage)."""
+    settings = getattr(request.app.state, "settings", None) or get_settings()
+    if settings.persistent_writes_disabled:
+        raise HTTPException(
+            status_code=503,
+            detail="Stats are disabled in this pilot until persistent storage is verified.",
+        )
     storage = _get_storage(request)
     return storage.get_aggregate_stats()
 
