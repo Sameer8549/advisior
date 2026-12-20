@@ -34,7 +34,7 @@
     "lighthouse": "^13.8.0",
     "oxfmt": "^0.76.0",
     "tailwindcss": "^4.0.0",
-    "typescript": "^5.7.0",
+    "typescript": "^7.0.2",
     "vite": "^8.1.7",
     "vitest": "^5.1.2"
   }
