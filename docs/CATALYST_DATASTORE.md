@@ -24,14 +24,14 @@
 1. Open [Zoho API Console (India)](https://api-console.zoho.in/) → create a **Self Client** with scopes:
    `ZohoCatalyst.tables.rows.READ,ZohoCatalyst.tables.rows.CREATE,ZohoCatalyst.tables.rows.UPDATE,ZohoCatalyst.tables.rows.DELETE,ZohoCatalyst.zcql.CREATE`
 2. Exchange the authorization code for a `refresh_token`.
-3. Set these env vars privately (never commit or paste into chat):
+3. Set these env vars privately (never commit or paste into chat; `DATASTORE_*` avoids AppSail's reserved `CATALYST` env-var keyword restriction):
    - `STORAGE_BACKEND=catalyst_datastore`
-   - `CATALYST_DC=in`
-   - `CATALYST_PROJECT_ID=43505000001127001`
-   - `CATALYST_ENVIRONMENT=Development` *(switch to `Production` only after verification)*
-   - `CATALYST_CLIENT_ID=<secret>`
-   - `CATALYST_CLIENT_SECRET=<secret>`
-   - `CATALYST_REFRESH_TOKEN=<secret>`
+   - `DATASTORE_DC=in`
+   - `DATASTORE_PROJECT_ID=43505000001127001`
+   - `DATASTORE_ENVIRONMENT=Development` *(switch to `Production` only after verification)*
+   - `DATASTORE_CLIENT_ID=<secret>`
+   - `DATASTORE_CLIENT_SECRET=<secret>`
+   - `DATASTORE_REFRESH_TOKEN=<secret>`
 
 ## 3. Verify Live Before Enabling Production Writes
 

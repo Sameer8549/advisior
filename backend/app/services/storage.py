@@ -997,10 +997,10 @@ def build_storage_adapter(settings: Settings) -> StorageAdapter:
     """Create configured storage adapter, falling back safely to SQLite with a clear warning."""
     if settings.STORAGE_BACKEND == "catalyst_datastore":
         has_creds = bool(
-            settings.CATALYST_PROJECT_ID.strip()
-            and settings.CATALYST_CLIENT_ID.strip()
-            and settings.CATALYST_CLIENT_SECRET.strip()
-            and settings.CATALYST_REFRESH_TOKEN.strip()
+            settings.DATASTORE_PROJECT_ID.strip()
+            and settings.DATASTORE_CLIENT_ID.strip()
+            and settings.DATASTORE_CLIENT_SECRET.strip()
+            and settings.DATASTORE_REFRESH_TOKEN.strip()
         )
         if has_creds and settings.PERSISTENT_STORE_VERIFIED:
             from app.services.catalyst_datastore import CatalystDataStoreAdapter

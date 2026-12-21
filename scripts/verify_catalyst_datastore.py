@@ -26,10 +26,10 @@ def main() -> int:
     missing = [
         name
         for name, val in (
-            ("CATALYST_PROJECT_ID", settings.CATALYST_PROJECT_ID),
-            ("CATALYST_CLIENT_ID", settings.CATALYST_CLIENT_ID),
-            ("CATALYST_CLIENT_SECRET", settings.CATALYST_CLIENT_SECRET),
-            ("CATALYST_REFRESH_TOKEN", settings.CATALYST_REFRESH_TOKEN),
+            ("DATASTORE_PROJECT_ID", settings.DATASTORE_PROJECT_ID),
+            ("DATASTORE_CLIENT_ID", settings.DATASTORE_CLIENT_ID),
+            ("DATASTORE_CLIENT_SECRET", settings.DATASTORE_CLIENT_SECRET),
+            ("DATASTORE_REFRESH_TOKEN", settings.DATASTORE_REFRESH_TOKEN),
         )
         if not val.strip()
     ]

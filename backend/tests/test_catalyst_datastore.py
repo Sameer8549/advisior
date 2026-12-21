@@ -135,12 +135,12 @@ def _make_adapter(tmp_path: Path, server: _FakeCatalystServer, **overrides) -> C
         "DB_PATH": str(tmp_path / "unused.db"),
         "STORAGE_BACKEND": "catalyst_datastore",
         "PERSISTENT_STORE_VERIFIED": True,
-        "CATALYST_DC": "in",
-        "CATALYST_PROJECT_ID": "43505000001127001",
-        "CATALYST_ENVIRONMENT": "Development",
-        "CATALYST_CLIENT_ID": "fake-client-id",
-        "CATALYST_CLIENT_SECRET": "fake-client-secret-value",
-        "CATALYST_REFRESH_TOKEN": "fake-refresh-token-value",
+        "DATASTORE_DC": "in",
+        "DATASTORE_PROJECT_ID": "43505000001127001",
+        "DATASTORE_ENVIRONMENT": "Development",
+        "DATASTORE_CLIENT_ID": "fake-client-id",
+        "DATASTORE_CLIENT_SECRET": "fake-client-secret-value",
+        "DATASTORE_REFRESH_TOKEN": "fake-refresh-token-value",
     }
     base.update(overrides)
     return CatalystDataStoreAdapter(Settings(**base), transport=httpx.MockTransport(server.handle))
@@ -158,10 +158,10 @@ def test_build_storage_adapter_selection_and_safe_fallback(tmp_path: Path) -> No
         DB_PATH=str(tmp_path / "f2.db"),
         STORAGE_BACKEND="catalyst_datastore",
         PERSISTENT_STORE_VERIFIED=False,
-        CATALYST_PROJECT_ID="123",
-        CATALYST_CLIENT_ID="cid",
-        CATALYST_CLIENT_SECRET="sec",
-        CATALYST_REFRESH_TOKEN="ref",
+        DATASTORE_PROJECT_ID="123",
+        DATASTORE_CLIENT_ID="cid",
+        DATASTORE_CLIENT_SECRET="sec",
+        DATASTORE_REFRESH_TOKEN="ref",
     )
     assert isinstance(build_storage_adapter(cfg_unverified), SQLiteStorageAdapter)
 
@@ -169,10 +169,10 @@ def test_build_storage_adapter_selection_and_safe_fallback(tmp_path: Path) -> No
         DB_PATH=str(tmp_path / "f3.db"),
         STORAGE_BACKEND="catalyst_datastore",
         PERSISTENT_STORE_VERIFIED=True,
-        CATALYST_PROJECT_ID="123",
-        CATALYST_CLIENT_ID="cid",
-        CATALYST_CLIENT_SECRET="sec",
-        CATALYST_REFRESH_TOKEN="ref",
+        DATASTORE_PROJECT_ID="123",
+        DATASTORE_CLIENT_ID="cid",
+        DATASTORE_CLIENT_SECRET="sec",
+        DATASTORE_REFRESH_TOKEN="ref",
     )
     adapter = build_storage_adapter(cfg_ok)
     assert isinstance(adapter, CatalystDataStoreAdapter)

@@ -109,16 +109,16 @@ class CatalystDataStoreAdapter(StorageAdapter):
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self.settings = settings
-        self.dc = settings.CATALYST_DC
+        self.dc = settings.DATASTORE_DC
         accounts_base, api_base = _DC_HOSTS.get(self.dc, _DC_HOSTS["in"])
         self.accounts_url = f"{accounts_base}/oauth/v2/token"
-        self.project_id = settings.CATALYST_PROJECT_ID.strip()
-        self.environment = settings.CATALYST_ENVIRONMENT
+        self.project_id = settings.DATASTORE_PROJECT_ID.strip()
+        self.environment = settings.DATASTORE_ENVIRONMENT
         self.api_base = f"{api_base}/baas/v1/project/{self.project_id}"
-        self.client_id = settings.CATALYST_CLIENT_ID.strip()
-        self.client_secret = settings.CATALYST_CLIENT_SECRET.strip()
-        self.refresh_token = settings.CATALYST_REFRESH_TOKEN.strip()
-        self.timeout_s = float(settings.CATALYST_TIMEOUT_SECONDS)
+        self.client_id = settings.DATASTORE_CLIENT_ID.strip()
+        self.client_secret = settings.DATASTORE_CLIENT_SECRET.strip()
+        self.refresh_token = settings.DATASTORE_REFRESH_TOKEN.strip()
+        self.timeout_s = float(settings.DATASTORE_TIMEOUT_SECONDS)
         self._secrets = settings.secret_values()
         self._transport = transport
         self._token_lock = threading.Lock()
