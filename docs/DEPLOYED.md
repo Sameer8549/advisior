@@ -27,7 +27,7 @@
   - **Startup Command:** `sh -c 'exec /opt/venv/bin/uvicorn app.bootstrap:app --host 0.0.0.0 --port ${X_ZOHO_CATALYST_LISTEN_PORT:-9000}'`
     *(Root cause caught in Catalyst stderr logs: Catalyst overrides `PATH` at launch, dropping `/opt/venv/bin` → `sh: 1: exec: uvicorn: not found`. Also fixed permanently in [`backend/Dockerfile`](../backend/Dockerfile).)*
 - **Non-secret Development env vars set:**
-  - `APP_ENV=production`, `FRONTEND_ORIGIN=https://advisior.pages.dev`, `DB_PATH=/tmp/advisior.db` *(ephemeral)*, `STORAGE_BACKEND=sqlite`, `PERSISTENT_STORE_VERIFIED=false`, `TRUSTED_PROXY_COUNT=1` *(pending live hop check)*
+  - `APP_ENV=production`, `FRONTEND_ORIGIN=https://advisior.pages.dev`, `DB_PATH=/tmp/advisior.db` *(ephemeral)*, `STORAGE_BACKEND=sqlite`, `PERSISTENT_STORE_VERIFIED=false`, `TRUSTED_PROXY_COUNT=1` *(confirmed via live `xff_count=1` on both Wi-Fi and Hotspot)*
   - Feature flags all `false`: `WHATSAPP_ENABLED`, `WHATSAPP_SEND_VOICE_REPLIES`, `EXPERT_REVIEW_ENABLED`, `SENTRY_ENABLED`, `SATELLITE_NDVI_ENABLED`, `SEASON_RISK_ENABLE_RANKING`, `ENABLE_TRENDS_TOOL`, `DEBUG_TOOLS`
   - Provider model IDs: `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER`, `SARVAM_TRANSLATE_MODEL`, `GROQ_MODEL_REASONING`, `GROQ_MODEL_FAST`, `GROQ_MODEL_STT`, `GROQ_MODEL_GUARD`
 - **Secret env vars (entered privately in Console only):** `SARVAM_API_KEY`, `GNANI_API_KEY`, `GROQ_API_KEY`, `DATA_GOV_IN_API_KEY`
@@ -60,7 +60,8 @@
 | `GET /v1/crops` | **PASS** | `HTTP 200`, `count=8` |
 | `GET /v1/flags` | **PASS** | All 12 flags `False` |
 | WhatsApp OFF & unmounted | **PASS** | `/v1/config/public` → `enabled: false`; `/v1/whatsapp/webhook` → `404` |
-| `GET /v1/debug/proxy-hops` (disabled) | **PASS** | `HTTP 404` |
+| `GET /v1/debug/proxy-hops` (disabled) | **PASS** | Confirmed `HTTP 404` both initially and again after temporary check (`DEBUG_TOOLS=false`, `PROXY_DEBUG_TOKEN` deleted). |
+| Proxy-hop check (Wi-Fi + Phone Hotspot) | **PASS** *(with note)* | Clean requests returned `{"xff_count": 1, "forwarding_headers": ["x-forwarded-for"]}` on **both** Wi-Fi and Phone Hotspot (`TRUSTED_PROXY_COUNT=1`). **Security finding:** sending 2-entry and 3-entry spoofed `X-Forwarded-For` headers returned `xff_count: 2` and `3` verbatim (ZGS does not append real IP), so direct traffic to `*.catalystappsail.in` relies on the **Cloudflare Pages Function proxy** (`CF-Connecting-IP` overwrite) plus global daily provider budgets (`DAILY_BUDGET_*`). Hotspot burst hit `{200: 59, 429: 9}` (`Retry-After: 39 s` at `11:32:07Z`); follow-up Wi-Fi check returned `200` at `11:33:10Z` (`63 s` later, after the 39 s window rolled over). |
 | Pilot persistence guard | **PASS** | `POST /v1/feedback` → `200` (`stored: false`); `GET /v1/stats` → `503` |
 | `POST /v1/recommend` (golden + ML) | **PASS** | **`35/35` golden cases**, **`ml_used=True`** (`Jowar`, `sklearn==1.9.1`, `590 ms`) |
 | `GET /v1/weather` | **PASS** | `HTTP 200`, `daily=7`, `source=Open-Meteo` (`765 ms`) |
@@ -75,7 +76,7 @@
 
 ## 6. Pending Follow-Ups Before Production Promotion
 
-1. **Real proxy-hop measurement:** temporarily enable `DEBUG_TOOLS=true` + random `PROXY_DEBUG_TOKEN` on Development, hit `GET /v1/debug/proxy-hops` from laptop and phone hotspot, set `TRUSTED_PROXY_COUNT` from the observed `xff_count`, prove independent per-client `429` limiting across two networks, then disable `DEBUG_TOOLS`.
-2. **Real Soil Health Card test fixture:** replace `backend/tests/fixtures/soil_card.jpg` with an actual anonymized Soil Health Card image to verify end-to-end N/P/K/pH extraction.
+1. **Real Soil Health Card test fixture:** replace `backend/tests/fixtures/soil_card.jpg` with an actual anonymized Soil Health Card image to verify end-to-end N/P/K/pH extraction.
+2. **Simultaneous two-network `429` proof (optional):** re-run `A=429` / `B=200` within the same 30 s window (now that `xff_count=1` is verified and `DEBUG_TOOLS=false`).
 3. **`CatalystDataStoreAdapter`:** still required before any promotion to **Production** (currently pilot `stored=false` / stats `503`).
-4. **Cloudflare Pages frontend deploy:** deploy `frontend/` with `VITE_API_URL=` (empty) and `BACKEND_ORIGIN=https://advisior-api-50049283067.development.catalystappsail.in` to exercise the same-origin proxy end to end.
+4. **Cloudflare Pages frontend deploy:** deploy `frontend/` with `VITE_API_URL=` (empty) and `BACKEND_ORIGIN=https://advisior-api-50049283067.development.catalystappsail.in` to exercise the same-origin proxy end to end (and mitigate Catalyst ZGS verbatim `X-Forwarded-For` passthrough).
