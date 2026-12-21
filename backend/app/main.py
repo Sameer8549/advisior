@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from app.config import Settings, get_settings, validate_whatsapp_fail_closed
 from app.middleware import SecurityAndLoggingMiddleware, SlidingWindowRateLimiter
 from app.observability import configure_observability_logging, init_optional_sentry
+from app.providers.base import redact_secrets
 from app.providers.registry import ProviderRegistry
 from app.routers import (
     ask,
@@ -276,11 +277,13 @@ def create_app(
     @app.exception_handler(Exception)
     async def safe_global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         req_id = str(getattr(request.state, "request_id", None) or "")
+        err_detail = redact_secrets(str(exc), cfg.secret_values()).replace("\n", " ").strip()[:240]
         logging.getLogger("advisior.errors").error(
-            "Unhandled exception request_id=%s path=%s err_type=%s",
+            "Unhandled exception request_id=%s path=%s err_type=%s detail=%s",
             req_id or "unknown",
             request.url.path,
             type(exc).__name__,
+            err_detail,
         )
         return JSONResponse(
             status_code=500,

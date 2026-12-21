@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 
 from fastapi import APIRouter, HTTPException, Request
@@ -69,6 +70,25 @@ async def _build_ready(request: Request) -> tuple[int, dict]:
         db_ok, db_detail = check_db_ready(str(settings.resolved_db_path))
         db_info = {"status": "ok" if db_ok else "error", "detail": db_detail}
 
+    storage = getattr(request.app.state, "storage", None)
+    persistence_ok = True
+    if storage is not None and hasattr(storage, "persistence_status"):
+        pstatus = dict(storage.persistence_status())
+        if hasattr(storage, "check_ready"):
+            p_ok, p_detail = await asyncio.to_thread(storage.check_ready)
+            persistence_ok = bool(p_ok)
+            pstatus["status"] = "ok" if p_ok else "error"
+            pstatus["probe_detail"] = p_detail
+        else:
+            pstatus["status"] = "ok" if db_ok else "error"
+        persistence_info = pstatus
+    else:
+        persistence_info = {
+            "backend": settings.STORAGE_BACKEND,
+            "persistent_verified": bool(settings.PERSISTENT_STORE_VERIFIED),
+            "status": "ok" if db_ok else "error",
+        }
+
     registry: ProviderRegistry | None = getattr(request.app.state, "providers", None)
     provider_probes: dict[str, dict] = {}
     groq_models_info: dict = {
@@ -104,7 +124,7 @@ async def _build_ready(request: Request) -> tuple[int, dict]:
     }
     # In production, an empty or failed KB after warm-up MUST fail /ready so deploys never pass silently.
     kb_blocks_ready = settings.APP_ENV == "production" and kb_warm.get("status") in {"empty", "error"}
-    overall_ok = rules_ok and db_ok and not kb_blocks_ready
+    overall_ok = rules_ok and db_ok and persistence_ok and not kb_blocks_ready
     git_sha = settings.GIT_SHA.strip() or "unknown"
     build_time = settings.BUILD_TIME.strip() or "unknown"
     body = {
@@ -114,6 +134,7 @@ async def _build_ready(request: Request) -> tuple[int, dict]:
             "rules": rules_info,
             "model": model_info,
             "db": db_info,
+            "persistence": persistence_info,
             "warmup": warmup_report,
             "providers": providers,
             "provider_probes": provider_probes,
