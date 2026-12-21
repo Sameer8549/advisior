@@ -1,0 +1,81 @@
+# Deployed Environment Record — Zoho Catalyst AppSail India (`docs/DEPLOYED.md`)
+
+> **Environment:** **Development ONLY** (never Production; `v1.0.0-rc1` tag NOT created; WhatsApp strictly `OFF` everywhere).
+> **Secrets:** Zero secrets, tokens, or API keys are stored in this document or in `catalyst.json`.
+
+## 1. Deployment Identity
+
+| Field | Value |
+| --- | --- |
+| **Platform / DC** | Zoho Catalyst AppSail (India DC `--dc in`, org `60074625517`) |
+| **Project** | `advisior` (`43505000001127001`) |
+| **Service Name** | `advisior-api` (`43505000001133001`, Docker Archive protocol, port `9000`) |
+| **Development URL** | `https://advisior-api-50049283067.development.catalystappsail.in` |
+| **Deployed Git SHA** | `f1bd6c8` (`BUILD_TIME=2026-12-21T10:35:29Z`) |
+| **Image (`linux/amd64`)** | `advisior-backend:dev` (`sha256:ef87cdbb5e7c62739fc23cfb6241ac25805dd4dcddb3fce4001d6ce2551e7240`, `810,281,830` bytes) |
+| **Archive (outside repo)** | `C:\dev\advisior-backend-dev.tar` (`188,763,648` bytes / `180.0 MiB`) |
+| **Image Security Scans** | `FORBIDDEN_FILES=NONE`; `zricethezav/gitleaks` scanned `8.17 MB` (`/app`) → **`0` leaks found** |
+| **Upload Duration** | `3m 08s` (`catalyst deploy appsail --verbose`) |
+| **Config File** | Secret-free [`catalyst.json`](../catalyst.json) (`.catalystrc` gitignored) |
+
+## 2. App Execution Settings & Env Vars (Names Only)
+
+- **App Execution Settings (confirmed via Console screenshot):**
+  - **Memory:** `1024 MB`
+  - **Disk:** `1024 MB` *(selected — image is `810.2 MB` uncompressed, will not fit default `256 MB`)*
+  - **Port:** `9000`
+  - **Startup Command:** `sh -c 'exec /opt/venv/bin/uvicorn app.bootstrap:app --host 0.0.0.0 --port ${X_ZOHO_CATALYST_LISTEN_PORT:-9000}'`
+    *(Root cause caught in Catalyst stderr logs: Catalyst overrides `PATH` at launch, dropping `/opt/venv/bin` → `sh: 1: exec: uvicorn: not found`. Also fixed permanently in [`backend/Dockerfile`](../backend/Dockerfile).)*
+- **Non-secret Development env vars set:**
+  - `APP_ENV=production`, `FRONTEND_ORIGIN=https://advisior.pages.dev`, `DB_PATH=/tmp/advisior.db` *(ephemeral)*, `STORAGE_BACKEND=sqlite`, `PERSISTENT_STORE_VERIFIED=false`, `TRUSTED_PROXY_COUNT=1` *(pending live hop check)*
+  - Feature flags all `false`: `WHATSAPP_ENABLED`, `WHATSAPP_SEND_VOICE_REPLIES`, `EXPERT_REVIEW_ENABLED`, `SENTRY_ENABLED`, `SATELLITE_NDVI_ENABLED`, `SEASON_RISK_ENABLE_RANKING`, `ENABLE_TRENDS_TOOL`, `DEBUG_TOOLS`
+  - Provider model IDs: `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER`, `SARVAM_TRANSLATE_MODEL`, `GROQ_MODEL_REASONING`, `GROQ_MODEL_FAST`, `GROQ_MODEL_STT`, `GROQ_MODEL_GUARD`
+- **Secret env vars (entered privately in Console only):** `SARVAM_API_KEY`, `GNANI_API_KEY`, `GROQ_API_KEY`, `DATA_GOV_IN_API_KEY`
+- **New hardening defaults added in `f1bd6c8` (all optional; override via env if desired):**
+  - `TTS_CACHE_DIR` (empty → OS temp dir `advisior_tts_cache`; optional cache never crashes requests)
+  - `RATE_LIMIT_EXPENSIVE_PER_MIN=10` (applies to `/v1/voice/*`, `/v1/ask`, `/v1/soil-card/*`)
+  - In-memory UTC-day provider budgets (**reset on container cold start** until persistent storage exists): `DAILY_BUDGET_SARVAM=200`, `DAILY_BUDGET_GNANI=200`, `DAILY_BUDGET_GROQ=300`, `DAILY_BUDGET_DATA_GOV_IN=500`
+  - `PROXY_DEBUG_TOKEN` (empty → `/v1/debug/proxy-hops` returns `404`; requires `DEBUG_TOOLS=true` AND constant-time `X-Proxy-Debug-Token` header)
+
+## 3. Local Container Benchmark (`--cpus=0.5 --memory=512m`, `31ee939` image)
+
+| Run | First `/health 200` | Fully Warm `/ready` | Idle Memory |
+| ---: | ---: | ---: | ---: |
+| 1 | `3.216 s` | `22.542 s` | `144.7 MiB / 512 MiB` |
+| 2 | `3.787 s` | `14.811 s` | `144.4 MiB / 512 MiB` |
+| 3 | `3.132 s` | `13.984 s` | `144.2 MiB / 512 MiB` |
+
+## 4. Live Cold-Start & Warm-Up Measurements (Catalyst India DC)
+
+- **Cold start after ~20 min idle (`10:25Z` → `10:57Z`):** first request responded from `app.bootstrap` in **`3.652 s`** (`HTTP 503 warming_up`).
+- **Initial post-fix startup (`31ee939`):** `GET /health` `200` in **`1.827 s`**; `GET /ready` all 5 warm-up items `ready` in **`5.01 s`**.
+- **Post-redeploy (`f1bd6c8`):** `GET /health` `200` (`0.29 s` warm); `GET /ready` `200` with `version: {"git_sha": "f1bd6c8", "build_time": "2026-12-21T10:35:29Z"}` and all 5 warm-up items `ready`.
+
+## 5. Live Smoke Test Results (`advisior-api` Development)
+
+| Check | Status | Observed Evidence |
+| --- | :---: | --- |
+| `GET /ready` (5 providers) | **PASS** | `sarvam` (`346–350 ms`), `gnani` (`127 ms`), `groq` (`274–312 ms`, 11 models verified), `open_meteo` (`608–690 ms`), `agmarknet` (`965–996 ms`, `total=14231`) |
+| `GET /v1/version` | **PASS** | `git_sha=f1bd6c8`, `build_time=2026-12-21T10:35:29Z`, `rules_version=2026.12.0-todo-verify` |
+| `GET /v1/crops` | **PASS** | `HTTP 200`, `count=8` |
+| `GET /v1/flags` | **PASS** | All 12 flags `False` |
+| WhatsApp OFF & unmounted | **PASS** | `/v1/config/public` → `enabled: false`; `/v1/whatsapp/webhook` → `404` |
+| `GET /v1/debug/proxy-hops` (disabled) | **PASS** | `HTTP 404` |
+| Pilot persistence guard | **PASS** | `POST /v1/feedback` → `200` (`stored: false`); `GET /v1/stats` → `503` |
+| `POST /v1/recommend` (golden + ML) | **PASS** | **`35/35` golden cases**, **`ml_used=True`** (`Jowar`, `sklearn==1.9.1`, `590 ms`) |
+| `GET /v1/weather` | **PASS** | `HTTP 200`, `daily=7`, `source=Open-Meteo` (`765 ms`) |
+| `GET /v1/insights` | **PASS** | `HTTP 200`, all 18 keys, `rain_status=ok` (`1394 ms`) |
+| `POST /v1/voice/speak` (`f1bd6c8`) | **PASS** | `HTTP 200`, `provider=sarvam`, `521.82 ms`, `90,360` bytes `audio/wav` *(fixed `500` caused by unwritable `/app/app/data/tts_cache`)* |
+| `POST /v1/voice/transcribe` (real WAV) | **PASS** | `HTTP 200`, `provider=sarvam`, `232.99 ms`, exact transcript `"Hello farmer, welcome to Crop Advisor."` |
+| `POST /v1/ask` SSE | **PASS** | **`first_token=1.94 s`**, **`total=2.46 s`**, grounded PM-KISAN answer with `[scheme:pm_kisan]` |
+| `POST /v1/soil-card/parse` | **PASS** *(fixture note)* | `HTTP 200` (`9.30 s`), `{fallback:"manual", fallback_reason:"no_values_extracted"}`. **Root cause:** `backend/tests/fixtures/soil_card.jpg` (`1188x1570`, `329 KB`) is actually `"Rashtriya Avishkar Saptah 2022-23 Guidelines"`, not a real Soil Health Card. Timeout lowered to **`18.0 s`**. |
+| Rate limit burst (`65x /v1/languages`) | **PASS** | `{200: 59, 429: 6}`, `Retry-After: 53` |
+| Security headers | **PASS** | `nosniff`, `DENY`, HSTS `max-age=64072000`, `x-request-id`, `referrer-policy` *(ZGS duplicates `nosniff`/`DENY` — harmless)* |
+| Cross-origin browser CORS (`OPTIONS`) | **FAIL → MITIGATED** | Real Chromium test from `https://advisior.pages.dev` failed (`net::ERR_FAILED`, missing `Access-Control-Allow-Origin`) because ZGS intercepts `OPTIONS` and Catalyst hides `Authorized Domains` unless end-user Auth is enabled. **Mitigation committed (`90d389f`):** Cloudflare Pages Function same-origin proxy (`frontend/functions/*`, `connect-src 'self'`, `docs/DEPLOY_FRONTEND.md`, `4/4` Vitest). |
+
+## 6. Pending Follow-Ups Before Production Promotion
+
+1. **Real proxy-hop measurement:** temporarily enable `DEBUG_TOOLS=true` + random `PROXY_DEBUG_TOKEN` on Development, hit `GET /v1/debug/proxy-hops` from laptop and phone hotspot, set `TRUSTED_PROXY_COUNT` from the observed `xff_count`, prove independent per-client `429` limiting across two networks, then disable `DEBUG_TOOLS`.
+2. **Real Soil Health Card test fixture:** replace `backend/tests/fixtures/soil_card.jpg` with an actual anonymized Soil Health Card image to verify end-to-end N/P/K/pH extraction.
+3. **`CatalystDataStoreAdapter`:** still required before any promotion to **Production** (currently pilot `stored=false` / stats `503`).
+4. **Cloudflare Pages frontend deploy:** deploy `frontend/` with `VITE_API_URL=` (empty) and `BACKEND_ORIGIN=https://advisior-api-50049283067.development.catalystappsail.in` to exercise the same-origin proxy end to end.
