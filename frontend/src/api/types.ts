@@ -622,6 +622,17 @@ export interface PriceInsightsBlock {
   latest_mandi?: LatestMandiSnapshot | null;
 }
 
+export interface PublicConfigResponse {
+  whatsapp?: PublicWhatsAppConfig;
+}
+
+export interface PublicWhatsAppConfig {
+  enabled?: boolean;
+  mode?: "sandbox" | "production";
+  number?: string;
+  prefill?: string;
+}
+
 export interface PushKeys {
   p256dh: string;
   auth: string;
@@ -1087,6 +1098,9 @@ export interface ApiOperations {
   };
   "/v1/ask/diagnostics": {
     get: { request: unknown; response: AskDiagnosticsResponse };
+  };
+  "/v1/config/public": {
+    get: { request: unknown; response: PublicConfigResponse };
   };
   "/v1/crops": {
     get: { request: unknown; response: Record<string, unknown> };

@@ -16,7 +16,9 @@ import {
   speakText,
 } from "../api/client";
 import type { AdvisorDay, DayAlert, Season, SoilTest, SoilType } from "../api/types";
+import type { PublicWhatsAppConfig } from "../api/usePublicConfig";
 import { useCachedQuery } from "../api/useCachedQuery";
+import { buildWhatsAppChatUrl } from "./WhatsAppStickyButton";
 import {
   type Answers,
   DEFAULT_CROP_IDS,
@@ -476,14 +478,18 @@ export function ShareSheet({
   locale,
   crop,
   answers,
+  whatsappConfig,
   onClose,
 }: {
   locale: Locale;
   crop: UiCropResult;
   answers: Answers;
+  whatsappConfig?: PublicWhatsAppConfig | null;
   onClose: () => void;
 }) {
   const t = I18N_COPY[locale];
+  const waCopy = t.ux.whatsappSticky;
+  const waChatUrl = buildWhatsAppChatUrl(whatsappConfig, waCopy.greeting);
   const cropDisplay = crop.local[locale] || crop.name;
   const send = async () => {
     let message = t.shareMessageTemplate
@@ -580,6 +586,20 @@ export function ShareSheet({
       <PrimaryButton icon="share" onClick={send}>
         {t.sendOnWhatsApp}
       </PrimaryButton>
+      {waChatUrl && (
+        <a
+          className="wa-share-chat-link"
+          data-testid="whatsapp-share-menu-link"
+          href={waChatUrl}
+          rel="noreferrer"
+          target="_blank"
+        >
+          <span>{waCopy.shareMenuEntry}</span>
+          {whatsappConfig?.mode === "sandbox" && (
+            <small className="wa-sandbox-note">{waCopy.sandboxNote}</small>
+          )}
+        </a>
+      )}
     </BottomSheet>
   );
 }

@@ -6,6 +6,8 @@ import { Icon, Logo } from "../components/Icons";
 import { PrimaryButton } from "../components/Chrome";
 import { FieldTodayCard } from "../components/FieldTodayCard";
 import { formatAgeDuration } from "../components/ProvenanceChip";
+import type { PublicWhatsAppConfig } from "../api/usePublicConfig";
+import { WhatsAppChatCard } from "../components/WhatsAppStickyButton";
 import type { SavedField } from "../engine/advisor";
 
 const STALE_WEATHER_THRESHOLD_SECONDS = 15 * 60;
@@ -32,6 +34,7 @@ export function HomeScreen({
   fields = [],
   onFieldUpdate,
   onOpenCheckIn,
+  whatsappConfig,
 }: {
   locale: Locale;
   location: FieldLocation;
@@ -56,6 +59,7 @@ export function HomeScreen({
   fields?: SavedField[];
   onFieldUpdate?: (fieldId: string | number, patch: Partial<SavedField>) => void;
   onOpenCheckIn?: (field: SavedField) => void;
+  whatsappConfig?: PublicWhatsAppConfig | null;
 }) {
   const t = I18N_COPY[locale];
   const [moreOpen, setMoreOpen] = useState(false);
@@ -167,6 +171,8 @@ export function HomeScreen({
         <PrimaryButton extraClass="find-crop-button" onClick={onQuestions}>
           {t.findCrop}
         </PrimaryButton>
+
+        <WhatsAppChatCard config={whatsappConfig} locale={locale} />
 
         {/* At most two secondary actions visible cleanly above the fold */}
         <div className="quiet-actions home-secondary-row">

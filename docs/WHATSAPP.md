@@ -1,6 +1,9 @@
 # WhatsApp Integration Guide (Twilio & Meta Cloud API)
 
-> **Status:** Code implemented behind `WHATSAPP_ENABLED=false` with **Meta Cloud API as primary provider** (Twilio optional demo adapter only). **No public webhook is registered and nothing is deployed.** Live Meta test-number verification is **`BLOCKED`** pending Meta test credentials and `cloudflared` (see [`docs/WHATSAPP_TEST.md`](WHATSAPP_TEST.md)).
+> **Status:** Code implemented behind `WHATSAPP_ENABLED=false`.
+> - **Twilio WhatsApp Sandbox is DEMO ONLY** (72-hour join session, Twilio Sandbox sender name; **production requires an approved WhatsApp sender and Meta Business Verification**).
+> - **Meta Cloud API** currently hits error `131031` (`Business Account locked` pending Meta Business Verification) on the test WABA, so local demos run via Twilio Sandbox.
+> - **No public production webhook is registered and nothing is deployed.**
 
 Meta Cloud API details verified against `developers.facebook.com`:
 - **BSUID (Business-Scoped User ID):** Format `{ISO2}.{up to 128 alnum}`; webhooks include `contacts[].user_id` and `messages[].from_user_id`. Phone numbers (`wa_id`, `from`) may be omitted for privacy-username users. Advisior keys sessions/opt-outs by `bsuid:<BSUID>` when present (else HMAC-SHA256 using `WHATSAPP_HASH_SALT`), and sends BSUID verbatim in Graph API `to`.
@@ -113,6 +116,21 @@ WHATSAPP_META_VERIFY_TOKEN=
 6. Remember to set `WHATSAPP_ENABLED=false` and stop `cloudflared` when finished.
 
 ---
+
+### Runtime Public Config & Stateless Signed Card URLs
+- **`GET /v1/config/public`** returns non-secret `{ whatsapp: { enabled, mode: "sandbox"|"production", number, prefill } }`. In `APP_ENV=production`, `sandbox` mode is forcibly disabled (`enabled=false`). No phone number is baked into the frontend bundle.
+- **Stateless HMAC-signed card URLs (`/v1/whatsapp/card/<payload>.<sig>.png`):** Signed with HMAC-SHA256 using `WHATSAPP_MEDIA_SIGNING_SECRET` (fallback `WHATSAPP_HASH_SALT`), containing only non-PII card parameters and expiry (`exp`), rendered on demand with a bounded LRU cache (`maxsize=64`). Identical URLs work across backend restarts; expired/tampered links return `404`.
+- **Twilio webhook signature:** `X-Twilio-Signature` is verified in constant time against **`WHATSAPP_PUBLIC_BASE_URL` + `/v1/whatsapp/webhook`** (fallback `WHATSAPP_TWILIO_WEBHOOK_URL`), **never** from request headers or spoofed hosts. Status callbacks return `200` immediately with zero bot/rate-limit processing; images over `5 MB` are skipped cleanly; policy errors (`21608`, `63005`, `63007`, `63016`, `63018`, `63024`) are never retried.
+- **Production persistence guard:** In `APP_ENV=production`, startup refuses `WHATSAPP_ENABLED=true` unless `PERSISTENT_STORE_VERIFIED=true` — for **both** Twilio and Meta.
+- **Webhook & media tunnel:** Run `node scripts/wa_tunnel.mjs` (forwards **only** `GET`/`POST /v1/whatsapp/webhook`, signed `GET /v1/whatsapp/card/<payload>.<sig>.png`, and legacy opaque `GET /v1/whatsapp/media/<token>.png`; everything else returns `404`; rate limits `600/min` global / `120/min` per `CF-Connecting-IP`).
+
+### Update Twilio Sandbox Webhook URL After Tunnel Restart
+Because Twilio does not expose a REST API to update the legacy Sandbox webhook URL:
+1. Run `node scripts/wa_tunnel.mjs` and copy the printed `https://<host>.trycloudflare.com/v1/whatsapp/webhook` URL.
+2. Open **Twilio Console → Messaging → Try it out → Send a WhatsApp message → Sandbox settings**.
+3. Paste the URL into **When a message comes in** (`HTTP POST`) and click **Save**.
+4. Restart the backend with `WHATSAPP_PUBLIC_BASE_URL=https://<host>.trycloudflare.com` (and `WHATSAPP_TWILIO_WEBHOOK_URL` matching the full webhook URL).
+5. On WhatsApp, send your `join <two-words>` phrase first if your 72-hour sandbox session expired, then send `hi`.
 
 ## 6. Twilio Docs MCP Setup (Optional IDE Integration)
 

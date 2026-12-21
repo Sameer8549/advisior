@@ -38,7 +38,7 @@ from app.services.whatsapp_cards import (
     render_single_menu_card_png,
     render_single_option_card_png,
 )
-from app.services.whatsapp_media import get_media_store
+from app.services.whatsapp_media import get_media_store, sign_card_token
 from app.services.whatsapp_providers import (
     InboundWhatsAppMessage,
     MediaTooLargeError,
@@ -288,12 +288,23 @@ def _public_media_base(settings: Settings) -> str:
     explicit = settings.WHATSAPP_PUBLIC_MEDIA_BASE_URL.strip().rstrip("/")
     if explicit:
         return explicit
+    pub = settings.WHATSAPP_PUBLIC_BASE_URL.strip().rstrip("/")
+    if pub:
+        return pub
     hook = settings.WHATSAPP_TWILIO_WEBHOOK_URL.strip()
     if hook:
         parts = urlsplit(hook)
         if parts.scheme and parts.netloc:
             return f"{parts.scheme}://{parts.netloc}"
     return ""
+
+
+def _media_signing_secret(settings: Settings) -> str:
+    return (
+        settings.WHATSAPP_MEDIA_SIGNING_SECRET.strip()
+        or settings.WHATSAPP_HASH_SALT.strip()
+        or settings.WHATSAPP_PHONE_HASH_SALT.strip()
+    )
 
 
 async def _send_card_or_fallback(
@@ -343,6 +354,7 @@ async def _send_dynamic_option_cards(
     header_text: str,
     cards: list[tuple[bytes | None, str]],
     settings: Settings,
+    signed_specs: list[tuple[str, dict[str, Any]]] | None = None,
     fallback_kind: str = "text",
     fallback_options: list[OutboundOption] | None = None,
     fallback_button_label: str = "Choose",
@@ -354,13 +366,18 @@ async def _send_dynamic_option_cards(
     if can_send_images and any(png for png, _ in cards):
         await adapter.send_text(to_phone, header_text)
         sent_any = False
+        secret = _media_signing_secret(settings)
+        base = _public_media_base(settings)
         for idx, (png, caption) in enumerate(cards):
             if png is None:
                 continue
             public_url: str | None = None
-            if adapter.provider_name == "twilio":
-                base = _public_media_base(settings)
-                if base:
+            if adapter.provider_name == "twilio" and base:
+                if signed_specs and idx < len(signed_specs) and secret:
+                    kind, params = signed_specs[idx]
+                    tok = sign_card_token(kind, params, secret=secret)
+                    public_url = f"{base}/v1/whatsapp/card/{tok}.png"
+                else:
                     tok = get_media_store().put(png, mime_type="image/png")
                     public_url = f"{base}/v1/whatsapp/media/{tok}.png"
             try:
@@ -370,7 +387,7 @@ async def _send_dynamic_option_cards(
             except Exception:
                 logger.warning("Dynamic option card %d send failed; continuing.", idx + 1)
             if idx < len(cards) - 1 and adapter.provider_name == "twilio":
-                await asyncio.sleep(0.22)
+                await asyncio.sleep(0.35)
         if sent_any:
             return
 
@@ -390,20 +407,22 @@ async def _send_language_picker(
     colors = ["#B8F04A", "#19C7D9", "#FFB000", "#F8C8DC", "#D5E8D4"]
     if settings and settings.WHATSAPP_SEND_IMAGES:
         cards: list[tuple[bytes | None, str]] = []
+        specs: list[tuple[str, dict[str, Any]]] = []
         for idx, opt in enumerate(opts, start=1):
             code = opt.id.split(":", 1)[-1].upper()
+            color = colors[(idx - 1) % len(colors)]
             try:
-                png = render_single_language_card_png(
-                    idx, opt.description or opt.title, code, colors[(idx - 1) % len(colors)]
-                )
+                png = render_single_language_card_png(idx, opt.description or opt.title, code, color)
             except Exception:
                 png = None
             cards.append((png, f"{idx}. {opt.title} ({opt.description})"))
+            specs.append(("lang", {"i": idx, "l": opt.description or opt.title, "code": code, "c": color}))
         await _send_dynamic_option_cards(
             adapter=adapter,
             to_phone=to_phone,
             header_text=m["lang_prompt"],
             cards=cards,
+            signed_specs=specs,
             settings=settings,
             fallback_kind="list",
             fallback_options=opts,
@@ -429,17 +448,20 @@ async def _send_menu(
             ("Change Language", "EN · KN · HI · TE · TA", "#FFB000"),
         ]
         cards: list[tuple[bytes | None, str]] = []
+        specs: list[tuple[str, dict[str, Any]]] = []
         for idx, (opt, (title, sub, col)) in enumerate(zip(opts, card_meta, strict=True), start=1):
             try:
                 png = render_single_menu_card_png(idx, title, sub, col)
             except Exception:
                 png = None
             cards.append((png, f"{idx}. {opt.title}"))
+            specs.append(("menu", {"i": idx, "t": title, "s": sub, "c": col}))
         await _send_dynamic_option_cards(
             adapter=adapter,
             to_phone=to_phone,
             header_text=m["menu_prompt"],
             cards=cards,
+            signed_specs=specs,
             settings=settings,
             fallback_kind="buttons",
             fallback_options=opts,
@@ -463,6 +485,7 @@ async def _prompt_step(
         fallback_kind = "list" if slot in {"soil", "water"} else "buttons"
         if settings and settings.WHATSAPP_SEND_IMAGES:
             cards: list[tuple[bytes | None, str]] = []
+            specs: list[tuple[str, dict[str, Any]]] = []
             for idx, opt in enumerate(opts, start=1):
                 key = opt.id.split(":", 1)[-1]
                 try:
@@ -470,11 +493,13 @@ async def _prompt_step(
                 except Exception:
                     png = None
                 cards.append((png, f"{idx}. {opt.title}"))
+                specs.append(("opt", {"slot": slot, "key": key, "i": idx}))
             await _send_dynamic_option_cards(
                 adapter=adapter,
                 to_phone=to_phone,
                 header_text=prompt_text,
                 cards=cards,
+                signed_specs=specs,
                 settings=settings,
                 fallback_kind=fallback_kind,
                 fallback_options=opts,
@@ -582,6 +607,7 @@ async def _send_recommendations(
         adapter.provider_name == "meta" or bool(_public_media_base(settings))
     ):
         cards: list[tuple[bytes | None, str]] = []
+        specs: list[tuple[str, dict[str, Any]]] = []
         top3 = resp.recommendations[:3]
         for idx, crop in enumerate(top3, start=1):
             name = crop.local.get(locale) or crop.name
@@ -603,11 +629,31 @@ async def _send_recommendations(
             except Exception:
                 png = None
             cards.append((png, "\n".join(cap_lines)))
+            specs.append(
+                (
+                    "crop",
+                    {
+                        "r": idx,
+                        "n": str(crop.name),
+                        "tn": str(crop.tone),
+                        "sc": int(crop.score),
+                        "f": str(crop.fit),
+                        "w": str(crop.water),
+                        "d": str(crop.duration),
+                        "rk": str(crop.risk),
+                        "soil": str(answers.get("soil") or ""),
+                        "season": str(answers.get("season") or ""),
+                        "rain": str(answers.get("rain") or ""),
+                        "water": str(answers.get("water") or ""),
+                    },
+                )
+            )
         await _send_dynamic_option_cards(
             adapter=adapter,
             to_phone=to_phone,
             header_text=m["results_header"],
             cards=cards,
+            signed_specs=specs,
             settings=settings,
             fallback_kind="text",
         )
@@ -958,6 +1004,9 @@ async def _dispatch_message(
         }
         _save_session(storage, phone_hash, session, settings)
         m = _msgs("en")
+        welcome_text = m["welcome"]
+        if settings.WHATSAPP_SANDBOX and m.get("sandbox_join_note"):
+            welcome_text = f"{welcome_text}\n\n{m['sandbox_join_note']}"
         welcome_opts = [
             OutboundOption(id="opt:start", title=m["btn_start"]),
             OutboundOption(id="opt:stop", title=m["btn_stop"]),
@@ -973,17 +1022,22 @@ async def _dispatch_message(
                     f"2. {m['btn_stop']}",
                 ),
             ]
+            specs: list[tuple[str, dict[str, Any]]] = [
+                ("menu", {"i": 1, "t": "Start", "s": "Begin Crop Advisor setup", "c": "#B8F04A"}),
+                ("menu", {"i": 2, "t": "Stop", "s": "Opt out anytime", "c": "#FFB000"}),
+            ]
             await _send_dynamic_option_cards(
                 adapter=adapter,
                 to_phone=msg.sender_phone,
-                header_text=m["welcome"],
+                header_text=welcome_text,
                 cards=cards,
+                signed_specs=specs,
                 settings=settings,
                 fallback_kind="buttons",
                 fallback_options=welcome_opts,
             )
             return
-        await adapter.send_buttons(msg.sender_phone, m["welcome"], welcome_opts)
+        await adapter.send_buttons(msg.sender_phone, welcome_text, welcome_opts)
         return
 
     # 5. Handle pending opt-in confirmation.

@@ -1165,3 +1165,18 @@ class InsightsResponse(BaseModel):
     provenance: list[InsightProvenance] = Field(default_factory=list)
     latency_ms: float = 0.0
     fetched_at: str
+
+
+class PublicWhatsAppConfig(BaseModel):
+    """Non-secret runtime WhatsApp configuration exposed to the web frontend."""
+
+    enabled: bool = False
+    mode: Literal["sandbox", "production"] = "production"
+    number: str = ""
+    prefill: str = ""
+
+
+class PublicConfigResponse(BaseModel):
+    """Public unauthenticated runtime configuration (zero secrets or internal URLs)."""
+
+    whatsapp: PublicWhatsAppConfig = Field(default_factory=PublicWhatsAppConfig)

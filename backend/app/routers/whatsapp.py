@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from app.config import get_settings
 from app.services.whatsapp_bot import WhatsAppRateLimiter, handle_inbound_message
-from app.services.whatsapp_media import get_media_store
+from app.services.whatsapp_media import get_card_renderer, get_media_store, verify_card_token
 from app.services.whatsapp_providers import build_whatsapp_adapter, derive_user_key
 
 logger = logging.getLogger("advisior.whatsapp.router")
@@ -107,8 +107,36 @@ async def whatsapp_webhook_receive(request: Request) -> dict[str, object]:
         )
         raise HTTPException(status_code=403, detail="Invalid webhook signature.")
 
+    if adapter.provider_name == "twilio" and hasattr(adapter, "is_status_callback"):
+        if adapter.is_status_callback(form_params):
+            logger.info(
+                "Twilio delivery status: status=%s err_code=%s",
+                (form_params.get("MessageStatus") or form_params.get("SmsStatus") or "").strip(),
+                (form_params.get("ErrorCode") or "").strip() or None,
+            )
+            return {"status": "ignored", "processed": 0, "duplicates": 0}
+
     messages = adapter.parse_inbound(raw_body=raw_body, form_params=form_params)
     if not messages:
+        # Log delivery status summaries only (zero PII: no phone numbers, IDs, or text).
+        if adapter.provider_name == "meta":
+            try:
+                import json
+
+                payload = json.loads(raw_body.decode("utf-8"))
+                for entry in (payload or {}).get("entry") or []:
+                    for change in (entry or {}).get("changes") or []:
+                        for st in ((change or {}).get("value") or {}).get("statuses") or []:
+                            errs = st.get("errors") or []
+                            err0 = errs[0] if errs and isinstance(errs[0], dict) else {}
+                            logger.info(
+                                "Meta delivery status: status=%s err_code=%s err_title=%s",
+                                st.get("status"),
+                                err0.get("code"),
+                                err0.get("title"),
+                            )
+            except (UnicodeDecodeError, ValueError, TypeError, AttributeError):
+                pass
         return {"status": "ignored", "processed": 0, "duplicates": 0}
 
     storage = request.app.state.storage
@@ -160,6 +188,28 @@ async def whatsapp_webhook_receive(request: Request) -> dict[str, object]:
         "duplicates": duplicates,
         "rate_limited": rate_limited,
     }
+
+
+@router.get("/card/{signed_token}.png")
+async def whatsapp_signed_card_png(signed_token: str, request: Request) -> Response:
+    """Serve stateless HMAC-signed PNG cards rendered on demand with bounded LRU cache."""
+    settings = getattr(request.app.state, "settings", None) or get_settings()
+    secret = (
+        settings.WHATSAPP_MEDIA_SIGNING_SECRET.strip()
+        or settings.WHATSAPP_HASH_SALT.strip()
+        or settings.WHATSAPP_PHONE_HASH_SALT.strip()
+        or _EPHEMERAL_SALT
+    )
+    verified = verify_card_token(signed_token, secret=secret)
+    if verified is None:
+        raise HTTPException(status_code=404, detail="Card link invalid or expired.")
+    kind, params = verified
+    png = get_card_renderer().render(kind, params)
+    return Response(
+        content=png,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
 
 
 @router.get("/media/{token}.png")

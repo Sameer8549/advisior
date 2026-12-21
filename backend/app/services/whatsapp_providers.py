@@ -271,6 +271,34 @@ class TwilioWhatsAppAdapter(WhatsAppProviderAdapter):
     """Twilio Programmable Messaging / WhatsApp Sandbox adapter."""
 
     provider_name: Literal["meta", "twilio"] = "twilio"
+    MAX_IMAGE_BYTES: int = 5 * 1024 * 1024  # Twilio WhatsApp image cap: 5 MB
+    NON_RETRY_ERROR_CODES: frozenset[int] = frozenset({21608, 63005, 63007, 63016, 63018, 63024})
+
+    @staticmethod
+    def is_status_callback(form_params: Mapping[str, str]) -> bool:
+        """Return True for Twilio delivery-status callbacks containing no inbound user message."""
+        status = (form_params.get("MessageStatus") or form_params.get("SmsStatus") or "").strip()
+        if not status:
+            return False
+        has_body = bool((form_params.get("Body") or "").strip())
+        has_button = bool(
+            (form_params.get("ButtonPayload") or "").strip() or (form_params.get("ListId") or "").strip()
+        )
+        has_loc = bool(
+            (form_params.get("Latitude") or "").strip() and (form_params.get("Longitude") or "").strip()
+        )
+        try:
+            num_media = int((form_params.get("NumMedia") or "0").strip())
+        except ValueError:
+            num_media = 0
+        return not (has_body or has_button or has_loc or num_media > 0)
+
+    def _canonical_webhook_url(self) -> str:
+        """Derive webhook URL strictly from configured env, NEVER from request headers/URL."""
+        base = self.settings.WHATSAPP_PUBLIC_BASE_URL.strip().rstrip("/")
+        if base:
+            return f"{base}/v1/whatsapp/webhook"
+        return self.settings.WHATSAPP_TWILIO_WEBHOOK_URL.strip()
 
     def verify_challenge(self, query_params: Mapping[str, str]) -> str | None:
         return None
@@ -283,14 +311,14 @@ class TwilioWhatsAppAdapter(WhatsAppProviderAdapter):
         request_url: str,
         form_params: Mapping[str, str],
     ) -> bool:
-        del raw_body
+        del raw_body, request_url
         auth_token = self.settings.WHATSAPP_TWILIO_AUTH_TOKEN.strip()
-        if not auth_token:
+        canonical_url = self._canonical_webhook_url()
+        if not auth_token or not canonical_url:
             return False
         provided = headers.get("x-twilio-signature") or headers.get("X-Twilio-Signature") or ""
         if not provided:
             return False
-        canonical_url = self.settings.WHATSAPP_TWILIO_WEBHOOK_URL.strip() or request_url
         expected = compute_twilio_signature(canonical_url, form_params, auth_token)
         return hmac.compare_digest(expected, provided.strip())
 
@@ -424,12 +452,54 @@ class TwilioWhatsAppAdapter(WhatsAppProviderAdapter):
             **data,
         }
         url = f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
-        async with self._client(timeout_s=15.0) as client:
-            resp = await client.post(url, data=payload, auth=(sid, token))
-            if resp.status_code >= 400:
-                logger.warning("Twilio send failed with status=%s", resp.status_code)
+        has_media = "MediaUrl" in data
+        backoffs = (0.0, 0.25, 0.6)
+        for attempt, delay in enumerate(backoffs):
+            if delay > 0:
+                await asyncio.sleep(delay)
+            try:
+                async with self._client(timeout_s=15.0) as client:
+                    resp = await client.post(url, data=payload, auth=(sid, token))
+            except httpx.RequestError:
+                if attempt == len(backoffs) - 1:
+                    logger.warning(
+                        "Twilio send failed after %d retries (network error, has_media=%s).",
+                        len(backoffs),
+                        has_media,
+                    )
+                    return False
+                continue
+
+            if resp.status_code < 400:
+                logger.info("Twilio send accepted: status=%s has_media=%s", resp.status_code, has_media)
+                return True
+
+            err_code = None
+            try:
+                err_code = (resp.json() or {}).get("code")
+            except ValueError:
+                err_code = None
+
+            if isinstance(err_code, int) and err_code in self.NON_RETRY_ERROR_CODES:
+                logger.warning(
+                    "Twilio policy error (no retry): status=%s code=%s has_media=%s",
+                    resp.status_code,
+                    err_code,
+                    has_media,
+                )
                 return False
-        return True
+            if (resp.status_code == 429 or err_code == 20429 or resp.status_code >= 500) and attempt < len(
+                backoffs
+            ) - 1:
+                continue
+            logger.warning(
+                "Twilio send failed: status=%s code=%s has_media=%s",
+                resp.status_code,
+                err_code,
+                has_media,
+            )
+            return False
+        return False
 
     async def send_text(self, to_phone: str, body: str) -> None:
         to_addr = self._format_whatsapp_addr(to_phone)
@@ -500,7 +570,13 @@ class TwilioWhatsAppAdapter(WhatsAppProviderAdapter):
         caption: str = "",
         public_media_url: str | None = None,
     ) -> bool:
-        del image_bytes
+        if len(image_bytes) > self.MAX_IMAGE_BYTES:
+            logger.warning(
+                "Twilio image skipped: %d bytes exceeds %d-byte limit.",
+                len(image_bytes),
+                self.MAX_IMAGE_BYTES,
+            )
+            return False
         if not public_media_url:
             return False
         to_addr = self._format_whatsapp_addr(to_phone)
@@ -727,12 +803,12 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
         return DownloadedMedia(content=content, content_type=mime, filename=f"voice.{ext}")
 
     @staticmethod
-    def _format_recipient(to_id: str) -> str:
-        """Pass BSUID verbatim in Graph API 'to'; normalize phone numbers to digits."""
+    def _recipient_fields(to_id: str) -> dict[str, str]:
+        """Per Meta Cloud API docs: use 'recipient' (+ recipient_type) for BSUID, 'to' for phone digits."""
         cleaned = to_id.strip()
         if looks_like_bsuid(cleaned):
-            return cleaned
-        return normalize_phone_e164(cleaned).lstrip("+")
+            return {"recipient_type": "individual", "recipient": cleaned}
+        return {"to": normalize_phone_e164(cleaned).lstrip("+")}
 
     async def _post_graph_message(self, payload: dict[str, Any]) -> bool:
         token = self.settings.WHATSAPP_META_ACCESS_TOKEN.strip()
@@ -741,6 +817,8 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
             logger.warning("Meta outbound skipped: token or phone_number_id missing.")
             return False
         url = f"{self._graph_base()}/{phone_id}/messages"
+        addr_kind = "bsuid" if "recipient" in payload else "phone"
+        msg_type = str(payload.get("type") or "unknown")
         backoffs = (0.0, 0.25, 0.6)
         for attempt, delay in enumerate(backoffs):
             if delay > 0:
@@ -759,30 +837,58 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
                 continue
 
             if resp.status_code < 400:
+                logger.info(
+                    "Meta send accepted: status=%s type=%s addr=%s",
+                    resp.status_code,
+                    msg_type,
+                    addr_kind,
+                )
                 return True
 
             err_code = None
+            err_subcode = None
+            err_msg = ""
             try:
                 err_obj = (resp.json() or {}).get("error") or {}
                 err_code = err_obj.get("code")
+                err_subcode = err_obj.get("error_subcode")
+                err_msg = str(err_obj.get("message") or "")
             except ValueError:
                 err_code = None
 
-            # Never retry 131047 (24-hour customer service window closed) or other 4xx policy errors.
+            # Never retry 131047 (24h window closed) or unsupported BSUID/recipient errors.
             if err_code == 131047:
                 logger.warning("Meta send blocked: error 131047 (24h customer service window closed).")
+                return False
+            if addr_kind == "bsuid" and (
+                err_code in {100, 131026, 131030}
+                or any(k in err_msg.lower() for k in ("recipient", "user_id", "bsuid"))
+            ):
+                logger.warning(
+                    "Meta BSUID send rejected (no retry): status=%s code=%s subcode=%s",
+                    resp.status_code,
+                    err_code,
+                    err_subcode,
+                )
                 return False
             if resp.status_code == 429 or resp.status_code >= 500:
                 if attempt < len(backoffs) - 1:
                     continue
-            logger.warning("Meta send failed with status=%s code=%s", resp.status_code, err_code)
+            logger.warning(
+                "Meta send failed: status=%s code=%s subcode=%s type=%s addr=%s",
+                resp.status_code,
+                err_code,
+                err_subcode,
+                msg_type,
+                addr_kind,
+            )
             return False
         return False
 
     async def send_text(self, to_phone: str, body: str) -> None:
-        to_norm = self._format_recipient(to_phone)
+        recipient = self._recipient_fields(to_phone)
         for part in chunk_whatsapp_text(body, max_len=4096):
-            await self._post_graph_message({"to": to_norm, "type": "text", "text": {"body": part}})
+            await self._post_graph_message({**recipient, "type": "text", "text": {"body": part}})
 
     async def send_buttons(
         self,
@@ -792,11 +898,11 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
     ) -> None:
         if len(options) > 3:
             raise ValueError("Meta Cloud API reply buttons support at most 3 buttons.")
-        to_norm = self._format_recipient(to_phone)
+        recipient = self._recipient_fields(to_phone)
         buttons = [{"type": "reply", "reply": {"id": opt.id, "title": opt.title[:20]}} for opt in options]
         await self._post_graph_message(
             {
-                "to": to_norm,
+                **recipient,
                 "type": "interactive",
                 "interactive": {
                     "type": "button",
@@ -815,7 +921,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
     ) -> None:
         if len(options) > 10:
             raise ValueError("Meta Cloud API list messages support at most 10 rows.")
-        to_norm = self._format_recipient(to_phone)
+        recipient = self._recipient_fields(to_phone)
         rows = [
             {
                 "id": opt.id,
@@ -826,7 +932,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
         ]
         await self._post_graph_message(
             {
-                "to": to_norm,
+                **recipient,
                 "type": "interactive",
                 "interactive": {
                     "type": "list",
@@ -861,12 +967,13 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
                 files={"file": ("reply.ogg", audio_bytes, mime_type)},
             )
             if up.status_code >= 400:
+                logger.warning("Meta audio upload failed: status=%s", up.status_code)
                 return False
             media_id = str(up.json().get("id") or "").strip()
             if not media_id:
                 return False
-        to_norm = self._format_recipient(to_phone)
-        return await self._post_graph_message({"to": to_norm, "type": "audio", "audio": {"id": media_id}})
+        recipient = self._recipient_fields(to_phone)
+        return await self._post_graph_message({**recipient, "type": "audio", "audio": {"id": media_id}})
 
     async def send_image(
         self,
@@ -890,15 +997,16 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
                 files={"file": ("card.png", image_bytes, "image/png")},
             )
             if up.status_code >= 400:
+                logger.warning("Meta image upload failed: status=%s", up.status_code)
                 return False
             media_id = str(up.json().get("id") or "").strip()
             if not media_id:
                 return False
-        to_norm = self._format_recipient(to_phone)
+        recipient = self._recipient_fields(to_phone)
         image_obj: dict[str, Any] = {"id": media_id}
         if caption.strip():
             image_obj["caption"] = caption.strip()[:1024]
-        return await self._post_graph_message({"to": to_norm, "type": "image", "image": image_obj})
+        return await self._post_graph_message({**recipient, "type": "image", "image": image_obj})
 
 
 def build_whatsapp_adapter(

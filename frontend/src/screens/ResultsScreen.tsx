@@ -17,7 +17,9 @@ import type {
   SoilType,
   WaterSource,
 } from "../api/types";
+import type { PublicWhatsAppConfig } from "../api/usePublicConfig";
 import { useCachedQuery } from "../api/useCachedQuery";
+import { WhatsAppResultsLink } from "../components/WhatsAppStickyButton";
 import { recommendCropsOffline } from "../engine/offlineRecommend";
 import {
   type Answers,
@@ -179,6 +181,7 @@ export function ResultsScreen({
   weatherUpdatedAt,
   weatherFromCache,
   daysData,
+  whatsappConfig,
   onBack,
   onOpenPlanner,
   onOpenAsk,
@@ -197,6 +200,7 @@ export function ResultsScreen({
   weatherUpdatedAt?: string | null;
   weatherFromCache?: boolean;
   daysData?: AdvisorDaysResponse | null;
+  whatsappConfig?: PublicWhatsAppConfig | null;
   onBack?: () => void;
   onOpenPlanner?: (cropId: string) => void;
   onOpenAsk: (context?: AskCropContextInput) => void;
@@ -618,6 +622,7 @@ export function ResultsScreen({
           >
             {t.askAboutCrop}
           </button>
+          <WhatsAppResultsLink config={whatsappConfig} locale={locale} />
         </div>
       </div>
 
@@ -727,6 +732,7 @@ export function ResultsScreen({
             crop={crop}
             locale={locale}
             onClose={() => setShareOpen(false)}
+            whatsappConfig={whatsappConfig}
           />
         )}
       </Suspense>

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { I18N_COPY, type Locale, ensureLocaleLoaded } from "./i18n";
-import { useFeatureFlags } from "./api/useFeatureFlags";
+import { usePublicConfig } from "./api/usePublicConfig";
 import { loadLocaleFont } from "./utils/loadLocaleFont";
 import {
   type AdvisorDaysResponse,
@@ -79,7 +79,6 @@ const HowItWorksScreen = lazy(() =>
 const SystemStatesScreen = lazy(() =>
   import("./screens/SettingsScreens").then((m) => ({ default: m.SystemStatesScreen })),
 );
-import { WhatsAppStickyButton } from "./components/WhatsAppStickyButton";
 
 const DevPlantsScreen = lazy(() =>
   import("./screens/DevPlantsScreen").then((m) => ({ default: m.DevPlantsScreen })),
@@ -126,7 +125,7 @@ type NavHistoryState = {
 };
 
 export default function App() {
-  const { isEnabled: isFlagEnabled } = useFeatureFlags();
+  const { whatsapp: whatsappConfig } = usePublicConfig();
   const devPlantsInitial = isDevPlantsRoute();
   const reviewConsoleInitial = isReviewConsoleRoute();
   const [screen, setScreen] = useState<Screen>(
@@ -578,6 +577,7 @@ export default function App() {
             weatherFromCache={weatherQuery.fromCache}
             weatherLoading={weatherQuery.isLoading}
             weatherUpdatedAt={weatherQuery.updatedAt}
+            whatsappConfig={whatsappConfig}
           />
         )}
         {daysSheetOpen && (
@@ -678,6 +678,7 @@ export default function App() {
             soilCard={soilCard}
             soilTest={soilTest}
             weatherData={weatherQuery.data}
+            whatsappConfig={whatsappConfig}
             weatherFromCache={weatherQuery.fromCache}
             weatherUpdatedAt={weatherQuery.updatedAt}
           />
@@ -869,11 +870,6 @@ export default function App() {
           />
         )}
       </Suspense>
-      {isFlagEnabled("whatsapp_webhook") &&
-        (screen === "home" ||
-          screen === "results" ||
-          screen === "fields" ||
-          screen === "settings") && <WhatsAppStickyButton enabled locale={locale} />}
       {flooding && (
         <div className={`screen-flood ${fieldColor}`} onAnimationEnd={() => setFlooding(false)} />
       )}

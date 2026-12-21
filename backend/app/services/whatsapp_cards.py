@@ -355,54 +355,239 @@ def render_option_sheet_png(slot: str) -> bytes:
     return _to_png(img)
 
 
+def _draw_crop_illustration(
+    draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], crop_name: str, tone: str
+) -> None:
+    """Draw a botanical folk-print crop illustration (all 8 Advisior crops) inside box."""
+    x0, y0, x1, y1 = box
+    cx = (x0 + x1) // 2
+    w, h = x1 - x0, y1 - y0
+    ground_y = y1 - int(h * 0.16)
+    cid = (tone or crop_name).lower().replace("crop-", "").strip()
+    if "rice" in cid or "paddy" in cid or "rice" in crop_name.lower():
+        cid = "rice"
+    elif "maize" in cid or "corn" in crop_name.lower() or "maize" in crop_name.lower():
+        cid = "maize"
+    elif "ragi" in cid or "finger" in crop_name.lower() or "ragi" in crop_name.lower():
+        cid = "ragi"
+    elif "jowar" in cid or "sorghum" in crop_name.lower() or "jowar" in crop_name.lower():
+        cid = "jowar"
+    elif "cotton" in cid or "cotton" in crop_name.lower():
+        cid = "cotton"
+    elif "tur" in cid or "pigeon" in crop_name.lower() or "tur" in crop_name.lower():
+        cid = "tur"
+    elif "groundnut" in cid or "peanut" in crop_name.lower() or "groundnut" in crop_name.lower():
+        cid = "groundnut"
+    elif "sugarcane" in cid or "cane" in crop_name.lower():
+        cid = "sugarcane"
+
+    # Poster medallion frame with soil mound at bottom
+    _shadow_rect(draw, box, fill="#FFFDF7", outline=INK, width=5, radius=24, offset=5)
+    # Soft sun disc behind plant
+    sr = int(min(w, h) * 0.24)
+    draw.ellipse((cx - sr, y0 + 26, cx + sr, y0 + 26 + sr * 2), fill="#FFF2BE", outline=INK, width=3)
+    # Soil base
+    draw.rounded_rectangle(
+        (x0 + 6, ground_y, x1 - 6, y1 - 6), radius=16, fill="#6F4A33", outline=INK, width=3
+    )
+
+    stem_top = y0 + int(h * 0.24)
+    if cid == "rice":
+        for dx, lean in ((-24, -18), (0, 6), (22, 22)):
+            bx = cx + dx
+            tx = bx + lean
+            draw.line((bx, ground_y, tx, stem_top + 24), fill=PADDY, width=6)
+            draw.line((tx, stem_top + 24, tx + 24, stem_top + 60), fill=MARIGOLD, width=7)
+            for gy in range(0, 4):
+                gx = tx + 6 + gy * 6
+                gy_p = stem_top + 30 + gy * 10
+                draw.ellipse((gx - 5, gy_p - 4, gx + 5, gy_p + 4), fill=MARIGOLD, outline=INK, width=2)
+            draw.line((bx, ground_y - 30, bx - 28, ground_y - 82), fill=LIME, width=5)
+    elif cid == "maize":
+        draw.line((cx, ground_y, cx, stem_top + 10), fill=PADDY, width=10)
+        # Tassel
+        for dx in (-18, -8, 0, 8, 18):
+            draw.line((cx, stem_top + 14, cx + dx, stem_top - 14), fill=MARIGOLD, width=4)
+        # Broad leaves
+        draw.polygon(
+            [(cx, ground_y - 54), (cx - 56, ground_y - 84), (cx - 24, ground_y - 36)], fill=LIME, outline=INK
+        )
+        draw.polygon(
+            [(cx, ground_y - 76), (cx + 58, ground_y - 108), (cx + 26, ground_y - 56)], fill=LIME, outline=INK
+        )
+        # Golden cob
+        draw.ellipse((cx + 8, ground_y - 98, cx + 44, ground_y - 42), fill=MARIGOLD, outline=INK, width=3)
+    elif cid == "ragi":
+        draw.line((cx, ground_y, cx, stem_top + 30), fill=PADDY, width=9)
+        for dx, dy in ((-28, -26), (-14, -42), (0, -48), (14, -42), (28, -26)):
+            draw.line((cx, stem_top + 36, cx + dx, stem_top + 36 + dy), fill=EARTH, width=8)
+            draw.ellipse(
+                (cx + dx - 6, stem_top + 36 + dy - 6, cx + dx + 6, stem_top + 36 + dy + 6),
+                fill=EARTH,
+                outline=INK,
+                width=2,
+            )
+        draw.line((cx, ground_y - 44, cx - 44, ground_y - 80), fill=LIME, width=6)
+        draw.line((cx, ground_y - 52, cx + 46, ground_y - 86), fill=LIME, width=6)
+    elif cid == "jowar":
+        draw.line((cx, ground_y, cx, stem_top + 28), fill=PADDY, width=10)
+        draw.polygon(
+            [(cx, ground_y - 40), (cx - 52, ground_y - 74), (cx - 18, ground_y - 26)], fill=LIME, outline=INK
+        )
+        draw.polygon(
+            [(cx, ground_y - 68), (cx + 52, ground_y - 100), (cx + 18, ground_y - 52)], fill=LIME, outline=INK
+        )
+        draw.ellipse(
+            (cx - 24, stem_top - 10, cx + 24, stem_top + 54), fill=BOUGAINVILLEA, outline=INK, width=4
+        )
+        for gy in (stem_top + 8, stem_top + 22, stem_top + 36):
+            for gx in (cx - 9, cx, cx + 9):
+                draw.ellipse((gx - 4, gy - 4, gx + 4, gy + 4), fill=MARIGOLD)
+    elif cid == "cotton":
+        draw.line((cx, ground_y, cx, stem_top + 28), fill="#5A4231", width=8)
+        draw.line((cx, ground_y - 52, cx - 42, ground_y - 92), fill="#5A4231", width=6)
+        draw.line((cx, ground_y - 64, cx + 42, ground_y - 104), fill="#5A4231", width=6)
+        for bx, by, r in (
+            (cx, stem_top + 22, 22),
+            (cx - 40, ground_y - 94, 19),
+            (cx + 40, ground_y - 104, 19),
+        ):
+            draw.ellipse((bx - r, by - r, bx + r, by + r), fill=WHITE, outline=INK, width=4)
+            draw.ellipse((bx - r // 2, by - r // 2, bx + r // 2, by + r // 2), fill=MIST)
+        draw.ellipse((cx - 40, ground_y - 56, cx - 6, ground_y - 30), fill=PADDY, outline=INK, width=3)
+        draw.ellipse((cx + 6, ground_y - 50, cx + 40, ground_y - 24), fill=LIME, outline=INK, width=3)
+    elif cid == "tur":
+        draw.line((cx, ground_y, cx, stem_top + 20), fill="#5A4231", width=8)
+        draw.line((cx, ground_y - 48, cx - 40, stem_top + 48), fill=PADDY, width=5)
+        draw.line((cx, ground_y - 60, cx + 40, stem_top + 42), fill=PADDY, width=5)
+        for fx, fy in ((cx - 34, stem_top + 40), (cx, stem_top + 16), (cx + 34, stem_top + 36)):
+            draw.ellipse((fx - 10, fy - 10, fx + 10, fy + 10), fill=MARIGOLD, outline=INK, width=3)
+        for px, py in ((cx - 26, ground_y - 66), (cx + 22, ground_y - 54)):
+            draw.rounded_rectangle(
+                (px - 7, py - 18, px + 7, py + 18), radius=6, fill=LIME, outline=INK, width=3
+            )
+    elif cid == "groundnut":
+        # Above-ground bush + yellow pegs + underground pods
+        draw.line((cx, ground_y, cx - 28, ground_y - 64), fill=PADDY, width=6)
+        draw.line((cx, ground_y, cx + 28, ground_y - 64), fill=PADDY, width=6)
+        draw.line((cx, ground_y, cx, ground_y - 78), fill=PADDY, width=6)
+        for lx, ly in ((-34, -74), (-14, -84), (14, -84), (34, -74), (0, -96)):
+            draw.ellipse(
+                (cx + lx - 14, ground_y + ly - 10, cx + lx + 14, ground_y + ly + 10),
+                fill=LIME,
+                outline=INK,
+                width=3,
+            )
+        draw.ellipse((cx - 42, ground_y - 54, cx - 26, ground_y - 38), fill=MARIGOLD, outline=INK, width=2)
+        draw.ellipse((cx + 26, ground_y - 50, cx + 42, ground_y - 34), fill=MARIGOLD, outline=INK, width=2)
+        # Underground peanut pods
+        for px in (-26, 22):
+            draw.ellipse(
+                (cx + px - 14, ground_y + 10, cx + px + 14, ground_y + 28), fill=EARTH, outline=INK, width=3
+            )
+    else:  # sugarcane
+        for dx, col in ((-18, LIME), (0, PADDY), (18, LIME)):
+            sx = cx + dx
+            draw.line((sx, ground_y, sx, stem_top + 10), fill=col, width=10)
+            for ny in range(stem_top + 28, ground_y - 8, 22):
+                draw.line((sx - 7, ny, sx + 7, ny), fill=INK, width=3)
+            draw.line((sx, stem_top + 16, sx + (28 if dx >= 0 else -28), stem_top - 8), fill=PADDY, width=5)
+
+
+def _draw_crop_card_body(
+    draw: ImageDraw.ImageDraw,
+    w: int,
+    rank: int,
+    crop: Any,
+    answers: dict[str, Any],
+    *,
+    outer_box: tuple[int, int, int, int],
+    show_answers_strip: bool = True,
+) -> None:
+    x0, y0, x1, y1 = outer_box
+    bg, fg, accent = CROP_PALETTES.get(crop.tone, (INDIGO, WHITE, LIME))
+    _shadow_rect(draw, outer_box, fill=bg, width=7, radius=28, offset=10)
+
+    # Top pills: Rank + Fit score (centered cleanly)
+    draw.rounded_rectangle((x0 + 36, y0 + 34, x0 + 336, y0 + 88), radius=26, fill=INK)
+    draw.text(
+        (x0 + 186, y0 + 61),
+        f"MATCH #{rank} · ADVISIOR",
+        fill=LIME,
+        font=_font(22, bold=True),
+        anchor="mm",
+    )
+    draw.rounded_rectangle(
+        (x1 - 228, y0 + 34, x1 - 36, y0 + 88), radius=26, fill=accent, outline=INK, width=4
+    )
+    draw.text(
+        (x1 - 132, y0 + 61),
+        f"{crop.score}/5 FIT",
+        fill=INK,
+        font=_font(28, bold=True),
+        anchor="mm",
+    )
+
+    # Botanical crop illustration on the right side (just like the web app hero!)
+    ill_w = 248
+    ill_box = (x1 - 36 - ill_w, y0 + 114, x1 - 36, y0 + 356)
+    _draw_crop_illustration(draw, ill_box, str(crop.name), str(crop.tone))
+
+    # Left-side crop name, fit label, and 5-segment Furrow Fit meter
+    draw.text((x0 + 36, y0 + 126), f"#{rank} {crop.name}", fill=fg, font=_font(68, bold=True))
+    draw.text((x0 + 40, y0 + 216), str(crop.fit), fill=fg, font=_font(34, bold=True))
+    seg_w = 96
+    seg_gap = 10
+    for i in range(5):
+        sx = x0 + 36 + i * (seg_w + seg_gap)
+        sfill = LIME if i < crop.score else WHITE
+        draw.rounded_rectangle(
+            (sx, y0 + 286, sx + seg_w, y0 + 318), radius=12, fill=sfill, outline=INK, width=3
+        )
+    draw.text((x0 + 40, y0 + 328), "FURROW FIT SCORE", fill=fg, font=_font(18, bold=True))
+
+    # 3 Stat tiles (Water, Duration, Risk)
+    stats = [("WATER", str(crop.water)), ("DURATION", str(crop.duration)), ("RISK", str(crop.risk))]
+    inner_w = (x1 - x0) - 72
+    tgap = 20
+    tw = (inner_w - 2 * tgap) // 3
+    ty = y0 + 382
+    for i, (k, v) in enumerate(stats):
+        tx = x0 + 36 + i * (tw + tgap)
+        _shadow_rect(draw, (tx, ty, tx + tw, ty + 122), fill=WHITE, width=4, radius=18, offset=5)
+        draw.text((tx + 20, ty + 18), k, fill=INK_MUTED, font=_font(20, bold=True))
+        draw.text((tx + 20, ty + 58), v[:14], fill=INK, font=_font(30, bold=True))
+
+    if show_answers_strip:
+        soil = str(answers.get("soil") or "").title()
+        season = str(answers.get("season") or "").title()
+        rain = str(answers.get("rain") or "").title()
+        water = str(answers.get("water") or "").title()
+        summary = f"{soil}  ·  {season}  ·  {rain} Rain  ·  {water}"
+        sy = ty + 150
+        draw.rounded_rectangle((x0 + 36, sy, x1 - 36, sy + 56), radius=16, fill=WHITE, outline=INK, width=3)
+        draw.text((x0 + 60, sy + 13), summary, fill=INK, font=_font(24, bold=True))
+
+
 def render_crop_result_card_png(
     recommendations: list[Any],
     answers: dict[str, Any],
 ) -> bytes:
-    """Render high-DPI folk-print Top-3 crop recommendation card PNG."""
+    """Render high-DPI folk-print Top-3 crop recommendation card PNG with botanical illustration."""
     top = recommendations[0]
-    bg, fg, accent = CROP_PALETTES.get(top.tone, (INDIGO, WHITE, LIME))
     w, h = 1080, 1140
     img = Image.new("RGB", (w, h), MIST)
     draw = ImageDraw.Draw(img)
 
-    # Outer folk-print hero poster
-    _shadow_rect(draw, (44, 44, w - 52, 690), fill=bg, width=8, radius=30, offset=10)
-
-    # Brand pill + Fit badge
-    draw.rounded_rectangle((84, 82, 420, 138), radius=28, fill=INK)
-    draw.text((112, 96), "ADVISIOR · TOP MATCH", fill=LIME, font=_font(24, bold=True))
-    draw.rounded_rectangle((w - 316, 82, w - 92, 138), radius=28, fill=accent, outline=INK, width=4)
-    draw.text((w - 278, 94), f"{top.score}/5 FIT", fill=INK, font=_font(28, bold=True))
-
-    # Hero crop name
-    draw.text((84, 178), f"#1  {top.name}", fill=fg, font=_font(82, bold=True))
-    draw.text((88, 286), str(top.fit), fill=fg, font=_font(36, bold=True))
-
-    # 5-segment Furrow Fit strip
-    seg_w, seg_gap = 166, 14
-    for i in range(5):
-        sx = 84 + i * (seg_w + seg_gap)
-        sfill = LIME if i < top.score else WHITE
-        draw.rounded_rectangle((sx, 356, sx + seg_w, 386), radius=12, fill=sfill, outline=INK, width=3)
-
-    # 3 Stat tiles (Water, Duration, Risk)
-    stats = [("WATER", str(top.water)), ("DURATION", str(top.duration)), ("RISK", str(top.risk))]
-    tw, tgap = 282, 22
-    for i, (k, v) in enumerate(stats):
-        tx = 84 + i * (tw + tgap)
-        _shadow_rect(draw, (tx, 426, tx + tw, 558), fill=WHITE, width=4, radius=18, offset=5)
-        draw.text((tx + 22, 446), k, fill=INK_MUTED, font=_font(22, bold=True))
-        draw.text((tx + 22, 488), v[:16], fill=INK, font=_font(32, bold=True))
-
-    # Answers strip inside poster
-    soil = str(answers.get("soil") or "").title()
-    season = str(answers.get("season") or "").title()
-    rain = str(answers.get("rain") or "").title()
-    water = str(answers.get("water") or "").title()
-    summary = f"{soil}  ·  {season}  ·  {rain} Rain  ·  {water}"
-    draw.rounded_rectangle((84, 594, w - 92, 650), radius=16, fill=WHITE, outline=INK, width=3)
-    draw.text((108, 607), summary, fill=INK, font=_font(26, bold=True))
+    _draw_crop_card_body(
+        draw,
+        w,
+        1,
+        top,
+        answers,
+        outer_box=(44, 44, w - 52, 690),
+        show_answers_strip=True,
+    )
 
     # Top 3 comparison list below poster
     draw.text((48, 728), "Your Top 3 Matches", fill=INK, font=_font(34, bold=True))
@@ -495,48 +680,22 @@ def render_single_option_card_png(slot: str, key: str, index: int) -> bytes:
 
 
 def render_single_crop_card_png(rank: int, crop: Any, answers: dict[str, Any]) -> bytes:
-    """Render ONE dynamic folk-print PNG card for a single recommended crop (#1, #2, or #3)."""
-    bg, fg, accent = CROP_PALETTES.get(crop.tone, (INDIGO, WHITE, LIME))
-    w, h = 920, 720
+    """Render ONE dynamic folk-print PNG card with botanical illustration (#1, #2, or #3)."""
+    _, fg, _ = CROP_PALETTES.get(crop.tone, (INDIGO, WHITE, LIME))
+    w, h = 960, 720
     img = Image.new("RGB", (w, h), MIST)
     draw = ImageDraw.Draw(img)
-    _shadow_rect(draw, (32, 32, w - 40, h - 40), fill=bg, width=7, radius=28, offset=10)
-
-    # Rank + Fit pills
-    draw.rounded_rectangle((68, 66, 338, 120), radius=26, fill=INK)
-    draw.text((96, 78), f"MATCH #{rank} · ADVISIOR", fill=LIME, font=_font(22, bold=True))
-    draw.rounded_rectangle((w - 270, 66, w - 76, 120), radius=26, fill=accent, outline=INK, width=4)
-    draw.text((w - 234, 77), f"{crop.score}/5 FIT", fill=INK, font=_font(28, bold=True))
-
-    # Crop name & fit label
-    draw.text((68, 156), f"#{rank}  {crop.name}", fill=fg, font=_font(74, bold=True))
-    draw.text((72, 254), str(crop.fit), fill=fg, font=_font(34, bold=True))
-
-    # 5-segment Furrow Fit meter
-    seg_w, seg_gap = 140, 12
-    for i in range(5):
-        sx = 68 + i * (seg_w + seg_gap)
-        sfill = LIME if i < crop.score else WHITE
-        draw.rounded_rectangle((sx, 318, sx + seg_w, 346), radius=12, fill=sfill, outline=INK, width=3)
-
-    # 3 Stat tiles
-    stats = [("WATER", str(crop.water)), ("DURATION", str(crop.duration)), ("RISK", str(crop.risk))]
-    tw, tgap = 240, 20
-    for i, (k, v) in enumerate(stats):
-        tx = 68 + i * (tw + tgap)
-        _shadow_rect(draw, (tx, 386, tx + tw, 514), fill=WHITE, width=4, radius=18, offset=5)
-        draw.text((tx + 20, 404), k, fill=INK_MUTED, font=_font(20, bold=True))
-        draw.text((tx + 20, 446), v[:14], fill=INK, font=_font(30, bold=True))
-
-    soil = str(answers.get("soil") or "").title()
-    season = str(answers.get("season") or "").title()
-    rain = str(answers.get("rain") or "").title()
-    water = str(answers.get("water") or "").title()
-    summary = f"{soil}  ·  {season}  ·  {rain} Rain  ·  {water}"
-    draw.rounded_rectangle((68, 556, w - 76, 612), radius=16, fill=WHITE, outline=INK, width=3)
-    draw.text((92, 570), summary, fill=INK, font=_font(24, bold=True))
+    _draw_crop_card_body(
+        draw,
+        w,
+        rank,
+        crop,
+        answers,
+        outer_box=(32, 32, w - 40, h - 40),
+        show_answers_strip=True,
+    )
     draw.text(
-        (68, 632),
+        (68, h - 78),
         "Guidance only · Kisan Call Centre: 1800-180-1551",
         fill=fg,
         font=_font(20, bold=True),

@@ -878,7 +878,14 @@
     },
     "whatsappSticky": {
       "label": "WhatsApp",
-      "aria": "Open Crop Advisor on WhatsApp (pre-filled with hi)"
+      "aria": "Chat with Crop Advisor on WhatsApp",
+      "cardTitle": "Chat on WhatsApp",
+      "cardHint": "Get crop cards, weather & answers on WhatsApp",
+      "cta": "Open",
+      "sandboxNote": "Demo: send the first message to join. It works for 72 hours.",
+      "resultsLine": "Get this on WhatsApp",
+      "shareMenuEntry": "Chat on WhatsApp",
+      "greeting": "hi"
     },
     "reviewBadge": {
       "reviewedBy": "Reviewed by {name} ({institution}) on {date}",

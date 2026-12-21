@@ -8444,7 +8444,132 @@ a.ask-kcc-link {
   }
 }
 
-/* Compact folk-print sticky-note WhatsApp redirect button */
+/* In-flow folk-print WhatsApp entry card, Results link & Share sheet entry (never fixed on phones) */
+.wa-home-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  background: var(--lime);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 4px 4px 0 var(--ink);
+  text-decoration: none;
+  font-family: var(--font-anek);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.wa-home-card:hover,
+.wa-home-card:focus-visible {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.wa-home-card-icon {
+  display: grid;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+}
+
+.wa-home-card-copy {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wa-home-card-copy strong {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.wa-home-card-copy small {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.wa-sandbox-note {
+  display: block;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  opacity: 0.9;
+}
+
+.wa-home-card-cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  background: var(--ink);
+  color: var(--lime);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.wa-results-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 8px 14px;
+  background: var(--lime);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.wa-share-chat-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  background: var(--sheet-surface);
+  color: var(--sheet-ink);
+  border: 2px solid var(--sheet-border);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--sheet-border);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+
+.wa-inline-icon {
+  flex: 0 0 auto;
+}
+
+/* Compact folk-print WhatsApp redirect button (kept in-flow on phones) */
 .wa-sticky-note {
   position: relative;
   z-index: 30;
@@ -8465,8 +8590,6 @@ a.ask-kcc-link {
   font-weight: 800;
   line-height: 1;
   text-decoration: none;
-  transform: rotate(-2deg);
-  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
 @media (max-width: 1023px) {

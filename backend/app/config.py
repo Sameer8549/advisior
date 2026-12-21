@@ -134,6 +134,8 @@ class Settings(BaseSettings):
     WHATSAPP_META_PHONE_NUMBER_ID: str = ""
     WHATSAPP_META_VERIFY_TOKEN: str = ""
     WHATSAPP_PUBLIC_NUMBER: str = ""
+    WHATSAPP_SANDBOX: bool = False
+    WHATSAPP_SANDBOX_JOIN_PHRASE: str = ""
     WHATSAPP_MONTHLY_MESSAGE_CAP: int = Field(default=800, ge=1, le=100_000)
     WHATSAPP_WINDOW_HOURS: int = Field(default=24, ge=1, le=24)
     WHATSAPP_ASYNC_TIMEOUT_SECONDS: float = Field(default=25.0, ge=1.0, le=30.0)
@@ -141,6 +143,8 @@ class Settings(BaseSettings):
     WHATSAPP_TWILIO_AUTH_TOKEN: str = ""
     WHATSAPP_TWILIO_FROM: str = ""
     WHATSAPP_TWILIO_WEBHOOK_URL: str = ""
+    WHATSAPP_PUBLIC_BASE_URL: str = ""
+    WHATSAPP_MEDIA_SIGNING_SECRET: str = ""
     WHATSAPP_TWILIO_CONTENT_RETENTION: Literal["retain", "discard"] = "discard"
     WHATSAPP_TWILIO_ADDRESS_RETENTION: Literal["retain", "obfuscate"] = "obfuscate"
     WHATSAPP_TWILIO_LIST_LANG_SID: str = ""
@@ -253,9 +257,16 @@ class Settings(BaseSettings):
 
 
 def validate_whatsapp_fail_closed(settings: Settings) -> None:
-    """Refuse to start when WHATSAPP_ENABLED=true without required credentials & signature keys."""
+    """Fail closed when WHATSAPP_ENABLED=true lacks creds, signing keys, or prod persistence."""
     if not settings.WHATSAPP_ENABLED:
         return
+    if settings.APP_ENV == "production" and not settings.PERSISTENT_STORE_VERIFIED:
+        raise RuntimeError(
+            "Refusing to start: WHATSAPP_ENABLED=true in APP_ENV=production requires "
+            "PERSISTENT_STORE_VERIFIED=true (cost counter, opt-outs, idempotency, and sessions "
+            "must use the verified persistent storage adapter) for provider "
+            f"{settings.WHATSAPP_PROVIDER!r}."
+        )
     missing: list[str] = []
     if settings.WHATSAPP_PROVIDER == "twilio":
         if not settings.WHATSAPP_TWILIO_ACCOUNT_SID.strip():

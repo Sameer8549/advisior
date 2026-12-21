@@ -18,20 +18,29 @@ import http from "node:http";
 const PROXY_PORT = Number(process.env.WA_PROXY_PORT || 8099);
 const BACKEND_ORIGIN = process.env.WA_BACKEND_ORIGIN || "http://127.0.0.1:8000";
 const WEBHOOK_PATH = "/v1/whatsapp/webhook";
+const MEDIA_PNG_RE = /^\/v1\/whatsapp\/media\/[A-Za-z0-9_-]{16,64}\.png$/;
+const SIGNED_CARD_RE = /^\/v1\/whatsapp\/card\/[A-Za-z0-9_-]{8,1024}\.[A-Za-z0-9_-]{20,80}\.png$/;
 const MAX_BODY_BYTES = 1 * 1024 * 1024; // 1 MB
-const RATE_LIMIT_MAX = 60;
+const GLOBAL_RATE_LIMIT_MAX = 600;
+const CLIENT_RATE_LIMIT_MAX = 120;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 
 const hitsByIp = new Map();
+let globalHits = [];
 
-function allowIp(ip) {
+function allowRequest(ip) {
   const now = Date.now();
   const cutoff = now - RATE_LIMIT_WINDOW_MS;
+  globalHits = globalHits.filter((t) => t > cutoff);
+  if (globalHits.length >= GLOBAL_RATE_LIMIT_MAX) {
+    return false;
+  }
   const list = (hitsByIp.get(ip) || []).filter((t) => t > cutoff);
-  if (list.length >= RATE_LIMIT_MAX) {
+  if (list.length >= CLIENT_RATE_LIMIT_MAX) {
     hitsByIp.set(ip, list);
     return false;
   }
+  globalHits.push(now);
   list.push(now);
   hitsByIp.set(ip, list);
   return true;
@@ -41,16 +50,20 @@ const server = http.createServer((req, res) => {
   const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const method = (req.method || "").toUpperCase();
 
-  // Strictly allow ONLY GET and POST on /v1/whatsapp/webhook. Everything else -> 404.
-  if (reqUrl.pathname !== WEBHOOK_PATH || (method !== "GET" && method !== "POST")) {
+  const isWebhook = reqUrl.pathname === WEBHOOK_PATH && (method === "GET" || method === "POST");
+  const isMediaPng = method === "GET" && (MEDIA_PNG_RE.test(reqUrl.pathname) || SIGNED_CARD_RE.test(reqUrl.pathname));
+
+  // Strictly allow ONLY GET/POST /v1/whatsapp/webhook, signed card URLs, and opaque PNG tokens.
+  if (!isWebhook && !isMediaPng) {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
     res.end("Not found");
     return;
   }
 
+  // Trust CF-Connecting-IP only because this proxy binds to 127.0.0.1 and is reached via cloudflared.
   const clientIp =
     String(req.headers["cf-connecting-ip"] || req.socket.remoteAddress || "unknown").trim();
-  if (!allowIp(clientIp)) {
+  if (!allowRequest(clientIp)) {
     res.writeHead(429, { "content-type": "text/plain; charset=utf-8" });
     res.end("Too many requests");
     return;
@@ -121,23 +134,26 @@ const server = http.createServer((req, res) => {
 
 function printDashboardInstructions(tunnelOrigin) {
   console.log("\n============================================================");
-  console.log("Meta WhatsApp Webhook-Only Tunnel READY");
-  console.log(`Callback URL : ${tunnelOrigin}${WEBHOOK_PATH}`);
-  console.log("Verify Token : value of WHATSAPP_META_VERIFY_TOKEN in backend/.env");
-  console.log("Dashboard Steps:");
+  console.log("WhatsApp Webhook & PNG-Card Tunnel READY");
+  console.log(`Webhook URL  : ${tunnelOrigin}${WEBHOOK_PATH}`);
+  console.log(`Media Base   : ${tunnelOrigin} (opaque GET /v1/whatsapp/media/<token>.png only)`);
+  console.log("Twilio Sandbox Steps:");
+  console.log("  1. Twilio Console -> Messaging -> Try it out -> Send a WhatsApp message -> Sandbox settings");
+  console.log(`  2. Paste 'When a message comes in' (HTTP POST): ${tunnelOrigin}${WEBHOOK_PATH}`);
+  console.log("  3. Click Save");
+  console.log("Meta Dashboard Steps:");
   console.log("  1. Meta App Dashboard -> WhatsApp -> Configuration -> Webhook -> Edit");
   console.log(`  2. Paste Callback URL: ${tunnelOrigin}${WEBHOOK_PATH}`);
-  console.log("  3. Paste Verify Token from WHATSAPP_META_VERIFY_TOKEN (do not commit/share)");
-  console.log("  4. Click Verify and save");
-  console.log("  5. Under Webhook fields, subscribe ONLY to: messages");
-  console.log("Security: only GET/POST /v1/whatsapp/webhook is forwarded (all else 404).");
+  console.log("  3. Subscribe ONLY to: messages");
+  console.log("Security: only /v1/whatsapp/webhook and opaque PNG tokens are forwarded (all else 404).");
+  console.log("Rate limits: 600/min global, 120/min per CF-Connecting-IP.");
   console.log("REMINDER: Press Ctrl+C to stop both proxy & cloudflared when finished!");
   console.log("============================================================\n");
 }
 
 server.listen(PROXY_PORT, "127.0.0.1", () => {
-  console.log(`[wa-tunnel] Webhook-only proxy listening on http://127.0.0.1:${PROXY_PORT}`);
-  console.log(`[wa-tunnel] Forwarding ONLY GET/POST ${WEBHOOK_PATH} -> ${BACKEND_ORIGIN}`);
+  console.log(`[wa-tunnel] Webhook+media proxy listening on http://127.0.0.1:${PROXY_PORT}`);
+  console.log(`[wa-tunnel] Forwarding ONLY ${WEBHOOK_PATH} & /v1/whatsapp/media/<token>.png -> ${BACKEND_ORIGIN}`);
 
   const cf = spawn("cloudflared", ["tunnel", "--url", `http://127.0.0.1:${PROXY_PORT}`], {
     stdio: ["ignore", "pipe", "pipe"],

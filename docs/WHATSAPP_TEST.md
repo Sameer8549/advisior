@@ -1,8 +1,22 @@
 # WhatsApp Live Test Script & Record (`docs/WHATSAPP_TEST.md`)
 
-> **Status:** Automated unit/security/BSUID/cap/OGG-MIME tests pass locally (`backend/tests/test_whatsapp.py`). **Live phone session is `BLOCKED`** pending Meta Cloud API test number credentials (`WHATSAPP_META_APP_SECRET`, `WHATSAPP_META_ACCESS_TOKEN`, `WHATSAPP_META_PHONE_NUMBER_ID`, `WHATSAPP_META_VERIFY_TOKEN`, `WHATSAPP_HASH_SALT`) and `cloudflared` tunnel launch.
+> **Status:** Automated tests pass in `backend/tests/test_whatsapp.py` (`GET /v1/config/public`, Twilio signature pinning to `WHATSAPP_PUBLIC_BASE_URL`, stateless HMAC-signed card URLs across restarts, production persistence guard for Twilio + Meta, status-callback fast ack, 5 MB image cap, policy non-retry, 5-lang sandbox join notes).
+> **Demo vs Production:** **Twilio WhatsApp Sandbox is DEMO ONLY** (72-hour membership; production requires an approved sender + Meta Business Verification). Meta's test WABA currently returns `131031 Business Account locked` until Business Verification completes.
 
-## 1. Setup Before Live Session
+## 1. Setup Before Live Demo Session (Twilio Sandbox)
+
+Set these variables locally in gitignored `backend/.env.whatsapp.local` (never commit or print secrets):
+```dotenv
+WHATSAPP_ENABLED=true
+WHATSAPP_PROVIDER=twilio
+WHATSAPP_SANDBOX=true
+WHATSAPP_PUBLIC_NUMBER=<digits only from your Twilio Sandbox number, no +>
+WHATSAPP_SANDBOX_JOIN_PHRASE=<your exact "join word-word" phrase from Twilio Console>
+WHATSAPP_PUBLIC_BASE_URL=https://<host>.trycloudflare.com
+WHATSAPP_MEDIA_SIGNING_SECRET=<random 32-byte hex>
+WHATSAPP_SEND_IMAGES=true
+WHATSAPP_SEND_VOICE_REPLIES=false
+```
 
 1. Set in `backend/.env` (never commit or print values):
    ```dotenv

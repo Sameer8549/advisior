@@ -1004,3 +1004,248 @@ def test_derive_user_key_prefers_bsuid_over_phone_hash():
         kind="text",
     )
     assert derive_user_key(m_phone, TEST_SALT) == hash_phone(RAW_PHONE, TEST_SALT)
+
+
+def test_public_config_whatsapp_modes_and_production_safety(tmp_path: Path):
+    """GET /v1/config/public returns non-secret runtime WhatsApp config and blocks sandbox in prod."""
+    secret_keys = {"token", "secret", "auth", "salt", "verify_token", "account_sid"}
+
+    # 1. Disabled by default
+    cfg_off = _meta_settings(tmp_path, WHATSAPP_ENABLED=False, WHATSAPP_PUBLIC_NUMBER="+91 98765 43210")
+    with TestClient(create_app(cfg_off)) as client:
+        data = client.get("/v1/config/public").json()
+        assert data["whatsapp"]["enabled"] is False
+        assert data["whatsapp"]["number"] == ""
+        assert secret_keys.isdisjoint({k.lower() for k in data["whatsapp"].keys()})
+
+    # 2. Sandbox enabled in development with join phrase -> digits-only + join phrase
+    cfg_sbx = _meta_settings(
+        tmp_path,
+        APP_ENV="development",
+        WHATSAPP_ENABLED=True,
+        WHATSAPP_PROVIDER="twilio",
+        WHATSAPP_SANDBOX=True,
+        WHATSAPP_PUBLIC_NUMBER="+1 (415) 523-8886",
+        WHATSAPP_SANDBOX_JOIN_PHRASE="join demo-words",
+        WHATSAPP_TWILIO_ACCOUNT_SID="AC_DUMMY_SID",
+        WHATSAPP_TWILIO_AUTH_TOKEN="DUMMY_TOKEN",
+        WHATSAPP_TWILIO_FROM="whatsapp:+14155238886",
+    )
+    with TestClient(create_app(cfg_sbx)) as client:
+        data = client.get("/v1/config/public").json()
+        assert data["whatsapp"] == {
+            "enabled": True,
+            "mode": "sandbox",
+            "number": "14155238886",
+            "prefill": "join demo-words",
+        }
+
+    # 3. Sandbox without join phrase -> disabled
+    cfg_sbx_empty = cfg_sbx.model_copy(update={"WHATSAPP_SANDBOX_JOIN_PHRASE": "   "})
+    with TestClient(create_app(cfg_sbx_empty)) as client:
+        assert client.get("/v1/config/public").json()["whatsapp"]["enabled"] is False
+
+    # 4. Production backend MUST refuse to expose sandbox mode
+    cfg_prod_sbx = cfg_sbx.model_copy(update={"APP_ENV": "production", "PERSISTENT_STORE_VERIFIED": True})
+    with TestClient(create_app(cfg_prod_sbx)) as client:
+        data = client.get("/v1/config/public").json()
+        assert data["whatsapp"] == {
+            "enabled": False,
+            "mode": "production",
+            "number": "",
+            "prefill": "",
+        }
+
+    # 5. Production mode with approved sender -> enabled + prefill "hi"
+    cfg_prod = cfg_sbx.model_copy(
+        update={"APP_ENV": "production", "PERSISTENT_STORE_VERIFIED": True, "WHATSAPP_SANDBOX": False}
+    )
+    with TestClient(create_app(cfg_prod)) as client:
+        data = client.get("/v1/config/public").json()
+        assert data["whatsapp"] == {
+            "enabled": True,
+            "mode": "production",
+            "number": "14155238886",
+            "prefill": "hi",
+        }
+
+    # 6. Invalid/short number -> disabled
+    cfg_short = cfg_prod.model_copy(update={"WHATSAPP_PUBLIC_NUMBER": "1234"})
+    with TestClient(create_app(cfg_short)) as client:
+        assert client.get("/v1/config/public").json()["whatsapp"]["enabled"] is False
+
+
+def test_twilio_signature_uses_configured_public_base_url_only(tmp_path: Path):
+    """Twilio X-Twilio-Signature uses WHATSAPP_PUBLIC_BASE_URL, never request headers."""
+    from urllib.parse import urlencode
+
+    cfg = _twilio_settings(
+        tmp_path,
+        WHATSAPP_PUBLIC_BASE_URL="https://public.example.org",
+        WHATSAPP_TWILIO_WEBHOOK_URL="",
+    )
+    adapter = TwilioWhatsAppAdapter(cfg)
+    canonical = "https://public.example.org/v1/whatsapp/webhook"
+    params = {"MessageSid": "SM123", "From": "whatsapp:+919876543210", "Body": "hi"}
+    raw = urlencode(params).encode("utf-8")
+    valid_sig = compute_twilio_signature(canonical, params, TEST_TWILIO_TOKEN)
+
+    # Valid signature even if spoofed request_url / host differs
+    assert adapter.verify_signature(
+        raw_body=raw,
+        headers={"X-Twilio-Signature": valid_sig},
+        request_url="https://evil.example.net/v1/whatsapp/webhook",
+        form_params=params,
+    )
+    # Tampered body fails
+    assert not adapter.verify_signature(
+        raw_body=raw,
+        headers={"X-Twilio-Signature": valid_sig},
+        request_url=canonical,
+        form_params={**params, "Body": "tampered"},
+    )
+    # Signed for a different URL fails
+    wrong_url_sig = compute_twilio_signature(
+        "https://wrong.example.org/v1/whatsapp/webhook", params, TEST_TWILIO_TOKEN
+    )
+    assert not adapter.verify_signature(
+        raw_body=raw,
+        headers={"X-Twilio-Signature": wrong_url_sig},
+        request_url=canonical,
+        form_params=params,
+    )
+    # Missing header fails
+    assert not adapter.verify_signature(raw_body=raw, headers={}, request_url=canonical, form_params=params)
+    # Unconfigured canonical URL fails closed
+    cfg_no_url = cfg.model_copy(update={"WHATSAPP_PUBLIC_BASE_URL": "", "WHATSAPP_TWILIO_WEBHOOK_URL": ""})
+    assert not TwilioWhatsAppAdapter(cfg_no_url).verify_signature(
+        raw_body=raw,
+        headers={"X-Twilio-Signature": valid_sig},
+        request_url=canonical,
+        form_params=params,
+    )
+
+
+def test_stateless_signed_card_url_expiry_tamper_cache_and_restart(tmp_path: Path):
+    """Signed card URLs work across fresh app restarts, cache renders, and reject tamper/expiry."""
+    from app.services.whatsapp_media import (
+        SignedCardRenderer,
+        sign_card_token,
+        verify_card_token,
+    )
+
+    secret = "media-signing-test-secret-0123456789"
+    params = {
+        "r": 1,
+        "n": "Jowar",
+        "tn": "crop-jowar",
+        "sc": 5,
+        "f": "Very good fit",
+        "w": "Low",
+        "d": "100-120 d",
+        "rk": "Low",
+        "soil": "black",
+        "season": "kharif",
+        "rain": "medium",
+        "water": "rainfed",
+    }
+    tok = sign_card_token("crop", params, secret=secret, ttl_seconds=600)
+    # Verify tampering & expiry
+    tampered = tok[:-2] + ("AA" if tok[-2:] != "AA" else "BB")
+    assert verify_card_token(tampered, secret=secret) is None
+    expired = sign_card_token("crop", params, secret=secret, ttl_seconds=10, now=1000.0)
+    assert verify_card_token(expired, secret=secret, now=1020.0) is None
+
+    # Cache hit check
+    renderer = SignedCardRenderer(max_items=4)
+    p1 = renderer.render("crop", params)
+    p2 = renderer.render("crop", params)
+    assert p1 == p2 and p1.startswith(b"\x89PNG")
+    assert renderer.misses == 1 and renderer.hits == 1
+
+    # Fresh app instance ("restart") still serves the exact same signed URL
+    cfg = _twilio_settings(
+        tmp_path,
+        WHATSAPP_MEDIA_SIGNING_SECRET=secret,
+        WHATSAPP_PUBLIC_BASE_URL="https://public.example.org",
+    )
+    with TestClient(create_app(cfg)) as client:
+        ok = client.get(f"/v1/whatsapp/card/{tok}.png")
+        assert ok.status_code == 200 and ok.headers["content-type"] == "image/png"
+        assert client.get(f"/v1/whatsapp/card/{tampered}.png").status_code == 404
+        assert client.get(f"/v1/whatsapp/card/{expired}.png").status_code == 404
+
+
+def test_whatsapp_refuses_prod_without_verified_persistent_store(tmp_path: Path):
+    """Both Twilio and Meta refuse to start in APP_ENV=production unless PERSISTENT_STORE_VERIFIED=true."""
+    from app.config import validate_whatsapp_fail_closed
+
+    cfg_twilio = _twilio_settings(
+        tmp_path, APP_ENV="production", PERSISTENT_STORE_VERIFIED=False, WHATSAPP_ENABLED=True
+    )
+    with pytest.raises(RuntimeError, match="PERSISTENT_STORE_VERIFIED"):
+        validate_whatsapp_fail_closed(cfg_twilio)
+
+    cfg_meta = _meta_settings(
+        tmp_path, APP_ENV="production", PERSISTENT_STORE_VERIFIED=False, WHATSAPP_ENABLED=True
+    )
+    with pytest.raises(RuntimeError, match="PERSISTENT_STORE_VERIFIED"):
+        validate_whatsapp_fail_closed(cfg_meta)
+
+
+def test_twilio_status_callback_fast_ack_image_cap_and_sandbox_join_note(tmp_path: Path):
+    """Status callbacks return 200 immediately; >5 MB images skipped; 63016 not retried; 5-lang join note."""
+    import asyncio
+    from urllib.parse import urlencode
+
+    from app.services.whatsapp_bot import load_whatsapp_catalog
+
+    # All 5 locales contain sandbox_join_note
+    cat = load_whatsapp_catalog()["messages"]
+    for loc in ("en", "kn", "hi", "te", "ta"):
+        assert "72" in cat[loc]["sandbox_join_note"]
+
+    # Status callback returns 200 ignored immediately
+    cfg = _twilio_settings(
+        tmp_path,
+        WHATSAPP_PUBLIC_BASE_URL="https://public.example.org",
+        WHATSAPP_SANDBOX=True,
+    )
+    app = create_app(cfg)
+    params = {"MessageSid": "SM_STAT_1", "MessageStatus": "failed", "ErrorCode": "63016"}
+    sig = compute_twilio_signature(
+        "https://public.example.org/v1/whatsapp/webhook", params, TEST_TWILIO_TOKEN
+    )
+    with TestClient(app) as client:
+        r = client.post(
+            "/v1/whatsapp/webhook",
+            content=urlencode(params),
+            headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-Twilio-Signature": sig,
+            },
+        )
+        assert r.status_code == 200
+        assert r.json() == {"status": "ignored", "processed": 0, "duplicates": 0}
+
+    # Image > 5 MB rejected safely without calling Twilio API
+    called = 0
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        nonlocal called
+        called += 1
+        return httpx.Response(400, json={"code": 63016})
+
+    adapter = TwilioWhatsAppAdapter(cfg, transport=httpx.MockTransport(_handler))
+    ok_big = asyncio.run(
+        adapter.send_image(
+            "+919876543210",
+            b"0" * (TwilioWhatsAppAdapter.MAX_IMAGE_BYTES + 1),
+            public_media_url="https://public.example.org/v1/whatsapp/card/abc.png",
+        )
+    )
+    assert ok_big is False and called == 0
+
+    # Policy error 63016 is never retried (single call only)
+    ok_pol = asyncio.run(adapter._post_message({"To": "whatsapp:+919876543210", "Body": "hi"}))
+    assert ok_pol is False and called == 1
