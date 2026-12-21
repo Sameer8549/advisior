@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 import uuid
 from collections import defaultdict, deque
@@ -15,6 +16,17 @@ from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger("advisior.access")
+
+_SIGNED_CARD_PATH_RE = re.compile(r"^/v1/whatsapp/card/[A-Za-z0-9_-]{8,1024}\.[A-Za-z0-9_-]{20,80}\.png$")
+
+
+def is_signed_card_route(method: str, path: str, raw_path: str = "") -> bool:
+    """Return True strictly for a single-segment GET /v1/whatsapp/card/<payload>.<sig>.png path."""
+    if method != "GET":
+        return False
+    if raw_path and ("%" in raw_path or ".." in raw_path or not _SIGNED_CARD_PATH_RE.fullmatch(raw_path)):
+        return False
+    return bool(_SIGNED_CARD_PATH_RE.fullmatch(path))
 
 
 def extract_client_ip(request: Request, trusted_proxy_count: int) -> str:
@@ -251,10 +263,11 @@ class SecurityAndLoggingMiddleware:
         client_ip = extract_client_ip_from_headers(raw_headers, direct_host, self.trusted_proxy_count)
         # Signed card GETs verify HMAC first and apply their own strict invalid-token limiter
         # in the router so Twilio's shared egress IPs are never throttled on valid card fetches.
-        is_signed_card_get = (
-            method == "GET" and path.startswith("/v1/whatsapp/card/") and path.endswith(".png")
-        )
-        if not is_signed_card_get:
+        # Match the exact full-path regex (rejecting extra segments, encoded slashes, traversal,
+        # and trailing paths after .png).
+        raw_path_bytes = scope.get("raw_path")
+        raw_path = raw_path_bytes.decode("latin-1") if isinstance(raw_path_bytes, (bytes, bytearray)) else ""
+        if not is_signed_card_route(method, path, raw_path):
             allowed, retry_after = self.limiter.allow(client_ip)
             if not allowed:
                 await _send_json_error(

@@ -1371,3 +1371,60 @@ def test_signed_card_abuse_limits_allowlist_memory_cache_timing_and_ratelimit(tm
         assert client.get(f"/v1/whatsapp/card/{oversized}.png").status_code == 404
         invalid_statuses = [client.get(f"/v1/whatsapp/card/{bad_extra}.png").status_code for _ in range(100)]
         assert 404 in invalid_statuses and 429 in invalid_statuses
+
+
+def test_global_limiter_exemption_matches_exact_signed_card_pattern_only(tmp_path: Path) -> None:
+    """Global limiter exemption matches only a single-segment GET /v1/whatsapp/card/<payload>.<sig>.png."""
+    from app.middleware import is_signed_card_route
+    from app.services.whatsapp_media import sign_card_token
+
+    secret = "t" * 48
+    valid_tok = sign_card_token("opt", {"slot": "soil", "key": "black", "i": 1}, secret=secret)
+    valid_path = f"/v1/whatsapp/card/{valid_tok}.png"
+    assert is_signed_card_route("GET", valid_path, valid_path) is True
+    assert is_signed_card_route("POST", valid_path, valid_path) is False
+    assert is_signed_card_route("HEAD", valid_path, valid_path) is False
+
+    bad_paths = [
+        # Extra segment before token
+        f"/v1/whatsapp/card/extra/{valid_tok}.png",
+        # Trailing path after .png
+        f"/v1/whatsapp/card/{valid_tok}.png/extra",
+        f"/v1/whatsapp/card/{valid_tok}.png/",
+        # Encoded slashes (raw_path vs decoded path)
+        f"/v1/whatsapp/card/abc%2Fdefghij.{'A' * 43}.png",
+        f"/v1/whatsapp/card/abc%252Fdefghij.{'A' * 43}.png",
+        # Dot-dot traversal
+        f"/v1/whatsapp/card/../{valid_tok}.png",
+        f"/v1/whatsapp/card/..%2F{valid_tok}.png",
+        f"/v1/whatsapp/card/{valid_tok}..png",
+        # Non-signed single segment / prefix lookalikes
+        "/v1/whatsapp/card/nosignature.png",
+        f"/v1/whatsapp/card/{valid_tok}.png?extra=1",
+        f"/v1/whatsapp/card-extra/{valid_tok}.png",
+        f"/v1/whatsapp/card/{valid_tok}.png\n",
+    ]
+    for p in bad_paths:
+        assert is_signed_card_route("GET", p, p) is False, f"Should not be exempt: {p!r}"
+    # Even if normalized `path` looks valid, encoded/traversal `raw_path` must not be exempt.
+    assert is_signed_card_route("GET", valid_path, f"/v1/whatsapp/card/..%2F{valid_tok}.png") is False
+    assert is_signed_card_route("GET", valid_path, f"/v1/whatsapp/card/%2e{valid_tok}.png") is False
+
+    # End-to-end check: non-matching card paths hit the global rate limiter and return 429.
+    cfg = _twilio_settings(
+        tmp_path,
+        WHATSAPP_SEND_IMAGES=False,
+        RATE_LIMIT_MAX_REQUESTS=3,
+        RATE_LIMIT_WINDOW_SECONDS=60,
+    )
+    with TestClient(create_app(cfg)) as client:
+        statuses = [
+            client.get(f"/v1/whatsapp/card/extra/{valid_tok}.png").status_code,
+            client.get(f"/v1/whatsapp/card/{valid_tok}.png/extra").status_code,
+            client.get(f"/v1/whatsapp/card/abc%2Fdefghij.{'A' * 43}.png").status_code,
+            client.get("/v1/whatsapp/card/nosignature.png").status_code,
+            client.get(f"/v1/whatsapp/card/..%2F{valid_tok}.png").status_code,
+        ]
+        # First 3 consume the global window; subsequent odd paths MUST hit 429 (global limit).
+        assert statuses[:3] == [404, 404, 404], f"Unexpected initial statuses: {statuses}"
+        assert statuses[3:] == [429, 429], f"Odd paths bypassed global limiter: {statuses}"
