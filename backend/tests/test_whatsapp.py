@@ -1353,7 +1353,8 @@ def test_signed_card_abuse_limits_allowlist_memory_cache_timing_and_ratelimit(tm
     renderer.render("opt", {"slot": "soil", "key": "red", "i": 2})
     assert renderer.total_bytes <= renderer.max_bytes
 
-    # HTTP endpoint rejects oversized/unknown-param tokens with 404 and rate-limits bursts with 429
+    # HTTP endpoint: 200 valid signed requests from one IP ALL succeed (not limited),
+    # while 100 invalid/tampered requests from one IP hit 429 rate limiting.
     cfg = _twilio_settings(
         tmp_path,
         WHATSAPP_SEND_IMAGES=True,
@@ -1362,7 +1363,11 @@ def test_signed_card_abuse_limits_allowlist_memory_cache_timing_and_ratelimit(tm
     )
     valid_tok = sign_card_token("opt", {"slot": "soil", "key": "black", "i": 1}, secret=secret)
     with TestClient(create_app(cfg)) as client:
+        valid_statuses = [client.get(f"/v1/whatsapp/card/{valid_tok}.png").status_code for _ in range(200)]
+        assert valid_statuses == [200] * 200
+
+        # Invalid/unknown/oversized tokens start returning 404 then get capped with 429
         assert client.get(f"/v1/whatsapp/card/{bad_extra}.png").status_code == 404
         assert client.get(f"/v1/whatsapp/card/{oversized}.png").status_code == 404
-        statuses = [client.get(f"/v1/whatsapp/card/{valid_tok}.png").status_code for _ in range(65)]
-        assert 200 in statuses and 429 in statuses
+        invalid_statuses = [client.get(f"/v1/whatsapp/card/{bad_extra}.png").status_code for _ in range(100)]
+        assert 404 in invalid_statuses and 429 in invalid_statuses

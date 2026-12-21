@@ -249,19 +249,25 @@ class SecurityAndLoggingMiddleware:
         client_info = scope.get("client")
         direct_host = str(client_info[0]) if client_info else "unknown"
         client_ip = extract_client_ip_from_headers(raw_headers, direct_host, self.trusted_proxy_count)
-        allowed, retry_after = self.limiter.allow(client_ip)
-        if not allowed:
-            await _send_json_error(
-                JSONResponse(
-                    status_code=429,
-                    content={
-                        "detail": "Rate limit exceeded. Please wait before retrying.",
-                        "request_id": request_id,
-                    },
-                    headers={"Retry-After": str(retry_after)},
+        # Signed card GETs verify HMAC first and apply their own strict invalid-token limiter
+        # in the router so Twilio's shared egress IPs are never throttled on valid card fetches.
+        is_signed_card_get = (
+            method == "GET" and path.startswith("/v1/whatsapp/card/") and path.endswith(".png")
+        )
+        if not is_signed_card_get:
+            allowed, retry_after = self.limiter.allow(client_ip)
+            if not allowed:
+                await _send_json_error(
+                    JSONResponse(
+                        status_code=429,
+                        content={
+                            "detail": "Rate limit exceeded. Please wait before retrying.",
+                            "request_id": request_id,
+                        },
+                        headers={"Retry-After": str(retry_after)},
+                    )
                 )
-            )
-            return
+                return
 
         try:
             await self.app(scope, replaying_receive if buffered_messages else receive, wrapped_send)
