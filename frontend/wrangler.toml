@@ -1,0 +1,8 @@
+# Cloudflare Pages configuration (non-secret).
+# Routes /v1/*, /health, and /ready via frontend/functions/* to the Development Catalyst AppSail URL.
+name = "advisior"
+compatibility_date = "2025-12-01"
+pages_build_output_dir = "dist"
+
+[vars]
+BACKEND_ORIGIN = "https://advisior-api-50049283067.development.catalystappsail.in"

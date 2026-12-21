@@ -10,7 +10,8 @@
 | **Platform / DC** | Zoho Catalyst AppSail (India DC `--dc in`, org `60074625517`) |
 | **Project** | `advisior` (`43505000001127001`) |
 | **Service Name** | `advisior-api` (`43505000001133001`, Docker Archive protocol, port `9000`) |
-| **Development URL** | `https://advisior-api-50049283067.development.catalystappsail.in` |
+| **Development URL (Backend)** | `https://advisior-api-50049283067.development.catalystappsail.in` |
+| **Frontend URL (Cloudflare Pages)** | `https://advisior.pages.dev` *(preview: `https://0bfce8f1.advisior.pages.dev`, same-origin proxy → Development backend)* |
 | **Deployed Git SHA** | `f1bd6c8` (`BUILD_TIME=2026-12-21T10:35:29Z`) |
 | **Image (`linux/amd64`)** | `advisior-backend:dev` (`sha256:ef87cdbb5e7c62739fc23cfb6241ac25805dd4dcddb3fce4001d6ce2551e7240`, `810,281,830` bytes) |
 | **Archive (outside repo)** | `C:\dev\advisior-backend-dev.tar` (`188,763,648` bytes / `180.0 MiB`) |
@@ -73,11 +74,10 @@
 | `POST /v1/soil-card/parse` (real sample soil report) | **PASS** *(JPEG; WebP rejected)* | Public AgSource sample converted in memory to JPEG (`2.48 s`): **`status="partial"`**, **`ph=6.6`**, **`p=64.0`**, **`k=285.0`**, **`n=null`** (blank `--` on report, flagged in `uncertain_fields`), `confidence=0.69`, `in_memory_only=true`. Raw `.webp` returned `fallback_reason="unreadable_image"` (JPEG/PNG only). *(Unit note: US AgSource reports P/K in `ppm`, whereas Indian Soil Health Cards use `kg/ha`.)* |
 | Rate limit burst (`65x /v1/languages`) | **PASS** | `{200: 59, 429: 6}`, `Retry-After: 53` |
 | Security headers | **PASS** | `nosniff`, `DENY`, HSTS `max-age=64072000`, `x-request-id`, `referrer-policy` *(ZGS duplicates `nosniff`/`DENY` — harmless)* |
-| Cross-origin browser CORS (`OPTIONS`) | **FAIL → MITIGATED** | Real Chromium test from `https://advisior.pages.dev` failed (`net::ERR_FAILED`, missing `Access-Control-Allow-Origin`) because ZGS intercepts `OPTIONS` and Catalyst hides `Authorized Domains` unless end-user Auth is enabled. **Mitigation committed (`90d389f`):** Cloudflare Pages Function same-origin proxy (`frontend/functions/*`, `connect-src 'self'`, `docs/DEPLOY_FRONTEND.md`, `4/4` Vitest). |
+| Cross-origin browser CORS (`OPTIONS`) | **FAIL → FIXED (`advisior.pages.dev`)** | Direct Chromium test from `https://advisior.pages.dev` to `*.catalystappsail.in` failed (`net::ERR_FAILED`, ZGS intercepts `OPTIONS`). **Fixed & verified live (`90d389f`, `3e16981`):** deployed Cloudflare Pages same-origin proxy (`frontend/functions/*`, `frontend/wrangler.toml`, `CSP: connect-src 'self'`). Live Playwright Chromium check on `https://advisior.pages.dev` passed: `/health` `200`, `/ready` `200` (all 5 providers `ok`), `/v1/crops` `200` (`8`), `/v1/config/public` (`enabled:false`), `/v1/whatsapp/webhook` `404`, `POST /v1/recommend` `200` (`Jowar`), `POST /v1/ask` SSE (`first_token=1.33 s`, `total=1.49 s`, `x-accel-buffering: no`), `POST /v1/voice/speak` `200` (`sarvam`, `70,304` b64 chars), `document.cookie=""`, zero CORS/CSP/page errors. |
 
 ## 6. Pending Follow-Ups Before Production Promotion
 
-1. **Real Soil Health Card test fixture:** replace `backend/tests/fixtures/soil_card.jpg` with an actual anonymized Soil Health Card image to verify end-to-end N/P/K/pH extraction.
-2. **Simultaneous two-network `429` proof (optional):** re-run `A=429` / `B=200` within the same 30 s window (now that `xff_count=1` is verified and `DEBUG_TOOLS=false`).
+1. **Replace `backend/tests/fixtures/soil_card.jpg`** (currently `"Rashtriya Avishkar Saptah 2022-23 Guidelines"`) with an anonymized Indian Soil Health Card (`kg/ha` units).
+2. **Simultaneous two-network `429` proof (optional):** re-run `A=429` / `B=200` within the same 30 s window.
 3. **`CatalystDataStoreAdapter`:** still required before any promotion to **Production** (currently pilot `stored=false` / stats `503`).
-4. **Cloudflare Pages frontend deploy:** deploy `frontend/` with `VITE_API_URL=` (empty) and `BACKEND_ORIGIN=https://advisior-api-50049283067.development.catalystappsail.in` to exercise the same-origin proxy end to end (and mitigate Catalyst ZGS verbatim `X-Forwarded-For` passthrough).
