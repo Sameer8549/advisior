@@ -300,11 +300,7 @@ def _public_media_base(settings: Settings) -> str:
 
 
 def _media_signing_secret(settings: Settings) -> str:
-    return (
-        settings.WHATSAPP_MEDIA_SIGNING_SECRET.strip()
-        or settings.WHATSAPP_HASH_SALT.strip()
-        or settings.WHATSAPP_PHONE_HASH_SALT.strip()
-    )
+    return settings.WHATSAPP_MEDIA_SIGNING_SECRET.strip()
 
 
 async def _send_card_or_fallback(

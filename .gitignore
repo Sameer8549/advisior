@@ -27,6 +27,7 @@ backend/.env
 backend/.env.*
 !backend/.env.example
 !backend/.env.production.example
+!backend/.env.whatsapp.local.example
 
 # Databases, local caches & external datasets
 *.db

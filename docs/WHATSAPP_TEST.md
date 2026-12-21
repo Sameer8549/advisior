@@ -38,19 +38,41 @@ WHATSAPP_SEND_VOICE_REPLIES=false
    ```
 4. Follow the printed Meta App Dashboard steps: set **Callback URL** (`https://<host>.trycloudflare.com/v1/whatsapp/webhook`), **Verify token**, click **Verify and save**, and subscribe ONLY to **`messages`**.
 
-## 2. Short Phone Test Script
+## 2. Short Phone Test Script (Twilio Sandbox = DEMO ONLY)
 
-| Step | Send from your Meta test phone | Expected result | Live status |
-| ---: | --- | --- | --- |
-| 1 | `hi` | Opt-in privacy notice (`Start` / `Stop` buttons) | `BLOCKED` (awaiting live session) |
-| 2 | Tap `Start` (or send `1`) | 5-language list (`en`, `kn`, `hi`, `te`, `ta`) | `BLOCKED` |
-| 3 | Pick `English` → `Find my crop` → answer Q1–Q4 | Top 3 crops + KCC `1800-180-1551` (optional PNG card) | `BLOCKED` |
-| 4 | Free question: `What is PM-KISAN?` | Grounded answer with sources | `BLOCKED` |
-| 5 | Voice note in **Kannada** (`kn`, < 15 s) | Confirmation prompt (`Did you say ...?` Yes/No) before acting | `BLOCKED` |
-| 6 | Voice note in **Hindi** (`hi`, < 15 s) | Confirmation prompt (`Yes`/`No`) before acting | `BLOCKED` |
-| 7 | Share **Current Location** | Open-Meteo 7-day forecast + outlook + mandi status | `BLOCKED` |
-| 8 | `STOP` then `hello` | Opt-out confirmation; complete silence on `hello` | `BLOCKED` |
-| 9 | `START` | Re-opts in and opens language picker | `BLOCKED` |
-| 10 | `delete my data` | Permanent wipe confirmation; session row removed | `BLOCKED` |
+| Step | Send / Do | Expected reply | Backend log line to look for | Live status |
+| ---: | --- | --- | --- | --- |
+| 1 | `join <your-two-words>` | Twilio confirms sandbox membership (valid 72 h) | *(Handled by Twilio Sandbox; no backend line)* | `PENDING` |
+| 2 | `hi` | Welcome + privacy notice + **sandbox 72 h note** + 2 PNG cards (`1. Start`, `2. Stop`) | `POST /v1/whatsapp/webhook 200 OK` + `Twilio send accepted: status=201` | `PENDING` |
+| 3 | Send `1` (Start) | 5 individual language PNG cards (`English`–`Tamil`) | `WhatsApp outbound usage ... kind=image` + `Twilio send accepted` | `PENDING` |
+| 4 | Pick `1` (English) or `2` (Kannada) | Menu header + 3 PNG cards (`Find My Crop`, `Ask a Question`, `Change Language`) | `Twilio send accepted: status=201 has_media=True` | `PENDING` |
+| 5 | Send `1` (Find my crop) → answer Q1–Q4 | Individual illustrated cards for Soil (1–6), Season (1–3), Rain (1–3), Water (1–5) → **Top 3 botanical crop posters** + KCC `1800-180-1551` | `GET /v1/whatsapp/card/...png 200 OK` + `Twilio send accepted` | `PENDING` |
+| 6 | Free question: `What is PM-KISAN?` | Grounded answer with official sources | `POST /v1/whatsapp/webhook 200 OK` + `Twilio send accepted` | `PENDING` |
+| 7 | Voice note in **Kannada** (`kn`, < 15 s) | Confirmation prompt (`I heard: ... Is this right?` Yes/No) before acting | `POST /v1/whatsapp/webhook 200 OK` (no transcript or audio logged) | `PENDING` |
+| 8 | Voice note in **Hindi** (`hi`, < 15 s) | Confirmation prompt (`Yes`/`No`) before acting | `POST /v1/whatsapp/webhook 200 OK` (no transcript or audio logged) | `PENDING` |
+| 9 | Share **Current Location** | Open-Meteo 7-day forecast + outlook + mandi status | `POST /v1/whatsapp/webhook 200 OK` + `Twilio send accepted` | `PENDING` |
+| 10 | `STOP`, then `hello` | Opt-out confirmation; complete silence on `hello` | Second message produces zero `Twilio send accepted` | `PENDING` |
+| 11 | `START` | Re-opts in and opens language picker | `Twilio send accepted: status=201` | `PENDING` |
+| 12 | `delete my data` | Session wiped confirmation (if opted out, only minimal opt-out flag kept until `START`) | `Twilio send accepted` | `PENDING` |
 
-5. **Stop `wa_tunnel.mjs` (`Ctrl+C`) and set `WHATSAPP_ENABLED=false` immediately after testing.**
+## 3. Security & Resilience Verification Checks
+
+1. **Wrong signature returns `403`:**
+   ```bash
+   curl -i -X POST https://<your-tunnel>.trycloudflare.com/v1/whatsapp/webhook \
+     -H "Content-Type: application/x-www-form-urlencoded" \
+     -H "X-Twilio-Signature: badsignature" \
+     -d "MessageSid=SM_BAD_1&From=whatsapp%3A%2B919000000000&Body=hi"
+   ```
+   Expected: `HTTP/1.1 403 Forbidden` (log line: `Rejected WhatsApp webhook with invalid signature (provider=twilio).`).
+2. **Backend restart between two messages (signed card URLs survive):**
+   - Trigger step 5 so a crop card URL `/v1/whatsapp/card/<payload>.<sig>.png` is generated.
+   - Restart the backend process keeping the same `WHATSAPP_MEDIA_SIGNING_SECRET` (or `WHATSAPP_MEDIA_SIGNING_SECRET_PREVIOUS` during rotation).
+   - Fetch the same signed card URL again → expected **`200 OK`, `Content-Type: image/png`**.
+3. **Monthly cap message (`WHATSAPP_MONTHLY_MESSAGE_CAP`, UTC month):**
+   - Temporarily set `WHATSAPP_MONTHLY_MESSAGE_CAP=2` in a local test session and send 3 messages.
+   - Expected: logs `WhatsApp monthly cap reached ...; sending notice once.`, user receives the polite limit-reached message **once**, and further outbound sends are dropped (`WhatsApp outbound dropped`).
+4. **Status callbacks return `200` fast with zero processing:**
+   - Log line: `Twilio delivery status: status=<sent|delivered|failed> err_code=<code|None>`.
+
+5. **Stop `scripts/wa_session.ps1` (`Ctrl+C`) and set `WHATSAPP_ENABLED=false` immediately after testing.**

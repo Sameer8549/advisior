@@ -612,10 +612,12 @@
 }
 
 .sheet-heading h2 {
+  min-width: 0;
   max-width: 100%;
-  font-size: clamp(19px, 5vw, 24px);
+  font-size: clamp(17px, 4.8vw, 24px);
   font-weight: 800;
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .sheet-heading > button {
@@ -5112,6 +5114,7 @@
 
 .sheet-controls {
   display: flex;
+  flex: 0 0 auto;
   gap: 8px;
   align-items: center;
 }
@@ -7451,12 +7454,19 @@ a.ask-kcc-link {
 /* Breakdown 2-section layout + Dynamic trend graph & filters */
 .breakdown-reason-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   gap: 10px;
 }
 
 .breakdown-reason-head {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -7464,14 +7474,19 @@ a.ask-kcc-link {
 
 .breakdown-reason-head h3 {
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
   font-size: 17px;
   font-weight: 850;
   color: var(--ink);
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .breakdown-score-chip {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   padding: 4px 10px;
   background: var(--lime);
@@ -7480,10 +7495,13 @@ a.ask-kcc-link {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 850;
+  overflow-wrap: anywhere;
 }
 
 .breakdown-entered-summary {
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
   padding: 8px 10px;
   background: var(--mist);
   border: 1.5px solid var(--ink);
@@ -7492,33 +7510,49 @@ a.ask-kcc-link {
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .breakdown-reason-narrative {
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.45;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .breakdown-why-bullets {
   margin: 0;
   padding-left: 18px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: 4px;
   font-size: 13px;
   font-weight: 650;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .breakdown-graph-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   gap: 10px;
 }
 
 .dynamic-graph-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   gap: 10px;
 }
 

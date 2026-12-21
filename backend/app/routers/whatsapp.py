@@ -12,7 +12,12 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from app.config import get_settings
 from app.services.whatsapp_bot import WhatsAppRateLimiter, handle_inbound_message
-from app.services.whatsapp_media import get_card_renderer, get_media_store, verify_card_token
+from app.services.whatsapp_media import (
+    MAX_TOKEN_CHARS,
+    get_card_renderer,
+    get_media_store,
+    verify_card_token,
+)
 from app.services.whatsapp_providers import build_whatsapp_adapter, derive_user_key
 
 logger = logging.getLogger("advisior.whatsapp.router")
@@ -192,19 +197,30 @@ async def whatsapp_webhook_receive(request: Request) -> dict[str, object]:
 
 @router.get("/card/{signed_token}.png")
 async def whatsapp_signed_card_png(signed_token: str, request: Request) -> Response:
-    """Serve stateless HMAC-signed PNG cards rendered on demand with bounded LRU cache."""
+    """Serve stateless HMAC-signed PNG cards with per-IP rate limit and strict allow-list."""
+    if len(signed_token) > MAX_TOKEN_CHARS:
+        raise HTTPException(status_code=404, detail="Card link invalid or expired.")
+    client_ip = (
+        request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "unknown")
+    ).strip()
+    card_limiter = getattr(request.app.state, "whatsapp_card_limiter", None)
+    if card_limiter is None:
+        card_limiter = WhatsAppRateLimiter(max_requests=60, window_seconds=60.0)
+        request.app.state.whatsapp_card_limiter = card_limiter
+    if not card_limiter.allow(client_ip):
+        raise HTTPException(status_code=429, detail="Too many card requests.")
+
     settings = getattr(request.app.state, "settings", None) or get_settings()
-    secret = (
-        settings.WHATSAPP_MEDIA_SIGNING_SECRET.strip()
-        or settings.WHATSAPP_HASH_SALT.strip()
-        or settings.WHATSAPP_PHONE_HASH_SALT.strip()
-        or _EPHEMERAL_SALT
-    )
-    verified = verify_card_token(signed_token, secret=secret)
+    secret = settings.WHATSAPP_MEDIA_SIGNING_SECRET.strip()
+    prev_secret = settings.WHATSAPP_MEDIA_SIGNING_SECRET_PREVIOUS.strip()
+    verified = verify_card_token(signed_token, secret=secret, previous_secret=prev_secret)
     if verified is None:
         raise HTTPException(status_code=404, detail="Card link invalid or expired.")
     kind, params = verified
-    png = get_card_renderer().render(kind, params)
+    try:
+        png = get_card_renderer().render(kind, params)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Card link invalid or expired.") from exc
     return Response(
         content=png,
         media_type="image/png",

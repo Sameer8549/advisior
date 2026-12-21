@@ -145,6 +145,7 @@ class Settings(BaseSettings):
     WHATSAPP_TWILIO_WEBHOOK_URL: str = ""
     WHATSAPP_PUBLIC_BASE_URL: str = ""
     WHATSAPP_MEDIA_SIGNING_SECRET: str = ""
+    WHATSAPP_MEDIA_SIGNING_SECRET_PREVIOUS: str = ""
     WHATSAPP_TWILIO_CONTENT_RETENTION: Literal["retain", "discard"] = "discard"
     WHATSAPP_TWILIO_ADDRESS_RETENTION: Literal["retain", "obfuscate"] = "obfuscate"
     WHATSAPP_TWILIO_LIST_LANG_SID: str = ""
@@ -267,6 +268,11 @@ def validate_whatsapp_fail_closed(settings: Settings) -> None:
             "must use the verified persistent storage adapter) for provider "
             f"{settings.WHATSAPP_PROVIDER!r}."
         )
+    if settings.WHATSAPP_SEND_IMAGES and len(settings.WHATSAPP_MEDIA_SIGNING_SECRET.strip()) < 32:
+        raise RuntimeError(
+            "Refusing to start: WHATSAPP_ENABLED=true with WHATSAPP_SEND_IMAGES=true requires "
+            "WHATSAPP_MEDIA_SIGNING_SECRET of at least 32 characters (no fallback to WHATSAPP_HASH_SALT)."
+        )
     missing: list[str] = []
     if settings.WHATSAPP_PROVIDER == "twilio":
         if not settings.WHATSAPP_TWILIO_ACCOUNT_SID.strip():
@@ -303,6 +309,17 @@ def validate_startup_config(settings: Settings) -> list[str]:
         ("VAPID_PUBLIC_KEY", settings.VAPID_PUBLIC_KEY, "Web Push reminders disabled"),
     ]
     if settings.WHATSAPP_ENABLED:
+        expected_url = (
+            f"{settings.WHATSAPP_PUBLIC_BASE_URL.strip().rstrip('/')}/v1/whatsapp/webhook"
+            if settings.WHATSAPP_PUBLIC_BASE_URL.strip()
+            else settings.WHATSAPP_TWILIO_WEBHOOK_URL.strip()
+        )
+        logger.info(
+            "WhatsApp webhook signature expects URL=%s (provider=%s, sandbox=%s)",
+            expected_url or "<UNCONFIGURED>",
+            settings.WHATSAPP_PROVIDER,
+            settings.WHATSAPP_SANDBOX,
+        )
         if not settings.WHATSAPP_PHONE_HASH_SALT.strip():
             msg = (
                 "WHATSAPP_ENABLED=true but WHATSAPP_PHONE_HASH_SALT is missing: "

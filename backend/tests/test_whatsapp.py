@@ -123,6 +123,7 @@ def _twilio_settings(tmp_path: Path, **overrides) -> Settings:
         "WHATSAPP_TWILIO_FROM": "whatsapp:+14155238886",
         "WHATSAPP_TWILIO_WEBHOOK_URL": TEST_WEBHOOK_URL,
         "WHATSAPP_PHONE_HASH_SALT": TEST_SALT,
+        "WHATSAPP_MEDIA_SIGNING_SECRET": "test-media-signing-secret-0123456789",
         "WHATSAPP_RATE_LIMIT_PER_MIN": 20,
         "WHATSAPP_MEDIA_RATE_LIMIT_PER_MIN": 2,
         "WHATSAPP_MAX_TEXT_CHARS": 200,
@@ -142,6 +143,7 @@ def _meta_settings(tmp_path: Path, **overrides) -> Settings:
         "WHATSAPP_META_PHONE_NUMBER_ID": "100000000000002",
         "WHATSAPP_META_VERIFY_TOKEN": TEST_META_VERIFY,
         "WHATSAPP_PHONE_HASH_SALT": TEST_SALT,
+        "WHATSAPP_MEDIA_SIGNING_SECRET": "test-media-signing-secret-0123456789",
     }
     base.update(overrides)
     return Settings(**base)
@@ -1249,3 +1251,118 @@ def test_twilio_status_callback_fast_ack_image_cap_and_sandbox_join_note(tmp_pat
     # Policy error 63016 is never retried (single call only)
     ok_pol = asyncio.run(adapter._post_message({"To": "whatsapp:+919876543210", "Body": "hi"}))
     assert ok_pol is False and called == 1
+
+
+def test_media_signing_secret_required_rotation_and_no_salt_fallback(tmp_path: Path):
+    """Images enabled requires >=32-char WHATSAPP_MEDIA_SIGNING_SECRET; rotation accepts previous secret."""
+    from app.config import validate_whatsapp_fail_closed
+    from app.services.whatsapp_media import sign_card_token, verify_card_token
+
+    # Missing or short WHATSAPP_MEDIA_SIGNING_SECRET must fail closed even when WHATSAPP_HASH_SALT is set
+    cfg_missing = _twilio_settings(
+        tmp_path,
+        WHATSAPP_SEND_IMAGES=True,
+        WHATSAPP_HASH_SALT="h" * 64,
+        WHATSAPP_MEDIA_SIGNING_SECRET="",
+    )
+    with pytest.raises(RuntimeError, match="WHATSAPP_MEDIA_SIGNING_SECRET"):
+        validate_whatsapp_fail_closed(cfg_missing)
+
+    cfg_short = cfg_missing.model_copy(update={"WHATSAPP_MEDIA_SIGNING_SECRET": "too-short"})
+    with pytest.raises(RuntimeError, match="WHATSAPP_MEDIA_SIGNING_SECRET"):
+        validate_whatsapp_fail_closed(cfg_short)
+
+    # Rotation: token signed with previous secret verifies under new secret + previous_secret
+    old_sec = "old-secret-0123456789abcdef0123456789"
+    new_sec = "new-secret-fedcba9876543210fedcba9876"
+    tok = sign_card_token("opt", {"slot": "soil", "key": "black", "i": 1}, secret=old_sec)
+    assert verify_card_token(tok, secret=new_sec) is None
+    assert verify_card_token(tok, secret=new_sec, previous_secret=old_sec) == (
+        "opt",
+        {"slot": "soil", "key": "black", "i": 1},
+    )
+
+
+def test_signed_card_abuse_limits_allowlist_memory_cache_timing_and_ratelimit(tmp_path: Path):
+    """Reject oversized/unknown/invalid signed tokens, bound cache bytes, <1s render, 429 burst."""
+    import base64
+    import hashlib
+    import hmac
+    import time
+
+    from app.services.whatsapp_media import (
+        MAX_TOKEN_CHARS,
+        SignedCardRenderer,
+        sign_card_token,
+        verify_card_token,
+    )
+
+    secret = "media-abuse-test-secret-0123456789abcdef"
+
+    def _raw_sign(payload_obj: dict) -> str:
+        raw = json.dumps(payload_obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+        sig = (
+            base64.urlsafe_b64encode(
+                hmac.new(secret.encode("utf-8"), b64.encode("ascii"), hashlib.sha256).digest()
+            )
+            .decode("ascii")
+            .rstrip("=")
+        )
+        return f"{b64}.{sig}"
+
+    # Correctly signed token with unknown extra parameter MUST be rejected
+    bad_extra = _raw_sign(
+        {
+            "k": "opt",
+            "p": {"slot": "soil", "key": "black", "i": 1, "evil": "x"},
+            "exp": int(time.time() + 600),
+        }
+    )
+    assert verify_card_token(bad_extra, secret=secret) is None
+
+    # Correctly signed token with invalid enum key MUST be rejected
+    bad_enum = _raw_sign(
+        {"k": "opt", "p": {"slot": "soil", "key": "plutonium", "i": 1}, "exp": int(time.time() + 600)}
+    )
+    assert verify_card_token(bad_enum, secret=secret) is None
+
+    # Correctly signed oversized token (> MAX_TOKEN_CHARS) MUST be rejected
+    oversized = _raw_sign(
+        {
+            "k": "menu",
+            "p": {"i": 1, "t": "Find", "s": "x" * 2000, "c": "#B8F04A"},
+            "exp": int(time.time() + 600),
+        }
+    )
+    assert len(oversized) > MAX_TOKEN_CHARS
+    assert verify_card_token(oversized, secret=secret) is None
+
+    # Signing unknown key also raises ValueError
+    with pytest.raises(ValueError):
+        sign_card_token("opt", {"slot": "soil", "key": "black", "i": 1, "extra": 1}, secret=secret)
+
+    # Render timing < 1.0s & memory-bounded cache eviction
+    renderer = SignedCardRenderer(max_items=64, max_bytes=50_000)
+    t0 = time.monotonic()
+    p1 = renderer.render("opt", {"slot": "soil", "key": "black", "i": 1})
+    elapsed = time.monotonic() - t0
+    assert elapsed < 1.0, f"Card render too slow: {elapsed:.3f}s"
+    assert p1.startswith(b"\x89PNG")
+    # Rendering another distinct card when cache budget is tight evicts old entry
+    renderer.render("opt", {"slot": "soil", "key": "red", "i": 2})
+    assert renderer.total_bytes <= renderer.max_bytes
+
+    # HTTP endpoint rejects oversized/unknown-param tokens with 404 and rate-limits bursts with 429
+    cfg = _twilio_settings(
+        tmp_path,
+        WHATSAPP_SEND_IMAGES=True,
+        WHATSAPP_MEDIA_SIGNING_SECRET=secret,
+        WHATSAPP_PUBLIC_BASE_URL="https://public.example.org",
+    )
+    valid_tok = sign_card_token("opt", {"slot": "soil", "key": "black", "i": 1}, secret=secret)
+    with TestClient(create_app(cfg)) as client:
+        assert client.get(f"/v1/whatsapp/card/{bad_extra}.png").status_code == 404
+        assert client.get(f"/v1/whatsapp/card/{oversized}.png").status_code == 404
+        statuses = [client.get(f"/v1/whatsapp/card/{valid_tok}.png").status_code for _ in range(65)]
+        assert 200 in statuses and 429 in statuses
