@@ -144,6 +144,7 @@ def _meta_settings(tmp_path: Path, **overrides) -> Settings:
         "WHATSAPP_META_VERIFY_TOKEN": TEST_META_VERIFY,
         "WHATSAPP_PHONE_HASH_SALT": TEST_SALT,
         "WHATSAPP_MEDIA_SIGNING_SECRET": "test-media-signing-secret-0123456789",
+        "WHATSAPP_SEND_IMAGES": False,
     }
     base.update(overrides)
     return Settings(**base)
@@ -1428,3 +1429,77 @@ def test_global_limiter_exemption_matches_exact_signed_card_pattern_only(tmp_pat
         # First 3 consume the global window; subsequent odd paths MUST hit 429 (global limit).
         assert statuses[:3] == [404, 404, 404], f"Unexpected initial statuses: {statuses}"
         assert statuses[3:] == [429, 429], f"Odd paths bypassed global limiter: {statuses}"
+
+
+def test_twilio_media_redirect_strips_auth_and_63038_aborts_card_burst(tmp_path: Path) -> None:
+    """Twilio MediaUrl0 307 redirects must be followed without leaking Auth; 63038 must abort fast."""
+    import asyncio
+
+    import httpx
+
+    from app.services.storage import SQLiteStorageAdapter
+    from app.services.whatsapp_bot import MeteredWhatsAppAdapter, _send_dynamic_option_cards
+    from app.services.whatsapp_providers import OutboundOption, TwilioWhatsAppAdapter
+
+    cfg = _twilio_settings(
+        tmp_path,
+        WHATSAPP_SEND_IMAGES=True,
+        WHATSAPP_PUBLIC_BASE_URL="https://public.example.org",
+        WHATSAPP_MEDIA_SIGNING_SECRET="s" * 48,
+    )
+
+    seen_reqs: list[tuple[str, str | None]] = []
+
+    def _media_handler(request: httpx.Request) -> httpx.Response:
+        seen_reqs.append((str(request.url), request.headers.get("authorization")))
+        if request.url.host == "api.twilio.com":
+            return httpx.Response(
+                307,
+                headers={"Location": "https://mms.twiliocdn.com/media/ME_TEST"},
+            )
+        return httpx.Response(200, content=b"OggSfakeopus", headers={"Content-Type": "audio/ogg"})
+
+    media_adapter = TwilioWhatsAppAdapter(cfg, transport=httpx.MockTransport(_media_handler))
+    downloaded = asyncio.run(
+        media_adapter.download_media(
+            "https://api.twilio.com/2010-04-01/Accounts/AC_TEST/Messages/SM1/Media/ME1",
+            fallback_mime="audio/ogg",
+        )
+    )
+    assert downloaded.content == b"OggSfakeopus"
+    assert downloaded.filename == "voice.ogg"
+    assert len(seen_reqs) == 2
+    assert seen_reqs[0][1] is not None and seen_reqs[0][1].startswith("Basic ")
+    assert seen_reqs[1][0] == "https://mms.twiliocdn.com/media/ME_TEST"
+    assert seen_reqs[1][1] is None, "Authorization header must be stripped on cross-origin redirect"
+
+    # 63038 (daily Sandbox limit) must NOT retry, must set quota_exhausted, and must abort card bursts.
+    post_calls = 0
+
+    def _quota_handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal post_calls
+        post_calls += 1
+        return httpx.Response(429, json={"code": 63038, "message": "Daily limit exceeded"})
+
+    storage = SQLiteStorageAdapter(cfg)
+    inner = TwilioWhatsAppAdapter(cfg, transport=httpx.MockTransport(_quota_handler))
+    metered = MeteredWhatsAppAdapter(inner, storage=storage, settings=cfg, locale="en")
+    fake_png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+    asyncio.run(
+        _send_dynamic_option_cards(
+            adapter=metered,
+            to_phone="+919876543210",
+            header_text="Pick a language",
+            cards=[(fake_png, f"{i}. Opt") for i in range(1, 6)],
+            signed_specs=[
+                ("lang", {"i": i, "l": "English", "code": "EN", "c": "#B8F04A"}) for i in range(1, 6)
+            ],
+            settings=cfg,
+            fallback_kind="list",
+            fallback_options=[OutboundOption(id=f"lang:{i}", title=f"L{i}") for i in range(1, 6)],
+        )
+    )
+    assert inner.quota_exhausted is True
+    assert metered.quota_exhausted is True
+    # Only the single header POST was attempted (no retries, no 5 image POSTs, no fallback list).
+    assert post_calls == 1, f"Expected 1 POST before aborting on 63038, got {post_calls}"

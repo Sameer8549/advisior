@@ -9,10 +9,13 @@ import logging
 import re
 import time
 from collections import defaultdict, deque
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
 from urllib.parse import urlsplit
+
+import httpx
 
 from app.config import DATA_DIR, Settings
 from app.providers.registry import ProviderRegistry
@@ -168,6 +171,14 @@ class MeteredWhatsAppAdapter(WhatsAppProviderAdapter):
         self._locale = locale if locale in SUPPORTED_LOCALES else "en"
         self._last_inbound_epoch = last_inbound_epoch
 
+    @property
+    def quota_exhausted(self) -> bool:
+        return bool(getattr(self._inner, "quota_exhausted", False))
+
+    def http_session(self, timeout_s: float = 15.0):
+        fn = getattr(self._inner, "http_session", None)
+        return fn(timeout_s=timeout_s) if callable(fn) else nullcontext()
+
     def _window_open(self) -> bool:
         if self._last_inbound_epoch is None:
             return True
@@ -175,6 +186,9 @@ class MeteredWhatsAppAdapter(WhatsAppProviderAdapter):
         return (time.time() - self._last_inbound_epoch) <= max_age
 
     async def _allow_send(self, to_phone: str, kind: str) -> bool:
+        if self.quota_exhausted:
+            logger.info("WhatsApp outbound aborted early (provider daily quota exhausted, kind=%s).", kind)
+            return False
         if not self._window_open():
             logger.info("WhatsApp outbound skipped (24h customer service window closed, kind=%s).", kind)
             return False
@@ -360,32 +374,46 @@ async def _send_dynamic_option_cards(
         adapter.provider_name == "meta" or bool(_public_media_base(settings))
     )
     if can_send_images and any(png for png, _ in cards):
-        await adapter.send_text(to_phone, header_text)
-        sent_any = False
-        secret = _media_signing_secret(settings)
-        base = _public_media_base(settings)
-        for idx, (png, caption) in enumerate(cards):
-            if png is None:
-                continue
-            public_url: str | None = None
-            if adapter.provider_name == "twilio" and base:
-                if signed_specs and idx < len(signed_specs) and secret:
-                    kind, params = signed_specs[idx]
-                    tok = sign_card_token(kind, params, secret=secret)
-                    public_url = f"{base}/v1/whatsapp/card/{tok}.png"
-                else:
-                    tok = get_media_store().put(png, mime_type="image/png")
-                    public_url = f"{base}/v1/whatsapp/media/{tok}.png"
-            try:
-                ok = await adapter.send_image(to_phone, png, caption=caption, public_media_url=public_url)
-                if ok:
-                    sent_any = True
-            except Exception:
-                logger.warning("Dynamic option card %d send failed; continuing.", idx + 1)
-            if idx < len(cards) - 1 and adapter.provider_name == "twilio":
-                await asyncio.sleep(0.35)
-        if sent_any:
-            return
+        session_cm = adapter.http_session() if hasattr(adapter, "http_session") else nullcontext()
+        async with session_cm:
+            await adapter.send_text(to_phone, header_text)
+            if getattr(adapter, "quota_exhausted", False):
+                logger.warning("WhatsApp card burst aborted early: provider daily quota exhausted.")
+                return
+            sent_any = False
+            secret = _media_signing_secret(settings)
+            base = _public_media_base(settings)
+            for idx, (png, caption) in enumerate(cards):
+                if getattr(adapter, "quota_exhausted", False):
+                    logger.warning("WhatsApp card burst aborted early: provider daily quota exhausted.")
+                    return
+                if png is None:
+                    continue
+                public_url: str | None = None
+                if adapter.provider_name == "twilio" and base:
+                    if signed_specs and idx < len(signed_specs) and secret:
+                        kind, params = signed_specs[idx]
+                        tok = sign_card_token(kind, params, secret=secret)
+                        public_url = f"{base}/v1/whatsapp/card/{tok}.png"
+                    else:
+                        tok = get_media_store().put(png, mime_type="image/png")
+                        public_url = f"{base}/v1/whatsapp/media/{tok}.png"
+                try:
+                    ok = await adapter.send_image(to_phone, png, caption=caption, public_media_url=public_url)
+                    if ok:
+                        sent_any = True
+                except Exception:
+                    logger.warning("Dynamic option card %d send failed; continuing.", idx + 1)
+                if getattr(adapter, "quota_exhausted", False):
+                    logger.warning("WhatsApp card burst aborted early: provider daily quota exhausted.")
+                    return
+                if idx < len(cards) - 1 and adapter.provider_name == "twilio":
+                    await asyncio.sleep(0.05)
+            if sent_any:
+                return
+
+    if getattr(adapter, "quota_exhausted", False):
+        return
 
     if fallback_kind == "buttons" and fallback_options:
         await adapter.send_buttons(to_phone, header_text, fallback_options)
@@ -798,8 +826,14 @@ async def _handle_voice(
     except MediaTooLargeError:
         await adapter.send_text(msg.sender_phone, m["media_too_large"])
         return
-    except Exception:
-        logger.warning("WhatsApp media download failed (provider=%s).", adapter.provider_name)
+    except Exception as exc:
+        status_code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+        logger.warning(
+            "WhatsApp media download failed (provider=%s, status=%s, err=%s).",
+            adapter.provider_name,
+            status_code,
+            type(exc).__name__,
+        )
         await adapter.send_text(msg.sender_phone, m["voice_failed"])
         return
 

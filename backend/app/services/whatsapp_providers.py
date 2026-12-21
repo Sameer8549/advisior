@@ -20,7 +20,9 @@ import json
 import logging
 import re
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -29,6 +31,7 @@ import httpx
 from app.config import Settings
 
 logger = logging.getLogger("advisior.whatsapp.providers")
+_ACTIVE_HTTP_CLIENT: ContextVar[httpx.AsyncClient | None] = ContextVar("_wa_active_http_client", default=None)
 
 
 class MediaTooLargeError(ValueError):
@@ -165,6 +168,7 @@ class WhatsAppProviderAdapter(ABC):
     ) -> None:
         self.settings = settings
         self.transport = transport
+        self.quota_exhausted: bool = False
 
     @abstractmethod
     def verify_challenge(self, query_params: Mapping[str, str]) -> str | None:
@@ -240,7 +244,20 @@ class WhatsAppProviderAdapter(ABC):
         """Send an image card with optional caption (WhatsApp allows Body with images)."""
 
     def _client(self, timeout_s: float = 15.0) -> httpx.AsyncClient:
-        return httpx.AsyncClient(timeout=timeout_s, transport=self.transport)
+        return httpx.AsyncClient(timeout=timeout_s, transport=self.transport, max_redirects=5)
+
+    @asynccontextmanager
+    async def http_session(self, timeout_s: float = 15.0) -> AsyncIterator[None]:
+        """Reuse a single keep-alive HTTP client across a multi-message send burst."""
+        if _ACTIVE_HTTP_CLIENT.get() is not None:
+            yield
+            return
+        async with self._client(timeout_s=timeout_s) as client:
+            token = _ACTIVE_HTTP_CLIENT.set(client)
+            try:
+                yield
+            finally:
+                _ACTIVE_HTTP_CLIENT.reset(token)
 
     async def _stream_capped(
         self,
@@ -253,7 +270,9 @@ class WhatsAppProviderAdapter(ABC):
         cap = int(self.settings.WHATSAPP_MAX_MEDIA_BYTES)
         chunks: list[bytes] = []
         total = 0
-        async with client.stream("GET", url, headers=headers, auth=auth) as resp:
+        # follow_redirects=True is required for Twilio MediaUrl0 (307 -> twiliocdn.com);
+        # httpx strips Authorization automatically on cross-origin redirects.
+        async with client.stream("GET", url, headers=headers, auth=auth, follow_redirects=True) as resp:
             resp.raise_for_status()
             ctype = resp.headers.get("content-type", "")
             cl = resp.headers.get("content-length")
@@ -272,7 +291,8 @@ class TwilioWhatsAppAdapter(WhatsAppProviderAdapter):
 
     provider_name: Literal["meta", "twilio"] = "twilio"
     MAX_IMAGE_BYTES: int = 5 * 1024 * 1024  # Twilio WhatsApp image cap: 5 MB
-    NON_RETRY_ERROR_CODES: frozenset[int] = frozenset({21608, 63005, 63007, 63016, 63018, 63024})
+    # 63038 = Twilio Sandbox/Trial daily outbound message limit exceeded (do not retry).
+    NON_RETRY_ERROR_CODES: frozenset[int] = frozenset({21608, 63005, 63007, 63016, 63018, 63024, 63038})
 
     @staticmethod
     def is_status_callback(form_params: Mapping[str, str]) -> bool:
@@ -453,13 +473,19 @@ class TwilioWhatsAppAdapter(WhatsAppProviderAdapter):
         }
         url = f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
         has_media = "MediaUrl" in data
+        if self.quota_exhausted:
+            return False
+        shared = _ACTIVE_HTTP_CLIENT.get()
         backoffs = (0.0, 0.25, 0.6)
         for attempt, delay in enumerate(backoffs):
             if delay > 0:
                 await asyncio.sleep(delay)
             try:
-                async with self._client(timeout_s=15.0) as client:
-                    resp = await client.post(url, data=payload, auth=(sid, token))
+                if shared is not None:
+                    resp = await shared.post(url, data=payload, auth=(sid, token))
+                else:
+                    async with self._client(timeout_s=15.0) as client:
+                        resp = await client.post(url, data=payload, auth=(sid, token))
             except httpx.RequestError:
                 if attempt == len(backoffs) - 1:
                     logger.warning(
@@ -481,6 +507,8 @@ class TwilioWhatsAppAdapter(WhatsAppProviderAdapter):
                 err_code = None
 
             if isinstance(err_code, int) and err_code in self.NON_RETRY_ERROR_CODES:
+                if err_code == 63038:
+                    self.quota_exhausted = True
                 logger.warning(
                     "Twilio policy error (no retry): status=%s code=%s has_media=%s",
                     resp.status_code,
