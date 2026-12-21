@@ -36,4 +36,4 @@ USER appuser
 
 EXPOSE 9000
 
-CMD ["sh", "-c", "exec uvicorn app.bootstrap:app --host 0.0.0.0 --port ${X_ZOHO_CATALYST_LISTEN_PORT:-9000}"]
+CMD ["sh", "-c", "exec /opt/venv/bin/uvicorn app.bootstrap:app --host 0.0.0.0 --port ${X_ZOHO_CATALYST_LISTEN_PORT:-9000}"]
