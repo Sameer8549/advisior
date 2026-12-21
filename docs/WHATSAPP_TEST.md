@@ -76,3 +76,18 @@ WHATSAPP_SEND_VOICE_REPLIES=false
    - Log line: `Twilio delivery status: status=<sent|delivered|failed> err_code=<code|None>`.
 
 5. **Stop `scripts/wa_session.ps1` (`Ctrl+C`) and set `WHATSAPP_ENABLED=false` immediately after testing.**
+
+## 4. Re-Enabling After Twilio Midnight-UTC Daily Cap Reset
+
+1. **Local demo (Twilio Sandbox — 50 outbound messages/day, 72 h join rule):**
+   ```powershell
+   cd C:\dev\advisior
+   .\scripts\wa_session.ps1
+   ```
+   - Tip: set `WHATSAPP_SEND_IMAGES=false` in `backend\.env.whatsapp.local` to test full text + voice + location flows using ~1 message per turn instead of 5–6 PNG cards.
+   - Paste the newly printed webhook URL into Twilio Console → Sandbox settings → **When a message comes in** (HTTP POST) → Save.
+   - Run Steps 7–8 (Kannada/Hindi voice notes — redirect fix committed in `56e55be`) and Steps 10–12 (`STOP` → `hello`, `START`, `delete my data`).
+2. **Production WhatsApp gate (all three required):**
+   - `CatalystDataStoreAdapter` live-verified via `scripts/verify_catalyst_datastore.py` → `PERSISTENT_STORE_VERIFIED=true`
+   - Approved sender (Meta Business Verification cleared from `131031` OR upgraded Twilio WhatsApp sender)
+   - Dedicated `WHATSAPP_MEDIA_SIGNING_SECRET` (>= 32 chars) + webhook signature validation enabled (`WHATSAPP_PUBLIC_BASE_URL` pinned)

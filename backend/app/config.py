@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     DB_PATH: str = str(DATA_DIR / "advisior.db")
     STORAGE_BACKEND: Literal["sqlite", "catalyst_datastore"] = "sqlite"
     PERSISTENT_STORE_VERIFIED: bool = False
+    CATALYST_DC: Literal["in", "us", "eu", "au"] = "in"
+    CATALYST_PROJECT_ID: str = ""
+    CATALYST_ENVIRONMENT: Literal["Development", "Production"] = "Development"
+    CATALYST_CLIENT_ID: str = ""
+    CATALYST_CLIENT_SECRET: str = ""
+    CATALYST_REFRESH_TOKEN: str = ""
+    CATALYST_TIMEOUT_SECONDS: float = Field(default=10.0, ge=2.0, le=25.0)
     STARTUP_VALIDATE_TIMEOUT_SECONDS: float = Field(default=3.0, ge=0.5, le=10.0)
     ASK_KB_WAIT_SECONDS: float = Field(default=3.0, ge=0.1, le=10.0)
     TRUSTED_PROXY_COUNT: int = Field(default=1, ge=0, le=10)
@@ -250,6 +257,8 @@ class Settings(BaseSettings):
             self.SENTRY_DSN,
             self.EXPERT_REVIEW_TOKEN,
             self.CDSE_CLIENT_SECRET,
+            self.CATALYST_CLIENT_SECRET,
+            self.CATALYST_REFRESH_TOKEN,
         ]
         return [val.strip() for val in raw if val and val.strip()]
 

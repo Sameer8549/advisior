@@ -32,7 +32,6 @@ class StorageAdapter(ABC):
     """Abstract storage interface allowing dev SQLite vs verified Catalyst Data Store backend."""
 
     @abstractmethod
-    @abstractmethod
     def persistence_status(self) -> dict[str, Any]:
         """Return persistence backend status and ephemeral data-loss warning if applicable."""
 
@@ -996,10 +995,20 @@ class SQLiteStorageAdapter(StorageAdapter):
 
 def build_storage_adapter(settings: Settings) -> StorageAdapter:
     """Create configured storage adapter, falling back safely to SQLite with a clear warning."""
-    if settings.STORAGE_BACKEND == "catalyst_datastore" and not settings.PERSISTENT_STORE_VERIFIED:
+    if settings.STORAGE_BACKEND == "catalyst_datastore":
+        has_creds = bool(
+            settings.CATALYST_PROJECT_ID.strip()
+            and settings.CATALYST_CLIENT_ID.strip()
+            and settings.CATALYST_CLIENT_SECRET.strip()
+            and settings.CATALYST_REFRESH_TOKEN.strip()
+        )
+        if has_creds and settings.PERSISTENT_STORE_VERIFIED:
+            from app.services.catalyst_datastore import CatalystDataStoreAdapter
+
+            return CatalystDataStoreAdapter(settings)
         logger.warning(
-            "STORAGE_BACKEND=catalyst_datastore requested without PERSISTENT_STORE_VERIFIED=true; "
-            "using SQLiteStorageAdapter."
+            "STORAGE_BACKEND=catalyst_datastore requested without verified credentials and "
+            "PERSISTENT_STORE_VERIFIED=true; using SQLiteStorageAdapter."
         )
     elif not settings.PERSISTENT_STORE_VERIFIED:
         logger.warning(

@@ -1,0 +1,45 @@
+# Zoho Catalyst Data Store Setup (`docs/CATALYST_DATASTORE.md`)
+
+> **Status:** `CatalystDataStoreAdapter` implemented and unit-tested (`backend/tests/test_catalyst_datastore.py`). Live verification against Catalyst IN is **`BLOCKED`** until the 12 tables below are created in Catalyst Console and OAuth env vars are configured. Keep `PERSISTENT_STORE_VERIFIED=false` until `scripts/verify_catalyst_datastore.py` prints `PASS`.
+
+## 1. Create These 12 Tables in Catalyst Console (`Cloud Scale -> Data Store`)
+
+| Table Name | Columns (VarChar / BigInt / Double / Boolean) |
+| --- | --- |
+| `saved_fields` | `field_id` (VarChar 64), `anonymous_id` (VarChar 64), `field_label` (VarChar 120), `soil` (VarChar 32), `season` (VarChar 16), `rain` (VarChar 16), `water` (VarChar 16), `crop_id` (VarChar 40), `lat_round` (Double), `lon_round` (Double), `sowing_date` (VarChar 32), `stage_override` (VarChar 40), `soil_test_json` (Text), `created_at` (VarChar 40) |
+| `field_action_states` | `field_id` (VarChar 64), `action_key` (VarChar 120), `status` (VarChar 24), `snooze_until` (VarChar 40), `updated_at` (VarChar 40) |
+| `field_season_history` | `history_id` (VarChar 64), `field_id` (VarChar 64), `anonymous_id` (VarChar 64), `crop_id` (VarChar 40), `season` (VarChar 16), `sowing_date` (VarChar 32), `harvest_date` (VarChar 32), `outcome_rating` (VarChar 16), `notes_short` (Text), `created_at` (VarChar 40) |
+| `push_subscriptions` | `sub_id` (VarChar 64), `anonymous_id` (VarChar 64), `endpoint` (Text), `p256dh` (Text), `auth` (Text), `lat_round` (Double), `lon_round` (Double), `crop_id` (VarChar 40), `season` (VarChar 16), `lang` (VarChar 8), `created_at` (VarChar 40) |
+| `feedback` | `feedback_id` (VarChar 64), `anonymous_id` (VarChar 64), `rating` (Int), `helpful` (Int), `crop_id` (VarChar 40), `lang` (VarChar 8), `category` (VarChar 32), `created_at` (VarChar 40) |
+| `insights_archive_cache` | `cache_key` (VarChar 255), `payload_json` (Text), `fetched_at` (VarChar 40), `created_epoch` (Double) |
+| `whatsapp_sessions` | `phone_hash` (VarChar 128), `locale` (VarChar 8), `opted_in` (Int), `opted_out` (Int), `step` (VarChar 32), `answers_json` (Text), `expires_at_epoch` (Double), `updated_at` (VarChar 40) |
+| `whatsapp_seen_messages` | `message_key` (VarChar 255), `expires_at_epoch` (Double), `created_at` (VarChar 40) |
+| `whatsapp_outbound_usage` | `month_key` (VarChar 16), `count` (Int), `cap_notified` (Int), `updated_at` (VarChar 40) |
+| `expert_review_items` | `item_id` (VarChar 128), `file_name` (VarChar 120), `json_path` (VarChar 255), `status` (VarChar 24), `proposed_value_json` (Text), `reviewer_name` (VarChar 120), `institution` (VarChar 120), `notes` (Text), `updated_at` (VarChar 40) |
+| `expert_review_audit` | `item_id` (VarChar 128), `action` (VarChar 32), `reviewer_name` (VarChar 120), `institution` (VarChar 120), `notes` (Text), `before_json` (Text), `after_json` (Text), `created_at` (VarChar 40) |
+| `expert_review_signoff` | `reviewer_name` (VarChar 120), `institution` (VarChar 120), `rules_version` (VarChar 64), `reviewed_at` (VarChar 40) |
+
+## 2. Create Zoho OAuth Refresh Token (India DC)
+
+1. Open [Zoho API Console (India)](https://api-console.zoho.in/) → create a **Self Client** with scopes:
+   `ZohoCatalyst.tables.rows.READ,ZohoCatalyst.tables.rows.CREATE,ZohoCatalyst.tables.rows.UPDATE,ZohoCatalyst.tables.rows.DELETE,ZohoCatalyst.zcql.READ`
+2. Exchange the authorization code for a `refresh_token`.
+3. Set these env vars privately (never commit or paste into chat):
+   - `STORAGE_BACKEND=catalyst_datastore`
+   - `CATALYST_DC=in`
+   - `CATALYST_PROJECT_ID=43505000001127001`
+   - `CATALYST_ENVIRONMENT=Development` *(switch to `Production` only after verification)*
+   - `CATALYST_CLIENT_ID=<secret>`
+   - `CATALYST_CLIENT_SECRET=<secret>`
+   - `CATALYST_REFRESH_TOKEN=<secret>`
+
+## 3. Verify Live Before Enabling Production Writes
+
+```powershell
+.\backend\.venv\Scripts\python.exe scripts/verify_catalyst_datastore.py
+```
+
+Only after it prints `PASS`:
+1. Set `PERSISTENT_STORE_VERIFIED=true` in Catalyst Console.
+2. Verify `POST /v1/feedback` returns `stored: true` and `GET /v1/stats` returns `200`.
+3. Keep `WHATSAPP_ENABLED=false` in Production until an approved sender (Meta Business Verification or Twilio Production WhatsApp Sender) is also active.
