@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 from app.providers.sarvam import SarvamClient
+from app.routers.whatsapp import drain_pending_whatsapp_tasks
 from app.schemas import (
     AskCitation,
     AskResult,
@@ -35,7 +36,9 @@ from app.services.whatsapp_providers import (
     chunk_whatsapp_text,
     compute_meta_signature,
     compute_twilio_signature,
+    derive_user_key,
     hash_phone,
+    looks_like_bsuid,
 )
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "whatsapp"
@@ -149,7 +152,7 @@ def _post_twilio(client: TestClient, params: dict[str, str], *, bad_sig: bool = 
     if bad_sig:
         sig = "invalid="
     body = urlencode(params)
-    return client.post(
+    resp = client.post(
         "/v1/whatsapp/webhook",
         content=body,
         headers={
@@ -157,6 +160,9 @@ def _post_twilio(client: TestClient, params: dict[str, str], *, bad_sig: bool = 
             "X-Twilio-Signature": sig,
         },
     )
+    if client.portal is not None:
+        client.portal.call(drain_pending_whatsapp_tasks, client.app)
+    return resp
 
 
 def test_whatsapp_catalog_covers_all_five_languages_equally():
@@ -234,6 +240,7 @@ def test_meta_challenge_and_raw_body_signature_and_status_ignore(tmp_path: Path)
         )
         assert r_ok.status_code == 200
         assert r_ok.json()["processed"] == 1
+        client.portal.call(drain_pending_whatsapp_tasks, app)
         assert sent_meta[0]["opts"] == ["opt:start", "opt:stop"]
 
         # Replay of identical message id is ignored
@@ -746,3 +753,254 @@ def test_dynamic_individual_png_cards_per_option_and_crop(tmp_path: Path, monkey
         crop_imgs = _images_since(mark)
         assert len(crop_imgs) == 3
         assert "1800-180-1551" in str(crop_imgs[-1]["body"])
+
+
+def test_meta_bsuid_only_payload_keys_session_and_replies_with_bsuid(tmp_path: Path):
+    """Meta privacy-username webhooks may omit `from` and send only `from_user_id` / `user_id`."""
+    cfg = _meta_settings(tmp_path, WHATSAPP_HASH_SALT=TEST_SALT, WHATSAPP_SEND_IMAGES=False)
+    app = create_app(cfg)
+    sent_to: list[str] = []
+
+    class FakeMeta(MetaWhatsAppAdapter):
+        async def send_buttons(self, to_phone: str, body: str, options: list[OutboundOption]) -> None:
+            sent_to.append(to_phone)
+
+    app.state.whatsapp_adapter = FakeMeta(cfg)
+    bsuid = "IN.13491208655302741918"
+    assert looks_like_bsuid(bsuid)
+    payload = {
+        "object": "whatsapp_business_account",
+        "entry": [
+            {
+                "id": "102290129340398",
+                "changes": [
+                    {
+                        "field": "messages",
+                        "value": {
+                            "messaging_product": "whatsapp",
+                            "contacts": [{"profile": {"name": "Farmer"}, "user_id": bsuid}],
+                            "messages": [
+                                {
+                                    "from_user_id": bsuid,
+                                    "id": "wamid.BSUID_TEST_1",
+                                    "timestamp": "1766000001",
+                                    "type": "text",
+                                    "text": {"body": "hi"},
+                                }
+                            ],
+                        },
+                    }
+                ],
+            }
+        ],
+    }
+    raw = json.dumps(payload).encode("utf-8")
+    sig = compute_meta_signature(raw, TEST_META_SECRET)
+
+    with TestClient(app) as client:
+        r = client.post(
+            "/v1/whatsapp/webhook",
+            content=raw,
+            headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig},
+        )
+        assert r.status_code == 200
+        client.portal.call(drain_pending_whatsapp_tasks, app)
+        assert sent_to == [bsuid]
+
+    # Stored session key must use bsuid:<BSUID>, never raw phone number
+    with sqlite3.connect(str(cfg.resolved_db_path)) as conn:
+        keys = [row[0] for row in conn.execute("SELECT phone_hash FROM whatsapp_sessions").fetchall()]
+    assert keys == [f"bsuid:{bsuid}"]
+
+
+def test_meta_131047_not_retried_and_503_retried_bounded():
+    import asyncio
+
+    calls_131047 = 0
+
+    def handler_131047(req: httpx.Request) -> httpx.Response:
+        nonlocal calls_131047
+        calls_131047 += 1
+        return httpx.Response(400, json={"error": {"code": 131047, "message": "Re-engagement message"}})
+
+    cfg = Settings(
+        WHATSAPP_ENABLED=True,
+        WHATSAPP_PROVIDER="meta",
+        WHATSAPP_META_ACCESS_TOKEN="tok",
+        WHATSAPP_META_PHONE_NUMBER_ID="123456",
+    )
+    adapter_131047 = MetaWhatsAppAdapter(cfg, transport=httpx.MockTransport(handler_131047))
+    ok_131047 = asyncio.run(adapter_131047._post_graph_message({"to": "919876543210", "type": "text"}))
+    assert ok_131047 is False
+    assert calls_131047 == 1
+
+    calls_503 = 0
+
+    def handler_503(req: httpx.Request) -> httpx.Response:
+        nonlocal calls_503
+        calls_503 += 1
+        if calls_503 < 2:
+            return httpx.Response(503, json={"error": {"code": 1, "message": "Temporary"}})
+        return httpx.Response(200, json={"messages": [{"id": "wamid.ok"}]})
+
+    adapter_503 = MetaWhatsAppAdapter(cfg, transport=httpx.MockTransport(handler_503))
+    ok_503 = asyncio.run(adapter_503._post_graph_message({"to": "919876543210", "type": "text"}))
+    assert ok_503 is True
+    assert calls_503 == 2
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "delete my data",
+        "ನನ್ನ ಡೇಟಾ ಅಳಿಸಿ",
+        "मेरा डेटा हटाएं",
+        "నా డేటా తొలగించు",
+        "என் தரவை நீக்கு",
+    ],
+)
+def test_delete_my_data_wipes_session_across_all_5_languages(tmp_path: Path, cmd: str):
+    cfg = _twilio_settings(tmp_path)
+    app = create_app(cfg)
+    adapter = FakeAdapter(cfg)
+    app.state.whatsapp_adapter = adapter
+
+    with TestClient(app) as client:
+        _post_twilio(client, {"MessageSid": "DL1", "From": f"whatsapp:{RAW_PHONE}", "Body": "hi"})
+        user_key = hash_phone(RAW_PHONE, TEST_SALT)
+        assert app.state.storage.get_whatsapp_session(user_key) is not None
+
+        _post_twilio(client, {"MessageSid": "DL2", "From": f"whatsapp:{RAW_PHONE}", "Body": cmd})
+        assert app.state.storage.get_whatsapp_session(user_key) is None
+        assert len(adapter.sent) == 2
+
+
+def test_monthly_outbound_cap_replies_once_and_stops(tmp_path: Path):
+    cfg = _twilio_settings(tmp_path, WHATSAPP_MONTHLY_MESSAGE_CAP=2, WHATSAPP_SEND_IMAGES=False)
+    app = create_app(cfg)
+    adapter = FakeAdapter(cfg)
+    app.state.whatsapp_adapter = adapter
+
+    with TestClient(app) as client:
+        _post_twilio(client, {"MessageSid": "CAP1", "From": f"whatsapp:{RAW_PHONE}", "Body": "hi"})
+        _post_twilio(
+            client, {"MessageSid": "CAP2", "From": f"whatsapp:{RAW_PHONE}", "ButtonPayload": "opt:start"}
+        )
+        # Next turn exceeds cap=2 -> polite cap_reached sent EXACTLY ONCE
+        _post_twilio(client, {"MessageSid": "CAP3", "From": f"whatsapp:{RAW_PHONE}", "Body": "1"})
+        assert len(adapter.sent) == 3
+        assert "limit" in str(adapter.sent[-1]["body"]).lower()
+
+        # Subsequent turns stay completely silent
+        _post_twilio(client, {"MessageSid": "CAP4", "From": f"whatsapp:{RAW_PHONE}", "Body": "hello"})
+        assert len(adapter.sent) == 3
+
+
+def test_out_of_order_message_ignored(tmp_path: Path):
+    cfg = _meta_settings(tmp_path, WHATSAPP_SEND_IMAGES=False)
+    app = create_app(cfg)
+    sent: list[dict] = []
+
+    class FakeMeta(MetaWhatsAppAdapter):
+        async def send_buttons(self, to_phone: str, body: str, options: list[OutboundOption]) -> None:
+            sent.append({"kind": "buttons", "to": to_phone})
+
+        async def send_text(self, to_phone: str, body: str) -> None:
+            sent.append({"kind": "text", "to": to_phone, "body": body})
+
+    app.state.whatsapp_adapter = FakeMeta(cfg)
+
+    def _send_meta(mid: str, ts: str, text: str):
+        raw = json.dumps(
+            {
+                "object": "whatsapp_business_account",
+                "entry": [
+                    {
+                        "id": "1",
+                        "changes": [
+                            {
+                                "field": "messages",
+                                "value": {
+                                    "messages": [
+                                        {
+                                            "from": "919876543210",
+                                            "id": mid,
+                                            "timestamp": ts,
+                                            "type": "text",
+                                            "text": {"body": text},
+                                        }
+                                    ]
+                                },
+                            }
+                        ],
+                    }
+                ],
+            }
+        ).encode("utf-8")
+        sig = compute_meta_signature(raw, TEST_META_SECRET)
+        return client.post(
+            "/v1/whatsapp/webhook",
+            content=raw,
+            headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig},
+        )
+
+    with TestClient(app) as client:
+        _send_meta("wamid.NEW", "1766000200", "hi")
+        client.portal.call(drain_pending_whatsapp_tasks, app)
+        assert len(sent) == 1
+
+        # Older message arrives out of order -> ignored
+        _send_meta("wamid.OLD", "1766000100", "STOP")
+        client.portal.call(drain_pending_whatsapp_tasks, app)
+        assert len(sent) == 1
+
+
+def test_voice_forwards_ogg_opus_mime_without_disk_writes(tmp_path: Path):
+    import asyncio
+
+    from app.providers.registry import ProviderRegistry
+    from app.services.voice import transcribe_voice
+
+    captured: dict[str, str] = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        captured["body"] = req.content.decode("latin1")
+        return httpx.Response(200, json={"transcript": "black soil"})
+
+    cfg = Settings(SARVAM_API_KEY="test-key")
+    registry = ProviderRegistry(cfg, transport=httpx.MockTransport(handler))
+    res = asyncio.run(
+        transcribe_voice(
+            b"OggSfakeopusbytes",
+            filename="voice.ogg",
+            content_type="audio/ogg; codecs=opus",
+            declared_duration_s=None,
+            lang="en",
+            registry=registry,
+        )
+    )
+    assert res.transcript == "black soil"
+    assert "audio/ogg" in captured["body"]
+    assert "audio/wav" not in captured["body"]
+
+
+def test_derive_user_key_prefers_bsuid_over_phone_hash():
+    from app.services.whatsapp_providers import InboundWhatsAppMessage
+
+    m_bsuid = InboundWhatsAppMessage(
+        provider="meta",
+        message_id="1",
+        sender_phone=RAW_PHONE,
+        bsuid="IN.9999999999",
+        kind="text",
+    )
+    assert derive_user_key(m_bsuid, TEST_SALT) == "bsuid:IN.9999999999"
+
+    m_phone = InboundWhatsAppMessage(
+        provider="meta",
+        message_id="2",
+        sender_phone=RAW_PHONE,
+        bsuid="",
+        kind="text",
+    )
+    assert derive_user_key(m_phone, TEST_SALT) == hash_phone(RAW_PHONE, TEST_SALT)

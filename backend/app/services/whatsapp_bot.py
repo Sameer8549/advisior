@@ -9,6 +9,7 @@ import logging
 import re
 import time
 from collections import defaultdict, deque
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
 from urllib.parse import urlsplit
@@ -140,6 +141,130 @@ def _is_stop_command(text: str) -> bool:
 def _is_start_command(text: str) -> bool:
     norm = text.strip().lower()
     return norm in {w.lower() for w in load_whatsapp_catalog()["start_words"]}
+
+
+def _is_delete_command(text: str) -> bool:
+    norm = text.strip().lower()
+    return norm in {w.lower() for w in load_whatsapp_catalog().get("delete_words", [])}
+
+
+class MeteredWhatsAppAdapter(WhatsAppProviderAdapter):
+    """Wraps a real adapter with monthly outbound cap guard and 24-hour window enforcement."""
+
+    def __init__(
+        self,
+        inner: WhatsAppProviderAdapter,
+        *,
+        storage: Any,
+        settings: Settings,
+        locale: str = "en",
+        last_inbound_epoch: float | None = None,
+    ) -> None:
+        self._inner = inner
+        self.provider_name = inner.provider_name
+        self.settings = settings
+        self.transport = inner.transport
+        self._storage = storage
+        self._locale = locale if locale in SUPPORTED_LOCALES else "en"
+        self._last_inbound_epoch = last_inbound_epoch
+
+    def _window_open(self) -> bool:
+        if self._last_inbound_epoch is None:
+            return True
+        max_age = float(self.settings.WHATSAPP_WINDOW_HOURS) * 3600.0
+        return (time.time() - self._last_inbound_epoch) <= max_age
+
+    async def _allow_send(self, to_phone: str, kind: str) -> bool:
+        if not self._window_open():
+            logger.info("WhatsApp outbound skipped (24h customer service window closed, kind=%s).", kind)
+            return False
+        month_key = datetime.now(UTC).strftime("%Y-%m")
+        cap = int(self.settings.WHATSAPP_MONTHLY_MESSAGE_CAP)
+        allowed, send_notice, count = self._storage.reserve_whatsapp_outbound(month_key, cap=cap)
+        if allowed:
+            logger.info(
+                "WhatsApp outbound usage month=%s count=%d cap=%d kind=%s",
+                month_key,
+                count,
+                cap,
+                kind,
+            )
+            return True
+        if send_notice:
+            logger.warning(
+                "WhatsApp monthly cap reached month=%s count=%d cap=%d; sending notice once.",
+                month_key,
+                count,
+                cap,
+            )
+            await self._inner.send_text(to_phone, _msgs(self._locale)["cap_reached"])
+        else:
+            logger.info(
+                "WhatsApp outbound dropped (monthly cap reached month=%s cap=%d kind=%s).",
+                month_key,
+                cap,
+                kind,
+            )
+        return False
+
+    def verify_challenge(self, query_params):
+        return self._inner.verify_challenge(query_params)
+
+    def verify_signature(self, *, raw_body, headers, request_url, form_params):
+        return self._inner.verify_signature(
+            raw_body=raw_body, headers=headers, request_url=request_url, form_params=form_params
+        )
+
+    def parse_inbound(self, *, raw_body, form_params):
+        return self._inner.parse_inbound(raw_body=raw_body, form_params=form_params)
+
+    async def download_media(self, media_ref: str, fallback_mime: str = ""):
+        return await self._inner.download_media(media_ref, fallback_mime=fallback_mime)
+
+    async def send_text(self, to_phone: str, body: str) -> None:
+        if not await self._allow_send(to_phone, "text"):
+            return
+        await self._inner.send_text(to_phone, body)
+
+    async def send_buttons(self, to_phone: str, body: str, options: list[OutboundOption]) -> None:
+        if not await self._allow_send(to_phone, "buttons"):
+            return
+        await self._inner.send_buttons(to_phone, body, options)
+
+    async def send_list(
+        self, to_phone: str, body: str, button_label: str, options: list[OutboundOption]
+    ) -> None:
+        if not await self._allow_send(to_phone, "list"):
+            return
+        await self._inner.send_list(to_phone, body, button_label, options)
+
+    async def send_audio(
+        self,
+        to_phone: str,
+        audio_bytes: bytes,
+        *,
+        mime_type: str = "audio/ogg; codecs=opus",
+        public_media_url: str | None = None,
+    ) -> bool:
+        if not await self._allow_send(to_phone, "audio"):
+            return False
+        return await self._inner.send_audio(
+            to_phone, audio_bytes, mime_type=mime_type, public_media_url=public_media_url
+        )
+
+    async def send_image(
+        self,
+        to_phone: str,
+        image_bytes: bytes,
+        *,
+        caption: str = "",
+        public_media_url: str | None = None,
+    ) -> bool:
+        if not await self._allow_send(to_phone, "image"):
+            return False
+        return await self._inner.send_image(
+            to_phone, image_bytes, caption=caption, public_media_url=public_media_url
+        )
 
 
 def _save_session(
@@ -721,11 +846,24 @@ async def handle_inbound_message(
     settings: Settings,
 ) -> None:
     """Process one normalized WhatsApp message against the privacy-minimal state machine."""
+    existing = storage.get_whatsapp_session(phone_hash) or {}
+    metered = (
+        adapter
+        if isinstance(adapter, MeteredWhatsAppAdapter)
+        else MeteredWhatsAppAdapter(
+            adapter,
+            storage=storage,
+            settings=settings,
+            locale=existing.get("locale") or "en",
+            # Inbound user message opens/resets the 24-hour customer service window at receipt time.
+            last_inbound_epoch=time.time(),
+        )
+    )
     try:
         await _dispatch_message(
             msg,
             phone_hash=phone_hash,
-            adapter=adapter,
+            adapter=metered,
             storage=storage,
             registry=registry,
             settings=settings,
@@ -734,7 +872,7 @@ async def handle_inbound_message(
         logger.exception("Unhandled error in WhatsApp bot turn (provider=%s).", adapter.provider_name)
         session = storage.get_whatsapp_session(phone_hash) or {}
         locale = session.get("locale") or "en"
-        await adapter.send_text(msg.sender_phone, _msgs(locale)["error_generic"])
+        await metered.send_text(msg.sender_phone, _msgs(locale)["error_generic"])
 
 
 async def _dispatch_message(
@@ -748,6 +886,21 @@ async def _dispatch_message(
 ) -> None:
     session = storage.get_whatsapp_session(phone_hash)
     text_clean = msg.text.strip()
+
+    # 0. Out-of-order delivery guard (ignore messages older than the latest processed timestamp).
+    if session and msg.timestamp_epoch is not None:
+        last_ts = (session.get("answers") or {}).get("_last_ts")
+        if isinstance(last_ts, (int, float)) and msg.timestamp_epoch < float(last_ts):
+            logger.info("Ignoring out-of-order WhatsApp message (older timestamp).")
+            return
+        session.setdefault("answers", {})["_last_ts"] = float(msg.timestamp_epoch)
+
+    # 0b. Global "delete my data" command (all 5 languages) — wipes row permanently.
+    if msg.kind == "text" and _is_delete_command(text_clean):
+        locale = session.get("locale") if session else "en"
+        storage.delete_whatsapp_session(phone_hash)
+        await adapter.send_text(msg.sender_phone, _msgs(locale)["deleted"])
+        return
 
     # 1. Global STOP / opt-out check (highest priority).
     if msg.kind in {"text", "button"} and (msg.selection_id == "opt:stop" or _is_stop_command(text_clean)):
@@ -793,7 +946,16 @@ async def _dispatch_message(
 
     # 4. First-time user -> send consent & opt-in notice with Start / Stop buttons.
     if session is None:
-        session = {"locale": "en", "opted_in": False, "opted_out": False, "step": "welcome", "answers": {}}
+        answers_init: dict[str, Any] = {}
+        if msg.timestamp_epoch is not None:
+            answers_init["_last_ts"] = float(msg.timestamp_epoch)
+        session = {
+            "locale": "en",
+            "opted_in": False,
+            "opted_out": False,
+            "step": "welcome",
+            "answers": answers_init,
+        }
         _save_session(storage, phone_hash, session, settings)
         m = _msgs("en")
         welcome_opts = [

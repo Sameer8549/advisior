@@ -127,12 +127,16 @@ class Settings(BaseSettings):
 
     # WhatsApp webhook & bot integration (disabled by default; no public webhook registered)
     WHATSAPP_ENABLED: bool = False
-    WHATSAPP_PROVIDER: Literal["meta", "twilio"] = "twilio"
+    WHATSAPP_PROVIDER: Literal["meta", "twilio"] = "meta"
     WHATSAPP_META_GRAPH_VERSION: str = "v21.0"
     WHATSAPP_META_APP_SECRET: str = ""
     WHATSAPP_META_ACCESS_TOKEN: str = ""
     WHATSAPP_META_PHONE_NUMBER_ID: str = ""
     WHATSAPP_META_VERIFY_TOKEN: str = ""
+    WHATSAPP_PUBLIC_NUMBER: str = ""
+    WHATSAPP_MONTHLY_MESSAGE_CAP: int = Field(default=800, ge=1, le=100_000)
+    WHATSAPP_WINDOW_HOURS: int = Field(default=24, ge=1, le=24)
+    WHATSAPP_ASYNC_TIMEOUT_SECONDS: float = Field(default=25.0, ge=1.0, le=30.0)
     WHATSAPP_TWILIO_ACCOUNT_SID: str = ""
     WHATSAPP_TWILIO_AUTH_TOKEN: str = ""
     WHATSAPP_TWILIO_FROM: str = ""
@@ -141,6 +145,7 @@ class Settings(BaseSettings):
     WHATSAPP_TWILIO_ADDRESS_RETENTION: Literal["retain", "obfuscate"] = "obfuscate"
     WHATSAPP_TWILIO_LIST_LANG_SID: str = ""
     WHATSAPP_TWILIO_QUICK_REPLY_SID: str = ""
+    WHATSAPP_HASH_SALT: str = ""
     WHATSAPP_PHONE_HASH_SALT: str = ""
     WHATSAPP_SESSION_TTL_MINUTES: int = Field(default=60, ge=5, le=1440)
     WHATSAPP_SEEN_TTL_HOURS: int = Field(default=48, ge=1, le=168)
@@ -228,6 +233,7 @@ class Settings(BaseSettings):
             self.WHATSAPP_META_ACCESS_TOKEN,
             self.WHATSAPP_META_VERIFY_TOKEN,
             self.WHATSAPP_TWILIO_AUTH_TOKEN,
+            self.WHATSAPP_HASH_SALT,
             self.WHATSAPP_PHONE_HASH_SALT,
             self.SENTRY_DSN,
             self.EXPERT_REVIEW_TOKEN,

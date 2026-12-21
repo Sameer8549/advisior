@@ -127,6 +127,7 @@ async def transcribe_voice(
     )
 
     bcp47 = LANG_TO_BCP47[lang] if lang else None
+    mime_clean = (content_type or "audio/ogg").split(";")[0].strip().lower() or "audio/ogg"
     format_rejected = False
     errors: list[ProviderError] = []
 
@@ -134,7 +135,8 @@ async def transcribe_voice(
         try:
             res = await registry.sarvam.stt(
                 audio_bytes,
-                filename=filename or "audio.webm",
+                filename=filename or "audio.ogg",
+                content_type=mime_clean,
                 language_code=bcp47,
             )
             return VoiceTranscribeResponse(
@@ -154,7 +156,8 @@ async def transcribe_voice(
         try:
             res_g = await registry.gnani.stt(
                 audio_bytes,
-                filename=filename or "audio.wav",
+                filename=filename or "audio.ogg",
+                content_type=mime_clean,
                 language_code=bcp47 or "indic-auto",
             )
             return VoiceTranscribeResponse(
@@ -174,7 +177,8 @@ async def transcribe_voice(
         try:
             res_q = await registry.groq.transcribe(
                 audio_bytes,
-                filename=filename or "audio.webm",
+                filename=filename or "audio.ogg",
+                content_type=mime_clean,
                 language=lang,
             )
             return VoiceTranscribeResponse(

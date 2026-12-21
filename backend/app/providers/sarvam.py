@@ -100,6 +100,7 @@ class SarvamClient(BaseProviderClient):
         audio_bytes: bytes,
         *,
         filename: str = "audio.wav",
+        content_type: str = "audio/wav",
         language_code: str | None = None,
         mode: str = "transcribe",
         model: str | None = None,
@@ -121,7 +122,7 @@ class SarvamClient(BaseProviderClient):
             idempotent=False,
             headers=self._headers(),
             data=form_data,
-            files={"file": (filename, audio_bytes, "audio/wav")},
+            files={"file": (filename, audio_bytes, content_type)},
         )
         transcript = payload.get("transcript")
         if not isinstance(transcript, str):

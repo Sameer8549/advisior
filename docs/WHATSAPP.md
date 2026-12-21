@@ -1,8 +1,16 @@
 # WhatsApp Integration Guide (Twilio & Meta Cloud API)
 
-> **Status:** Code implemented behind `WHATSAPP_ENABLED=false`. **No public webhook is registered and nothing is deployed.** Live end-to-end tunnel testing is **`BLOCKED`** pending credentials and `cloudflared`.
+> **Status:** Code implemented behind `WHATSAPP_ENABLED=false` with **Meta Cloud API as primary provider** (Twilio optional demo adapter only). **No public webhook is registered and nothing is deployed.** Live Meta test-number verification is **`BLOCKED`** pending Meta test credentials and `cloudflared` (see [`docs/WHATSAPP_TEST.md`](WHATSAPP_TEST.md)).
 
-Twilio specifications below were verified directly against the official **Twilio Docs MCP server** (`https://mcp.twilio.com/docs`, `twilio-docs-mcp` v0.1.0).
+Meta Cloud API details verified against `developers.facebook.com`:
+- **BSUID (Business-Scoped User ID):** Format `{ISO2}.{up to 128 alnum}`; webhooks include `contacts[].user_id` and `messages[].from_user_id`. Phone numbers (`wa_id`, `from`) may be omitted for privacy-username users. Advisior keys sessions/opt-outs by `bsuid:<BSUID>` when present (else HMAC-SHA256 using `WHATSAPP_HASH_SALT`), and sends BSUID verbatim in Graph API `to`.
+- **Error code `131047`:** 24-hour customer service window closed (`Re-engagement message`). Never retried for non-template replies; Advisior also checks the 24-hour window before sending.
+- **Webhook reliability:** Constant-time `X-Hub-Signature-256` verification over exact raw body bytes; atomic message-ID idempotency claim; immediate `200 OK` ack (`< 3 s`) followed by async bounded processing (`<= 25 s`); bounded retry strictly for transient `429`/`5xx`/network errors; out-of-order timestamp guard.
+- **Cost guard:** `WHATSAPP_MONTHLY_MESSAGE_CAP` (default `800`) tracks every outbound message per calendar month in SQLite (zero PII). At the cap it replies once with `"limit reached, please use the app"` and stops sending.
+- **Privacy & commands:** `STOP`, `START`, and `"delete my data"` (permanently deletes session row) in all 5 languages (`en`, `kn`, `hi`, `te`, `ta`). Zero audio, transcripts, message text, or raw numbers stored.
+- **OGG/Opus voice notes:** `voice.py` forwards actual `content_type` (`audio/ogg`) strictly in memory (zero disk writes) to Sarvam, Gnani, and Groq Whisper. Voice replies remain optional and OFF by default (`WHATSAPP_SEND_VOICE_REPLIES=false`).
+- **Frontend button:** Reads `VITE_WHATSAPP_PUBLIC_NUMBER` (`WHATSAPP_PUBLIC_NUMBER`); hardcoded Twilio sandbox `14155238886` removed. Renders only when flag is ON **and** a valid public number is configured.
+- **Webhook-only tunnel:** Run `node scripts/wa_tunnel.mjs` (proxies **only** `GET`/`POST /v1/whatsapp/webhook` with 1 MB body limit and 60/min rate limit, returning `404` for everything else, and spawns `cloudflared tunnel --url` pointed at the proxy — never at the backend).
 
 ---
 

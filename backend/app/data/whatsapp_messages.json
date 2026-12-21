@@ -1,20 +1,70 @@
 {
   "languages": [
-    { "id": "lang:en", "code": "en", "title": "English", "description": "English" },
-    { "id": "lang:kn", "code": "kn", "title": "ಕನ್ನಡ", "description": "Kannada" },
-    { "id": "lang:hi", "code": "hi", "title": "हिन्दी", "description": "Hindi" },
-    { "id": "lang:te", "code": "te", "title": "తెలుగు", "description": "Telugu" },
-    { "id": "lang:ta", "code": "ta", "title": "தமிழ்", "description": "Tamil" }
+    {
+      "id": "lang:en",
+      "code": "en",
+      "title": "English",
+      "description": "English"
+    },
+    {
+      "id": "lang:kn",
+      "code": "kn",
+      "title": "ಕನ್ನಡ",
+      "description": "Kannada"
+    },
+    {
+      "id": "lang:hi",
+      "code": "hi",
+      "title": "हिन्दी",
+      "description": "Hindi"
+    },
+    {
+      "id": "lang:te",
+      "code": "te",
+      "title": "తెలుగు",
+      "description": "Telugu"
+    },
+    {
+      "id": "lang:ta",
+      "code": "ta",
+      "title": "தமிழ்",
+      "description": "Tamil"
+    }
   ],
   "stop_words": [
-    "stop", "unsubscribe", "optout", "opt-out", "quit",
-    "ನಿಲ್ಲಿಸಿ", "रोकें", "बंद", "ఆపండి", "நிறுத்து"
+    "stop",
+    "unsubscribe",
+    "optout",
+    "opt-out",
+    "quit",
+    "ನಿಲ್ಲಿಸಿ",
+    "रोकें",
+    "बंद",
+    "ఆపండి",
+    "நிறுத்து"
   ],
   "start_words": [
-    "start", "resume", "hi", "hello", "hey", "menu", "help", "restart", "home",
-    "namaste", "namaskar", "नमस्ते", "ನಮಸ್ಕಾರ", "నమస్కారం", "வணக்கம்",
-    "optin", "opt-in",
-    "ಪ್ರಾರಂಭಿಸಿ", "शुरू", "ప్రారంభించండి", "தொடங்கு"
+    "start",
+    "resume",
+    "hi",
+    "hello",
+    "hey",
+    "menu",
+    "help",
+    "restart",
+    "home",
+    "namaste",
+    "namaskar",
+    "नमस्ते",
+    "ನಮಸ್ಕಾರ",
+    "నమస్కారం",
+    "வணக்கம்",
+    "optin",
+    "opt-in",
+    "ಪ್ರಾರಂಭಿಸಿ",
+    "शुरू",
+    "ప్రారంభించండి",
+    "தொடங்கு"
   ],
   "messages": {
     "en": {
@@ -63,8 +113,16 @@
           "laterite": "Laterite soil",
           "clay": "Clay soil"
         },
-        "season": { "kharif": "Kharif", "rabi": "Rabi", "zaid": "Zaid / Summer" },
-        "rain": { "low": "Low rain", "medium": "Medium rain", "high": "High rain" },
+        "season": {
+          "kharif": "Kharif",
+          "rabi": "Rabi",
+          "zaid": "Zaid / Summer"
+        },
+        "rain": {
+          "low": "Low rain",
+          "medium": "Medium rain",
+          "high": "High rain"
+        },
         "water": {
           "rainfed": "Rainfed only",
           "borewell": "Borewell",
@@ -72,7 +130,9 @@
           "tank": "Tank / Pond",
           "drip": "Drip"
         }
-      }
+      },
+      "deleted": "All of your session data has been permanently deleted. Send START anytime to begin again.",
+      "cap_reached": "Monthly WhatsApp limit reached. Please use the Crop Advisor app to continue, or call Kisan Call Centre: 1800-180-1551."
     },
     "kn": {
       "welcome": "ಅಡ್ವೈಸಿಯರ್ ಬೆಳೆ ಸಲಹೆಗಾರಕ್ಕೆ ಸ್ವಾಗತ.\nಗೌಪ್ಯತೆ: ನಾವು ತಾತ್ಕಾಲಿಕ ಹ್ಯಾಶ್ ಸೆಷನ್ ಮಾತ್ರ ಇಡುತ್ತೇವೆ; ಧ್ವನಿ ಅಥವಾ ಸಂದೇಶ ಇತಿಹಾಸವನ್ನು ಉಳಿಸುವುದಿಲ್ಲ, ಡೇಟಾ ಮಾರಾಟ ಮಾಡುವುದಿಲ್ಲ. ನಿಲ್ಲಿಸಲು STOP ಕಳುಹಿಸಿ.",
@@ -120,8 +180,16 @@
           "laterite": "ಲ್ಯಾಟರೈಟ್ ಮಣ್ಣು",
           "clay": "ಜೇಡಿ ಮಣ್ಣು"
         },
-        "season": { "kharif": "ಖರೀಫ್ (ಮುಂಗಾರು)", "rabi": "ರಬಿ (ಹಿಂಗಾರು)", "zaid": "ಜೈದ್ (ಬೇಸಿಗೆ)" },
-        "rain": { "low": "ಕಡಿಮೆ ಮಳೆ", "medium": "ಮಧ್ಯಮ ಮಳೆ", "high": "ಹೆಚ್ಚು ಮಳೆ" },
+        "season": {
+          "kharif": "ಖರೀಫ್ (ಮುಂಗಾರು)",
+          "rabi": "ರಬಿ (ಹಿಂಗಾರು)",
+          "zaid": "ಜೈದ್ (ಬೇಸಿಗೆ)"
+        },
+        "rain": {
+          "low": "ಕಡಿಮೆ ಮಳೆ",
+          "medium": "ಮಧ್ಯಮ ಮಳೆ",
+          "high": "ಹೆಚ್ಚು ಮಳೆ"
+        },
         "water": {
           "rainfed": "ಮಳೆಯಾಶ್ರಿತ",
           "borewell": "ಬೋರ್‌ವೆಲ್",
@@ -129,7 +197,9 @@
           "tank": "ಕೆರೆ",
           "drip": "ಹನಿ ನೀರಾವರಿ"
         }
-      }
+      },
+      "deleted": "ನಿಮ್ಮ ಎಲ್ಲಾ ಸೆಷನ್ ಡೇಟಾವನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಲು START ಕಳುಹಿಸಿ.",
+      "cap_reached": "ಮಾಸಿಕ ವಾಟ್ಸಾಪ್ ಮಿತಿ ತಲುಪಿದೆ. ಮುಂದುವರಿಸಲು Crop Advisor ಆಪ್ ಬಳಸಿ ಅಥವಾ ಕಿಸಾನ್ ಕಾಲ್ ಸೆಂಟರ್: 1800-180-1551."
     },
     "hi": {
       "welcome": "एडवाइज़ियर फसल सलाहकार में आपका स्वागत है।\nगोपनीयता: हम केवल अस्थायी हैश्ड सत्र रखते हैं, ऑडियो या संदेश इतिहास नहीं सहेजते, और डेटा नहीं बेचते। बंद करने के लिए STOP भेजें।",
@@ -177,8 +247,16 @@
           "laterite": "लैटेराइट मिट्टी",
           "clay": "चिकनी मिट्टी"
         },
-        "season": { "kharif": "खरीफ", "rabi": "रबी", "zaid": "जायद (गर्मी)" },
-        "rain": { "low": "कम बारिश", "medium": "मध्यम बारिश", "high": "अधिक बारिश" },
+        "season": {
+          "kharif": "खरीफ",
+          "rabi": "रबी",
+          "zaid": "जायद (गर्मी)"
+        },
+        "rain": {
+          "low": "कम बारिश",
+          "medium": "मध्यम बारिश",
+          "high": "अधिक बारिश"
+        },
         "water": {
           "rainfed": "वर्षा आधारित",
           "borewell": "बोरवेल",
@@ -186,7 +264,9 @@
           "tank": "तालाब",
           "drip": "ड्रिप"
         }
-      }
+      },
+      "deleted": "आपका सभी सेशन डेटा स्थायी रूप से हटा दिया गया है। फिर से शुरू करने के लिए START भेजें।",
+      "cap_reached": "मासिक WhatsApp सीमा पूरी हो गई है। जारी रखने के लिए Crop Advisor ऐप का उपयोग करें या किसान कॉल सेंटर: 1800-180-1551।"
     },
     "te": {
       "welcome": "అడ్వైజియర్ పంట సలహాదారుకు స్వాగతం.\nగోప్యత: మేము తాత్కాలిక హ్యాష్ సెషన్ మాత్రమే ఉంచుతాము; ఆడియో లేదా సందేశ చరిత్రను సేవ్ చేయము, డేటా అమ్మము. ఆపడానికి STOP పంపండి.",
@@ -234,8 +314,16 @@
           "laterite": "లాటరైట్ నేల",
           "clay": "బంకమట్టి"
         },
-        "season": { "kharif": "ఖరీఫ్", "rabi": "రబీ", "zaid": "జైద్ (వేసవి)" },
-        "rain": { "low": "తక్కువ వర్షం", "medium": "మధ్యస్థ వర్షం", "high": "ఎక్కువ వర్షం" },
+        "season": {
+          "kharif": "ఖరీఫ్",
+          "rabi": "రబీ",
+          "zaid": "జైద్ (వేసవి)"
+        },
+        "rain": {
+          "low": "తక్కువ వర్షం",
+          "medium": "మధ్యస్థ వర్షం",
+          "high": "ఎక్కువ వర్షం"
+        },
         "water": {
           "rainfed": "వర్షాధారం",
           "borewell": "బోర్‌వెల్",
@@ -243,7 +331,9 @@
           "tank": "చెరువు",
           "drip": "డ్రిప్"
         }
-      }
+      },
+      "deleted": "మీ సెషన్ డేటా మొత్తం శాశ్వతంగా తొలగించబడింది. మళ్లీ ప్రారంభించడానికి START పంపండి.",
+      "cap_reached": "నెలవారీ WhatsApp పరిమితి ముగిసింది. కొనసాగించడానికి Crop Advisor యాప్ ఉపయోగించండి లేదా కిసాన్ కాల్ సెంటర్: 1800-180-1551."
     },
     "ta": {
       "welcome": "அட்வைசியர் பயிர் ஆலோசகருக்கு வரவேற்கிறோம்.\nதனியுரிமை: நாங்கள் தற்காலிக ஹாஷ் செய்யப்பட்ட அமர்வை மட்டுமே வைத்திருக்கிறோம்; குரல் பதிவு அல்லது செய்தி வரலாற்றை சேமிப்பதில்லை, தரவை விற்பதில்லை. நிறுத்த STOP அனுப்பவும்.",
@@ -291,8 +381,16 @@
           "laterite": "செம்பாறை மண்",
           "clay": "களிமண்"
         },
-        "season": { "kharif": "கரீஃப்", "rabi": "ரபி", "zaid": "கோடை (ஜைத்)" },
-        "rain": { "low": "குறைந்த மழை", "medium": "மிதமான மழை", "high": "அதிக மழை" },
+        "season": {
+          "kharif": "கரீஃப்",
+          "rabi": "ரபி",
+          "zaid": "கோடை (ஜைத்)"
+        },
+        "rain": {
+          "low": "குறைந்த மழை",
+          "medium": "மிதமான மழை",
+          "high": "அதிக மழை"
+        },
         "water": {
           "rainfed": "மழையடிப்படை",
           "borewell": "ஆழ்துளை கிணறு",
@@ -300,7 +398,24 @@
           "tank": "குளம்",
           "drip": "சொட்டுநீர்"
         }
-      }
+      },
+      "deleted": "உங்கள் அமர்வுத் தரவு முழுவதும் நிரந்தரமாக நீக்கப்பட்டது. மீண்டும் தொடங்க START அனுப்பவும்.",
+      "cap_reached": "மாதாந்திர WhatsApp வரம்பு எட்டப்பட்டது. தொடர Crop Advisor செயலியைப் பயன்படுத்தவும் அல்லது கிசான் கால் சென்டர்: 1800-180-1551."
     }
-  }
+  },
+  "delete_words": [
+    "delete my data",
+    "delete data",
+    "forget me",
+    "erase my data",
+    "ನನ್ನ ಡೇಟಾ ಅಳಿಸಿ",
+    "ಡೇಟಾ ಅಳಿಸಿ",
+    "मेरा डेटा हटाएं",
+    "मेरा डेटा मिटाएं",
+    "डेटा हटाएं",
+    "నా డేటా తొలగించు",
+    "డేటా తొలగించు",
+    "என் தரவை நீக்கு",
+    "தரவை நீக்கு"
+  ]
 }

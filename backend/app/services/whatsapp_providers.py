@@ -12,11 +12,13 @@ Twilio specifications verified against https://mcp.twilio.com/docs (twilio-docs-
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
 import json
 import logging
+import re
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -41,6 +43,8 @@ class InboundWhatsAppMessage:
     message_id: str
     sender_phone: str
     kind: Literal["text", "button", "list", "location", "audio", "unsupported"]
+    bsuid: str = ""
+    timestamp_epoch: float | None = None
     text: str = ""
     selection_id: str = ""
     latitude: float | None = None
@@ -81,10 +85,25 @@ def normalize_phone_e164(raw: str) -> str:
     return cleaned
 
 
+_BSUID_RE = re.compile(r"^[A-Z]{2}\.[A-Za-z0-9._-]{4,128}$")
+
+
+def looks_like_bsuid(raw: str) -> bool:
+    """Return True if raw string matches Meta Business-Scoped User ID format ({ISO2}.{id})."""
+    return bool(_BSUID_RE.match(raw.strip()))
+
+
 def hash_phone(raw_phone: str, salt: str) -> str:
     """Compute keyed HMAC-SHA256 digest of normalized E.164 phone number."""
     normalized = normalize_phone_e164(raw_phone)
     return hmac.new(salt.encode("utf-8"), normalized.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def derive_user_key(msg: InboundWhatsAppMessage, salt: str) -> str:
+    """Key sessions/opt-outs by BSUID when present, otherwise by salted phone HMAC hash."""
+    if msg.bsuid.strip():
+        return f"bsuid:{msg.bsuid.strip()}"
+    return hash_phone(msg.sender_phone, salt)
 
 
 def chunk_whatsapp_text(text: str, max_len: int = 1600) -> list[str]:
@@ -549,26 +568,65 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
                 value = change.get("value") or {}
                 if not isinstance(value, dict):
                     continue
+                contacts = value.get("contacts") or []
+                contact_bsuid_by_wa_id: dict[str, str] = {}
+                fallback_contact_bsuid = ""
+                for c in contacts:
+                    if not isinstance(c, dict):
+                        continue
+                    uid = str(c.get("user_id") or "").strip()
+                    wa_id = str(c.get("wa_id") or "").strip()
+                    if uid:
+                        if wa_id:
+                            contact_bsuid_by_wa_id[wa_id] = uid
+                        if not fallback_contact_bsuid:
+                            fallback_contact_bsuid = uid
+                single_contact = len(contacts) == 1
                 for msg in value.get("messages") or []:
                     if not isinstance(msg, dict):
                         continue
-                    parsed = self._parse_single_message(msg)
+                    parsed = self._parse_single_message(
+                        msg,
+                        contact_bsuid_by_wa_id=contact_bsuid_by_wa_id,
+                        fallback_contact_bsuid=fallback_contact_bsuid if single_contact else "",
+                    )
                     if parsed is not None:
                         out.append(parsed)
         return out
 
-    def _parse_single_message(self, msg: dict[str, Any]) -> InboundWhatsAppMessage | None:
+    def _parse_single_message(
+        self,
+        msg: dict[str, Any],
+        *,
+        contact_bsuid_by_wa_id: Mapping[str, str] | None = None,
+        fallback_contact_bsuid: str = "",
+    ) -> InboundWhatsAppMessage | None:
         msg_id = str(msg.get("id") or "").strip()
-        sender = normalize_phone_e164(str(msg.get("from") or ""))
-        if not msg_id or not sender:
+        raw_from = str(msg.get("from") or "").strip()
+        sender = normalize_phone_e164(raw_from)
+        bsuid = str(msg.get("from_user_id") or "").strip()
+        if not bsuid and contact_bsuid_by_wa_id and raw_from in contact_bsuid_by_wa_id:
+            bsuid = contact_bsuid_by_wa_id[raw_from]
+        if not bsuid and fallback_contact_bsuid:
+            bsuid = fallback_contact_bsuid
+        if not msg_id or (not sender and not bsuid):
             return None
+        ts_raw = msg.get("timestamp")
+        ts_epoch: float | None = None
+        if ts_raw is not None:
+            try:
+                ts_epoch = float(ts_raw)
+            except (TypeError, ValueError):
+                ts_epoch = None
         mtype = str(msg.get("type") or "").strip().lower()
         if mtype == "text":
             text_obj = msg.get("text") or {}
             return InboundWhatsAppMessage(
                 provider="meta",
                 message_id=msg_id,
-                sender_phone=sender,
+                sender_phone=sender or bsuid,
+                bsuid=bsuid,
+                timestamp_epoch=ts_epoch,
                 kind="text",
                 text=str(text_obj.get("body") or "").strip(),
             )
@@ -580,7 +638,9 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
                 return InboundWhatsAppMessage(
                     provider="meta",
                     message_id=msg_id,
-                    sender_phone=sender,
+                    sender_phone=sender or bsuid,
+                    bsuid=bsuid,
+                    timestamp_epoch=ts_epoch,
                     kind="button",
                     selection_id=str(br.get("id") or "").strip(),
                     text=str(br.get("title") or "").strip(),
@@ -590,7 +650,9 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
                 return InboundWhatsAppMessage(
                     provider="meta",
                     message_id=msg_id,
-                    sender_phone=sender,
+                    sender_phone=sender or bsuid,
+                    bsuid=bsuid,
+                    timestamp_epoch=ts_epoch,
                     kind="list",
                     selection_id=str(lr.get("id") or "").strip(),
                     text=str(lr.get("title") or "").strip(),
@@ -605,7 +667,9 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
             return InboundWhatsAppMessage(
                 provider="meta",
                 message_id=msg_id,
-                sender_phone=sender,
+                sender_phone=sender or bsuid,
+                bsuid=bsuid,
+                timestamp_epoch=ts_epoch,
                 kind="location",
                 latitude=lat,
                 longitude=lon,
@@ -620,7 +684,9 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
                 return InboundWhatsAppMessage(
                     provider="meta",
                     message_id=msg_id,
-                    sender_phone=sender,
+                    sender_phone=sender or bsuid,
+                    bsuid=bsuid,
+                    timestamp_epoch=ts_epoch,
                     kind="audio",
                     media_ref=media_id,
                     media_mime=mime,
@@ -628,7 +694,9 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
         return InboundWhatsAppMessage(
             provider="meta",
             message_id=msg_id,
-            sender_phone=sender,
+            sender_phone=sender or bsuid,
+            bsuid=bsuid,
+            timestamp_epoch=ts_epoch,
             kind="unsupported",
         )
 
@@ -658,6 +726,14 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
         ext = "ogg" if "ogg" in mime else "mp3" if "mpeg" in mime or "mp3" in mime else "audio"
         return DownloadedMedia(content=content, content_type=mime, filename=f"voice.{ext}")
 
+    @staticmethod
+    def _format_recipient(to_id: str) -> str:
+        """Pass BSUID verbatim in Graph API 'to'; normalize phone numbers to digits."""
+        cleaned = to_id.strip()
+        if looks_like_bsuid(cleaned):
+            return cleaned
+        return normalize_phone_e164(cleaned).lstrip("+")
+
     async def _post_graph_message(self, payload: dict[str, Any]) -> bool:
         token = self.settings.WHATSAPP_META_ACCESS_TOKEN.strip()
         phone_id = self.settings.WHATSAPP_META_PHONE_NUMBER_ID.strip()
@@ -665,19 +741,46 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
             logger.warning("Meta outbound skipped: token or phone_number_id missing.")
             return False
         url = f"{self._graph_base()}/{phone_id}/messages"
-        async with self._client(timeout_s=15.0) as client:
-            resp = await client.post(
-                url,
-                headers={**self._auth_headers(), "Content-Type": "application/json"},
-                json={"messaging_product": "whatsapp", **payload},
-            )
-            if resp.status_code >= 400:
-                logger.warning("Meta send failed with status=%s", resp.status_code)
+        backoffs = (0.0, 0.25, 0.6)
+        for attempt, delay in enumerate(backoffs):
+            if delay > 0:
+                await asyncio.sleep(delay)
+            try:
+                async with self._client(timeout_s=15.0) as client:
+                    resp = await client.post(
+                        url,
+                        headers={**self._auth_headers(), "Content-Type": "application/json"},
+                        json={"messaging_product": "whatsapp", **payload},
+                    )
+            except httpx.RequestError:
+                if attempt == len(backoffs) - 1:
+                    logger.warning("Meta send failed after %d retries (network error).", len(backoffs))
+                    return False
+                continue
+
+            if resp.status_code < 400:
+                return True
+
+            err_code = None
+            try:
+                err_obj = (resp.json() or {}).get("error") or {}
+                err_code = err_obj.get("code")
+            except ValueError:
+                err_code = None
+
+            # Never retry 131047 (24-hour customer service window closed) or other 4xx policy errors.
+            if err_code == 131047:
+                logger.warning("Meta send blocked: error 131047 (24h customer service window closed).")
                 return False
-        return True
+            if resp.status_code == 429 or resp.status_code >= 500:
+                if attempt < len(backoffs) - 1:
+                    continue
+            logger.warning("Meta send failed with status=%s code=%s", resp.status_code, err_code)
+            return False
+        return False
 
     async def send_text(self, to_phone: str, body: str) -> None:
-        to_norm = normalize_phone_e164(to_phone).lstrip("+")
+        to_norm = self._format_recipient(to_phone)
         for part in chunk_whatsapp_text(body, max_len=4096):
             await self._post_graph_message({"to": to_norm, "type": "text", "text": {"body": part}})
 
@@ -689,7 +792,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
     ) -> None:
         if len(options) > 3:
             raise ValueError("Meta Cloud API reply buttons support at most 3 buttons.")
-        to_norm = normalize_phone_e164(to_phone).lstrip("+")
+        to_norm = self._format_recipient(to_phone)
         buttons = [{"type": "reply", "reply": {"id": opt.id, "title": opt.title[:20]}} for opt in options]
         await self._post_graph_message(
             {
@@ -712,7 +815,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
     ) -> None:
         if len(options) > 10:
             raise ValueError("Meta Cloud API list messages support at most 10 rows.")
-        to_norm = normalize_phone_e164(to_phone).lstrip("+")
+        to_norm = self._format_recipient(to_phone)
         rows = [
             {
                 "id": opt.id,
@@ -762,7 +865,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
             media_id = str(up.json().get("id") or "").strip()
             if not media_id:
                 return False
-        to_norm = normalize_phone_e164(to_phone).lstrip("+")
+        to_norm = self._format_recipient(to_phone)
         return await self._post_graph_message({"to": to_norm, "type": "audio", "audio": {"id": media_id}})
 
     async def send_image(
@@ -791,7 +894,7 @@ class MetaWhatsAppAdapter(WhatsAppProviderAdapter):
             media_id = str(up.json().get("id") or "").strip()
             if not media_id:
                 return False
-        to_norm = normalize_phone_e164(to_phone).lstrip("+")
+        to_norm = self._format_recipient(to_phone)
         image_obj: dict[str, Any] = {"id": media_id}
         if caption.strip():
             image_obj["caption"] = caption.strip()[:1024]

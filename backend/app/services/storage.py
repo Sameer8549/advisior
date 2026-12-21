@@ -32,6 +32,7 @@ class StorageAdapter(ABC):
     """Abstract storage interface allowing dev SQLite vs verified Catalyst Data Store backend."""
 
     @abstractmethod
+    @abstractmethod
     def persistence_status(self) -> dict[str, Any]:
         """Return persistence backend status and ephemeral data-loss warning if applicable."""
 
@@ -222,6 +223,16 @@ class SQLiteStorageAdapter(StorageAdapter):
                     message_key TEXT PRIMARY KEY,
                     expires_at_epoch REAL NOT NULL,
                     created_at TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS whatsapp_outbound_usage (
+                    month_key TEXT PRIMARY KEY,
+                    count INTEGER NOT NULL DEFAULT 0,
+                    cap_notified INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL
                 )
                 """
             )
@@ -576,6 +587,75 @@ class SQLiteStorageAdapter(StorageAdapter):
                     now_iso,
                 ),
             )
+
+    def delete_whatsapp_session(self, phone_hash: str) -> bool:
+        """Permanently delete a user's WhatsApp session & opt-in/out row ('delete my data')."""
+        with self._connect() as conn:
+            cur = conn.execute(
+                "DELETE FROM whatsapp_sessions WHERE phone_hash = ?",
+                (phone_hash,),
+            )
+        return (cur.rowcount or 0) > 0
+
+    def reserve_whatsapp_outbound(self, month_key: str, *, cap: int) -> tuple[bool, bool, int]:
+        """Atomically check & increment monthly outbound WhatsApp message count.
+
+        Returns (allowed, send_cap_notice_once, current_count). Zero PII stored.
+        """
+        now_iso = datetime.now(UTC).isoformat()
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO whatsapp_outbound_usage
+                    (month_key, count, cap_notified, updated_at)
+                VALUES (?, 0, 0, ?)
+                """,
+                (month_key, now_iso),
+            )
+            row = conn.execute(
+                "SELECT count, cap_notified FROM whatsapp_outbound_usage WHERE month_key = ?",
+                (month_key,),
+            ).fetchone()
+            cur_count = int(row["count"]) if row else 0
+            notified = bool(row["cap_notified"]) if row else False
+            if cur_count >= cap:
+                if not notified:
+                    conn.execute(
+                        """
+                        UPDATE whatsapp_outbound_usage
+                        SET cap_notified = 1, updated_at = ?
+                        WHERE month_key = ?
+                        """,
+                        (now_iso, month_key),
+                    )
+                    return False, True, cur_count
+                return False, False, cur_count
+            new_count = cur_count + 1
+            conn.execute(
+                """
+                UPDATE whatsapp_outbound_usage
+                SET count = ?, updated_at = ?
+                WHERE month_key = ?
+                """,
+                (new_count, now_iso, month_key),
+            )
+            return True, False, new_count
+
+    def get_whatsapp_outbound_usage(self, month_key: str) -> dict[str, Any]:
+        """Return aggregate monthly outbound WhatsApp usage (zero PII)."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT count, cap_notified, updated_at FROM whatsapp_outbound_usage WHERE month_key = ?",
+                (month_key,),
+            ).fetchone()
+        if row is None:
+            return {"month": month_key, "count": 0, "cap_notified": False, "updated_at": None}
+        return {
+            "month": month_key,
+            "count": int(row["count"]),
+            "cap_notified": bool(row["cap_notified"]),
+            "updated_at": str(row["updated_at"]),
+        }
 
     def persistence_status(self) -> dict[str, Any]:
         verified = self.settings.PERSISTENT_STORE_VERIFIED

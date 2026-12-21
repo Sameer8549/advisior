@@ -1,25 +1,34 @@
 import { I18N_COPY, type Locale } from "../i18n";
 
-const DEFAULT_WA_NUMBER = "14155238886";
+function sanitizePublicNumber(raw?: string): string {
+  const digits = String(raw || "").replace(/\D/g, "");
+  return digits.length >= 7 ? digits : "";
+}
 
-function getWhatsAppRedirectUrl(): string {
-  const raw =
-    (typeof import.meta !== "undefined" && import.meta.env?.VITE_WHATSAPP_BOT_NUMBER) ||
-    DEFAULT_WA_NUMBER;
-  const digits = String(raw).replace(/\D/g, "") || DEFAULT_WA_NUMBER;
+export function getWhatsAppRedirectUrl(explicitNumber?: string): string | null {
+  const envVal =
+    explicitNumber ??
+    (typeof import.meta !== "undefined"
+      ? (import.meta.env?.VITE_WHATSAPP_PUBLIC_NUMBER as string | undefined)
+      : undefined);
+  const digits = sanitizePublicNumber(envVal);
+  if (!digits) return null;
   return `https://wa.me/${digits}?text=hi`;
 }
 
 export function WhatsAppStickyButton({
   locale,
   enabled = false,
+  publicNumber,
 }: {
   locale: Locale;
   enabled?: boolean;
+  publicNumber?: string;
 }) {
   if (!enabled) return null;
+  const href = getWhatsAppRedirectUrl(publicNumber);
+  if (!href) return null;
   const t = I18N_COPY[locale].ux.whatsappSticky;
-  const href = getWhatsAppRedirectUrl();
 
   return (
     <a

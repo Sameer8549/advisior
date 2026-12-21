@@ -726,6 +726,7 @@ class GroqClient(BaseProviderClient):
         audio_bytes: bytes,
         *,
         filename: str = "audio.wav",
+        content_type: str = "audio/wav",
         language: str | None = None,
         model: str | None = None,
     ) -> ProviderResult[TranscriptData]:
@@ -741,7 +742,7 @@ class GroqClient(BaseProviderClient):
             idempotent=False,
             headers=self._headers(),
             data=form_data,
-            files={"file": (filename, audio_bytes, "audio/wav")},
+            files={"file": (filename, audio_bytes, content_type)},
         )
         text = payload.get("text")
         if not isinstance(text, str):

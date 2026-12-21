@@ -55,6 +55,7 @@ class GnaniClient(BaseProviderClient):
         audio_bytes: bytes,
         *,
         filename: str = "clip.wav",
+        content_type: str = "audio/wav",
         language_code: str = "indic-auto",
         model: str | None = None,
     ) -> ProviderResult[GnaniSttData]:
@@ -67,7 +68,7 @@ class GnaniClient(BaseProviderClient):
                 "model": model or self.settings.GNANI_STT_MODEL,
                 "language_code": language_code,
             },
-            files={"audio_file": (filename, audio_bytes, "audio/wav")},
+            files={"audio_file": (filename, audio_bytes, content_type)},
         )
         transcript = payload.get("transcript")
         if not isinstance(transcript, str):

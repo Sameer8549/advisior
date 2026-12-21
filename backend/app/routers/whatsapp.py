@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import secrets
@@ -12,19 +13,19 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from app.config import get_settings
 from app.services.whatsapp_bot import WhatsAppRateLimiter, handle_inbound_message
 from app.services.whatsapp_media import get_media_store
-from app.services.whatsapp_providers import build_whatsapp_adapter, hash_phone
+from app.services.whatsapp_providers import build_whatsapp_adapter, derive_user_key
 
 logger = logging.getLogger("advisior.whatsapp.router")
 _MEDIA_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
 router = APIRouter(prefix="/v1/whatsapp", tags=["whatsapp"])
 
-# Per-process fallback salt only when WHATSAPP_PHONE_HASH_SALT is unset in dev/tests.
+# Per-process fallback salt only when WHATSAPP_HASH_SALT is unset in dev/tests.
 _EPHEMERAL_SALT = secrets.token_hex(32)
 
 
-def _effective_salt(settings_salt: str) -> str:
-    return settings_salt.strip() or _EPHEMERAL_SALT
+def _effective_salt(settings) -> str:
+    return settings.WHATSAPP_HASH_SALT.strip() or settings.WHATSAPP_PHONE_HASH_SALT.strip() or _EPHEMERAL_SALT
 
 
 def _get_adapter(request: Request, settings):
@@ -48,6 +49,22 @@ def _get_limiters(request: Request, settings) -> tuple[WhatsAppRateLimiter, What
     return msg_lim, media_lim
 
 
+async def drain_pending_whatsapp_tasks(app) -> None:
+    """Await any active asynchronous WhatsApp webhook tasks (used by tests & graceful shutdown)."""
+    pending = list(getattr(app.state, "_wa_tasks", set()))
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+
+
+async def _run_turn_bounded(coro, timeout_s: float, provider: str) -> None:
+    try:
+        await asyncio.wait_for(coro, timeout=timeout_s)
+    except TimeoutError:
+        logger.warning("WhatsApp async turn exceeded %.1fs budget (provider=%s).", timeout_s, provider)
+    except Exception:
+        logger.exception("Unhandled error in WhatsApp async task (provider=%s).", provider)
+
+
 @router.get("/webhook")
 async def whatsapp_webhook_verify(request: Request) -> Response:
     """Handle Meta GET webhook verification challenge when WHATSAPP_ENABLED=true."""
@@ -63,7 +80,7 @@ async def whatsapp_webhook_verify(request: Request) -> Response:
 
 @router.post("/webhook")
 async def whatsapp_webhook_receive(request: Request) -> dict[str, object]:
-    """Verify signature, enforce idempotency & rate limits, and dispatch WhatsApp turn."""
+    """Verify signature, claim message idempotency, ack 200 (<3s), and process async (<=25s)."""
     settings = getattr(request.app.state, "settings", None) or get_settings()
     if not settings.WHATSAPP_ENABLED:
         raise HTTPException(status_code=404, detail="WhatsApp webhook is disabled.")
@@ -96,8 +113,10 @@ async def whatsapp_webhook_receive(request: Request) -> dict[str, object]:
 
     storage = request.app.state.storage
     registry = request.app.state.providers
-    salt = _effective_salt(settings.WHATSAPP_PHONE_HASH_SALT)
+    salt = _effective_salt(settings)
     msg_limiter, media_limiter = _get_limiters(request, settings)
+    tasks: set[asyncio.Task[None]] = getattr(request.app.state, "_wa_tasks", None) or set()
+    request.app.state._wa_tasks = tasks
 
     processed = 0
     duplicates = 0
@@ -109,22 +128,30 @@ async def whatsapp_webhook_receive(request: Request) -> dict[str, object]:
             duplicates += 1
             continue
 
-        phone_hash = hash_phone(msg.sender_phone, salt)
-        if not msg_limiter.allow(phone_hash):
+        user_key = derive_user_key(msg, salt)
+        if not msg_limiter.allow(user_key):
             rate_limited += 1
             continue
-        if msg.kind == "audio" and not media_limiter.allow(phone_hash):
+        if msg.kind == "audio" and not media_limiter.allow(user_key):
             rate_limited += 1
             continue
 
-        await handle_inbound_message(
-            msg,
-            phone_hash=phone_hash,
-            adapter=adapter,
-            storage=storage,
-            registry=registry,
-            settings=settings,
+        task = asyncio.create_task(
+            _run_turn_bounded(
+                handle_inbound_message(
+                    msg,
+                    phone_hash=user_key,
+                    adapter=adapter,
+                    storage=storage,
+                    registry=registry,
+                    settings=settings,
+                ),
+                timeout_s=float(settings.WHATSAPP_ASYNC_TIMEOUT_SECONDS),
+                provider=adapter.provider_name,
+            )
         )
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
         processed += 1
 
     return {
