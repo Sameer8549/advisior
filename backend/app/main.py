@@ -234,11 +234,16 @@ def create_app(
         max_requests=cfg.RATE_LIMIT_MAX_REQUESTS,
         window_seconds=cfg.RATE_LIMIT_WINDOW_SECONDS,
     )
+    expensive_limiter = SlidingWindowRateLimiter(
+        max_requests=cfg.RATE_LIMIT_EXPENSIVE_PER_MIN,
+        window_seconds=cfg.RATE_LIMIT_WINDOW_SECONDS,
+    )
     app.add_middleware(
         SecurityAndLoggingMiddleware,
         max_body_bytes=cfg.MAX_REQUEST_BODY_BYTES,
         trusted_proxy_count=cfg.TRUSTED_PROXY_COUNT,
         limiter=limiter,
+        expensive_limiter=expensive_limiter,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -265,6 +270,23 @@ def create_app(
             content={
                 "detail": f"Invalid input: {summary}",
                 "errors": errors,
+            },
+        )
+
+    @app.exception_handler(Exception)
+    async def safe_global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        req_id = str(getattr(request.state, "request_id", None) or "")
+        logging.getLogger("advisior.errors").error(
+            "Unhandled exception request_id=%s path=%s err_type=%s",
+            req_id or "unknown",
+            request.url.path,
+            type(exc).__name__,
+        )
+        return JSONResponse(
+            status_code=500,
+            content={
+                "detail": "An unexpected error occurred. Please try again later.",
+                "request_id": req_id or None,
             },
         )
 

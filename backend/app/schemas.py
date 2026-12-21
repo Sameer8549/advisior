@@ -210,6 +210,7 @@ class VoiceTranscribeResponse(BaseModel):
     fallback: Literal["tiles"] | None = None
     format_rejected: bool = False
     detail: str = ""
+    request_id: str | None = None
 
 
 class VoiceSpeakRequest(BaseModel):
@@ -230,6 +231,7 @@ class VoiceSpeakResponse(BaseModel):
     fallback_used: bool = False
     fallback: Literal["browser"] | None = None
     detail: str = ""
+    request_id: str | None = None
 
 
 class VoiceUnderstandRequest(BaseModel):

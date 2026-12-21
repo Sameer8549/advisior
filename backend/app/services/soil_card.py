@@ -14,7 +14,7 @@ from app.schemas import LangCode, SoilCardParseResponse, SoilCardUncertainField,
 from app.services.voice import LANG_TO_BCP47
 
 MAX_SOIL_CARD_BYTES = 10 * 1024 * 1024  # Strictly reject >= 10 MB uploads
-SOIL_CARD_TIMEOUT_SECONDS = 20.0
+SOIL_CARD_TIMEOUT_SECONDS = 18.0
 
 FIELD_BOUNDS: dict[str, tuple[float, float]] = {
     "ph": (3.0, 10.0),
@@ -385,7 +385,7 @@ async def parse_soil_card_image(
                 language=LANG_TO_BCP47[lang],
                 output_format="md",
                 poll_interval_s=0.4,
-                max_polls=42,
+                max_polls=38,
             ),
             timeout=SOIL_CARD_TIMEOUT_SECONDS,
         )

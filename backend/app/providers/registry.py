@@ -31,20 +31,25 @@ class ProviderRegistry:
         self.settings = settings
         self.startup_warnings: list[str] = []
 
+        def _cap(live_val: int, daily_val: int) -> int | None:
+            if enforce_budgets:
+                return min(live_val, daily_val) if daily_val > 0 else live_val
+            return daily_val if daily_val > 0 else None
+
         self.sarvam = SarvamClient(
             settings,
             transport=transport,
-            budget_limit=settings.LIVE_TEST_BUDGET_SARVAM if enforce_budgets else None,
+            budget_limit=_cap(settings.LIVE_TEST_BUDGET_SARVAM, settings.DAILY_BUDGET_SARVAM),
         )
         self.gnani = GnaniClient(
             settings,
             transport=transport,
-            budget_limit=settings.LIVE_TEST_BUDGET_GNANI if enforce_budgets else None,
+            budget_limit=_cap(settings.LIVE_TEST_BUDGET_GNANI, settings.DAILY_BUDGET_GNANI),
         )
         self.groq = GroqClient(
             settings,
             transport=transport,
-            budget_limit=settings.LIVE_TEST_BUDGET_GROQ if enforce_budgets else None,
+            budget_limit=_cap(settings.LIVE_TEST_BUDGET_GROQ, settings.DAILY_BUDGET_GROQ),
         )
         self.open_meteo = OpenMeteoClient(
             settings,
@@ -54,8 +59,12 @@ class ProviderRegistry:
         self.agmarknet = AgmarknetClient(
             settings,
             transport=transport,
-            budget_limit=settings.LIVE_TEST_BUDGET_DATA_GOV_IN if enforce_budgets else None,
+            budget_limit=_cap(settings.LIVE_TEST_BUDGET_DATA_GOV_IN, settings.DAILY_BUDGET_DATA_GOV_IN),
         )
+        # Enable UTC-day rolling reset on runtime daily budgets (counts reset on cold start).
+        for client in (self.sarvam, self.gnani, self.groq, self.agmarknet):
+            client.budget.daily_reset = not enforce_budgets
+            client.budget.provider_name = client.provider_name
 
     def all_clients(self) -> dict[str, object]:
         return {

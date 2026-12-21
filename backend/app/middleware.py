@@ -19,6 +19,30 @@ logger = logging.getLogger("advisior.access")
 
 _SIGNED_CARD_PATH_RE = re.compile(r"^/v1/whatsapp/card/[A-Za-z0-9_-]{8,1024}\.[A-Za-z0-9_-]{20,80}\.png$")
 
+_RATE_LIMIT_MESSAGES: dict[str, str] = {
+    "en": "Too many requests right now. Please try again later.",
+    "kn": "ಈಗ ತುಂಬಾ ವಿನಂತಿಗಳಾಗಿವೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "hi": "अभी बहुत अधिक अनुरोध आए हैं। कृपया थोड़ी देर बाद फिर प्रयास करें।",
+    "te": "ప్రస్తుతం చాలా అభ్యర్థనలు వచ్చాయి. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+    "ta": "இப்போது அதிக கோரிக்கைகள் வந்துள்ளன. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+}
+
+
+def _is_expensive_path(path: str) -> bool:
+    return path.startswith("/v1/voice/") or path == "/v1/ask" or path.startswith("/v1/soil-card/")
+
+
+def _detect_reply_lang(query_bytes: bytes, raw_headers: list[tuple[bytes, bytes]]) -> str:
+    q = query_bytes.decode("latin-1") if query_bytes else ""
+    m = re.search(r"(?:^|&)lang=(en|kn|hi|te|ta)(?:&|$)", q)
+    if m:
+        return m.group(1)
+    al = (_header_value(raw_headers, b"accept-language") or "").lower()
+    for code in ("kn", "hi", "te", "ta", "en"):
+        if al.startswith(code) or f",{code}" in al or f" {code}" in al:
+            return code
+    return "en"
+
 
 def is_signed_card_route(method: str, path: str, raw_path: str = "") -> bool:
     """Return True strictly for a single-segment GET /v1/whatsapp/card/<payload>.<sig>.png path."""
@@ -115,11 +139,13 @@ class SecurityAndLoggingMiddleware:
         max_body_bytes: int,
         trusted_proxy_count: int,
         limiter: SlidingWindowRateLimiter,
+        expensive_limiter: SlidingWindowRateLimiter | None = None,
     ) -> None:
         self.app = app
         self.max_body_bytes = max_body_bytes
         self.trusted_proxy_count = trusted_proxy_count
         self.limiter = limiter
+        self.expensive_limiter = expensive_limiter
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -268,13 +294,20 @@ class SecurityAndLoggingMiddleware:
         raw_path_bytes = scope.get("raw_path")
         raw_path = raw_path_bytes.decode("latin-1") if isinstance(raw_path_bytes, (bytes, bytearray)) else ""
         if not is_signed_card_route(method, path, raw_path):
-            allowed, retry_after = self.limiter.allow(client_ip)
+            active_limiter = (
+                self.expensive_limiter
+                if (self.expensive_limiter is not None and _is_expensive_path(path))
+                else self.limiter
+            )
+            allowed, retry_after = active_limiter.allow(client_ip)
             if not allowed:
+                lang = _detect_reply_lang(scope.get("query_string") or b"", raw_headers)
                 await _send_json_error(
                     JSONResponse(
                         status_code=429,
                         content={
-                            "detail": "Rate limit exceeded. Please wait before retrying.",
+                            "detail": _RATE_LIMIT_MESSAGES[lang],
+                            "retry_after_seconds": retry_after,
                             "request_id": request_id,
                         },
                         headers={"Retry-After": str(retry_after)},

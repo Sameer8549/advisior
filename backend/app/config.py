@@ -39,9 +39,12 @@ class Settings(BaseSettings):
     ASK_KB_WAIT_SECONDS: float = Field(default=3.0, ge=0.1, le=10.0)
     TRUSTED_PROXY_COUNT: int = Field(default=1, ge=0, le=10)
     RATE_LIMIT_MAX_REQUESTS: int = Field(default=60, ge=1)
+    RATE_LIMIT_EXPENSIVE_PER_MIN: int = Field(default=10, ge=1)
     RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1)
     MAX_REQUEST_BODY_BYTES: int = Field(default=65536, ge=1024)
+    TTS_CACHE_DIR: str = ""
     DEBUG_TOOLS: bool = False
+    PROXY_DEBUG_TOKEN: str = ""
     ENABLE_TRENDS_TOOL: bool = True
     ASK_OVERALL_TIMEOUT_SECONDS: float = Field(default=20.0, ge=5.0, le=60.0)
 
@@ -191,7 +194,11 @@ class Settings(BaseSettings):
     SATELLITE_NDVI_CACHE_TTL_SECONDS: int = Field(default=86400, ge=300)
     SATELLITE_NDVI_MIN_VALID_RATIO: float = Field(default=0.5, ge=0.1, le=1.0)
 
-    # Provider runtime & live-test budgets
+    # Provider runtime & live-test budgets (in-memory UTC-day counters; reset on cold start)
+    DAILY_BUDGET_SARVAM: int = Field(default=200, ge=0)
+    DAILY_BUDGET_GNANI: int = Field(default=200, ge=0)
+    DAILY_BUDGET_GROQ: int = Field(default=300, ge=0)
+    DAILY_BUDGET_DATA_GOV_IN: int = Field(default=500, ge=0)
     PROVIDER_TIMEOUT_SECONDS: float = Field(default=15.0, ge=1.0, le=120.0)
     PROVIDER_PROBE_TTL_SECONDS: float = Field(default=60.0, ge=1.0, le=600.0)
     LIVE_TEST_BUDGET_SARVAM: int = Field(default=20, ge=0)

@@ -6,6 +6,8 @@ import base64
 import hashlib
 import io
 import json
+import logging
+import tempfile
 import time
 import wave
 from collections.abc import AsyncIterator
@@ -13,7 +15,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from app.config import DATA_DIR, Settings
+from app.config import Settings
 from app.providers.base import ProviderError
 from app.providers.registry import ProviderRegistry
 from app.schemas import (
@@ -27,9 +29,19 @@ from app.schemas import (
 )
 from app.services.synonyms import match_synonyms
 
+logger = logging.getLogger("advisior.voice")
+
 MAX_AUDIO_BYTES = 2 * 1024 * 1024  # 2 MB
 MAX_AUDIO_SECONDS = 15.0
-TTS_CACHE_DIR = DATA_DIR / "tts_cache"
+TTS_CACHE_DIR = Path(tempfile.gettempdir()) / "advisior_tts_cache"
+
+_TRY_LATER_MESSAGES: dict[str, str] = {
+    "en": "Voice service is temporarily busy. Please try again later.",
+    "kn": "ಧ್ವನಿ ಸೇವೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "hi": "वॉइस सेवा अस्थायी रूप से व्यस्त है। कृपया थोड़ी देर बाद फिर प्रयास करें।",
+    "te": "వాయిస్ సేవ తాత్కాలికంగా అందుబాటులో లేదు. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.",
+    "ta": "குரல் சேவை தற்காலிகமாக கிடைக்கவில்லை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+}
 
 LANG_TO_BCP47: dict[LangCode, str] = {
     "en": "en-IN",
@@ -118,6 +130,7 @@ async def transcribe_voice(
     lang: LangCode | None,
     declared_duration_s: float | None,
     registry: ProviderRegistry,
+    request_id: str | None = None,
 ) -> VoiceTranscribeResponse:
     """Transcribe transient audio via Sarvam -> Gnani -> Groq Whisper -> {fallback:'tiles'}."""
     validate_audio_upload(
@@ -146,11 +159,21 @@ async def transcribe_voice(
                 latency_ms=res.latency_ms,
                 fallback_used=False,
                 low_confidence=False,
+                request_id=request_id,
             )
         except ProviderError as exc:
             errors.append(exc)
             if _is_format_rejection(exc):
                 format_rejected = True
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Unexpected STT error provider=sarvam err_type=%s", type(exc).__name__)
+            errors.append(
+                ProviderError(
+                    provider="sarvam",
+                    code="http_error",
+                    message=f"Unexpected STT error: {type(exc).__name__}",
+                )
+            )
 
     if registry.gnani.configured:
         try:
@@ -167,11 +190,21 @@ async def transcribe_voice(
                 latency_ms=res_g.latency_ms,
                 fallback_used=True,
                 low_confidence=False,
+                request_id=request_id,
             )
         except ProviderError as exc:
             errors.append(exc)
             if _is_format_rejection(exc):
                 format_rejected = True
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Unexpected STT error provider=gnani err_type=%s", type(exc).__name__)
+            errors.append(
+                ProviderError(
+                    provider="gnani",
+                    code="http_error",
+                    message=f"Unexpected STT error: {type(exc).__name__}",
+                )
+            )
 
     if registry.groq.configured:
         try:
@@ -188,13 +221,26 @@ async def transcribe_voice(
                 latency_ms=res_q.latency_ms,
                 fallback_used=True,
                 low_confidence=True,
+                request_id=request_id,
             )
         except ProviderError as exc:
             errors.append(exc)
             if _is_format_rejection(exc):
                 format_rejected = True
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Unexpected STT error provider=groq err_type=%s", type(exc).__name__)
+            errors.append(
+                ProviderError(
+                    provider="groq",
+                    code="http_error",
+                    message=f"Unexpected STT error: {type(exc).__name__}",
+                )
+            )
 
-    detail = errors[-1].message if errors else "No STT provider configured."
+    if errors and all(e.code == "budget_exceeded" for e in errors):
+        detail = _TRY_LATER_MESSAGES.get(lang or "en", _TRY_LATER_MESSAGES["en"])
+    else:
+        detail = errors[-1].message if errors else "No STT provider configured."
     return VoiceTranscribeResponse(
         transcript=None,
         lang=lang,
@@ -204,6 +250,7 @@ async def transcribe_voice(
         fallback="tiles",
         format_rejected=format_rejected,
         detail=detail,
+        request_id=request_id,
     )
 
 
@@ -219,14 +266,18 @@ def _read_tts_cache(
     voice: str,
     provider: str,
 ) -> tuple[bytes, str, float] | None:
-    digest = _tts_cache_key(text, lang, voice, provider)
-    audio_path = cache_dir / f"{digest}.bin"
-    meta_path = cache_dir / f"{digest}.json"
-    if not audio_path.is_file() or not meta_path.is_file():
+    try:
+        digest = _tts_cache_key(text, lang, voice, provider)
+        audio_path = cache_dir / f"{digest}.bin"
+        meta_path = cache_dir / f"{digest}.json"
+        if not audio_path.is_file() or not meta_path.is_file():
+            return None
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        age = max(0.0, round(time.time() - float(meta.get("created_at", time.time())), 2))
+        return audio_path.read_bytes(), str(meta.get("content_type", "audio/wav")), age
+    except (OSError, ValueError, TypeError) as exc:
+        logger.warning("TTS cache read skipped err_type=%s", type(exc).__name__)
         return None
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    age = max(0.0, round(time.time() - float(meta.get("created_at", time.time())), 2))
-    return audio_path.read_bytes(), str(meta.get("content_type", "audio/wav")), age
 
 
 def _write_tts_cache(
@@ -238,20 +289,23 @@ def _write_tts_cache(
     audio_bytes: bytes,
     content_type: str,
 ) -> None:
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    digest = _tts_cache_key(text, lang, voice, provider)
-    (cache_dir / f"{digest}.bin").write_bytes(audio_bytes)
-    (cache_dir / f"{digest}.json").write_text(
-        json.dumps(
-            {
-                "provider": provider,
-                "lang": lang,
-                "content_type": content_type,
-                "created_at": time.time(),
-            }
-        ),
-        encoding="utf-8",
-    )
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        digest = _tts_cache_key(text, lang, voice, provider)
+        (cache_dir / f"{digest}.bin").write_bytes(audio_bytes)
+        (cache_dir / f"{digest}.json").write_text(
+            json.dumps(
+                {
+                    "provider": provider,
+                    "lang": lang,
+                    "content_type": content_type,
+                    "created_at": time.time(),
+                }
+            ),
+            encoding="utf-8",
+        )
+    except OSError as exc:
+        logger.warning("TTS cache write skipped err_type=%s", type(exc).__name__)
 
 
 async def speak_voice(
@@ -260,14 +314,18 @@ async def speak_voice(
     registry: ProviderRegistry,
     settings: Settings,
     cache_dir: Path | None = None,
+    request_id: str | None = None,
 ) -> VoiceSpeakResponse:
-    """Synthesize speech via Sarvam Bulbul -> Gnani Timbre -> {fallback:'browser'} with disk cache."""
-    resolved_cache_dir = cache_dir if cache_dir is not None else TTS_CACHE_DIR
+    """Synthesize speech via Sarvam -> Gnani -> {fallback:'browser'} with optional temp cache."""
+    configured_dir = settings.TTS_CACHE_DIR.strip()
+    resolved_cache_dir = (
+        cache_dir if cache_dir is not None else (Path(configured_dir) if configured_dir else TTS_CACHE_DIR)
+    )
     bcp47 = LANG_TO_BCP47[req.lang]
     sarvam_voice = req.voice or settings.SARVAM_TTS_SPEAKER
     gnani_voice = req.voice or settings.GNANI_TTS_VOICE
 
-    # Check disk cache for primary then fallback provider
+    # Check optional disk cache for primary then fallback provider
     for prov, v_name in (("sarvam", sarvam_voice), ("gnani", gnani_voice)):
         hit = _read_tts_cache(resolved_cache_dir, req.text, req.lang, v_name, prov)
         if hit is not None:
@@ -280,6 +338,7 @@ async def speak_voice(
                 cache_age_seconds=age,
                 latency_ms=0.0,
                 fallback_used=(prov != "sarvam"),
+                request_id=request_id,
             )
 
     errors: list[ProviderError] = []
@@ -307,9 +366,19 @@ async def speak_voice(
                 cache_age_seconds=0.0,
                 latency_ms=res.latency_ms,
                 fallback_used=False,
+                request_id=request_id,
             )
         except ProviderError as exc:
             errors.append(exc)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Unexpected TTS error provider=sarvam err_type=%s", type(exc).__name__)
+            errors.append(
+                ProviderError(
+                    provider="sarvam",
+                    code="http_error",
+                    message=f"Unexpected TTS error: {type(exc).__name__}",
+                )
+            )
 
     if registry.gnani.configured:
         try:
@@ -335,17 +404,31 @@ async def speak_voice(
                 cache_age_seconds=0.0,
                 latency_ms=res_g.latency_ms,
                 fallback_used=True,
+                request_id=request_id,
             )
         except ProviderError as exc:
             errors.append(exc)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Unexpected TTS error provider=gnani err_type=%s", type(exc).__name__)
+            errors.append(
+                ProviderError(
+                    provider="gnani",
+                    code="http_error",
+                    message=f"Unexpected TTS error: {type(exc).__name__}",
+                )
+            )
 
-    detail = errors[-1].message if errors else "No TTS provider configured."
+    if errors and all(e.code == "budget_exceeded" for e in errors):
+        detail = _TRY_LATER_MESSAGES.get(req.lang, _TRY_LATER_MESSAGES["en"])
+    else:
+        detail = errors[-1].message if errors else "No TTS provider configured."
     return VoiceSpeakResponse(
         provider="none",
         audio_base64=None,
         fallback_used=True,
         fallback="browser",
         detail=detail,
+        request_id=request_id,
     )
 
 

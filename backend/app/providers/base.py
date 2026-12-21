@@ -195,14 +195,43 @@ class TokenBucket:
 
 
 class ProviderBudget:
-    """Tracks call counts against a configured per-provider request budget."""
+    """Tracks call counts against a configured per-provider request budget.
 
-    def __init__(self, max_calls: int | None = None) -> None:
+    When daily_reset=True, counters reset at UTC midnight (in-memory only until persistent
+    storage is verified, so counts reset on container cold start).
+    """
+
+    def __init__(
+        self,
+        max_calls: int | None = None,
+        *,
+        daily_reset: bool = False,
+        provider_name: str = "provider",
+    ) -> None:
         self.max_calls = max_calls
+        self.daily_reset = daily_reset
+        self.provider_name = provider_name
         self.used_calls = 0
+        self._day = datetime.now(UTC).strftime("%Y-%m-%d")
+
+    def _roll_day_if_needed(self) -> None:
+        if not self.daily_reset:
+            return
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        if today != self._day:
+            self._day = today
+            self.used_calls = 0
 
     def consume(self) -> bool:
+        self._roll_day_if_needed()
         if self.max_calls is not None and self.used_calls >= self.max_calls:
+            logger.warning(
+                "Provider daily budget reached provider=%s day=%s used=%d cap=%d",
+                self.provider_name,
+                self._day,
+                self.used_calls,
+                self.max_calls,
+            )
             return False
         self.used_calls += 1
         return True

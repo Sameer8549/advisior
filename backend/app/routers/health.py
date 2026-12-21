@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+import hmac
+
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
@@ -103,8 +105,11 @@ async def _build_ready(request: Request) -> tuple[int, dict]:
     # In production, an empty or failed KB after warm-up MUST fail /ready so deploys never pass silently.
     kb_blocks_ready = settings.APP_ENV == "production" and kb_warm.get("status") in {"empty", "error"}
     overall_ok = rules_ok and db_ok and not kb_blocks_ready
+    git_sha = settings.GIT_SHA.strip() or "unknown"
+    build_time = settings.BUILD_TIME.strip() or "unknown"
     body = {
         "status": "ready" if overall_ok else "not_ready",
+        "version": {"git_sha": git_sha, "build_time": build_time},
         "checks": {
             "rules": rules_info,
             "model": model_info,
@@ -172,3 +177,35 @@ async def version(request: Request) -> dict:
         season_risk_info=season_risk,
         flags_version=flags_version,
     )
+
+
+_FORWARDING_HEADER_NAMES = (
+    "x-forwarded-for",
+    "x-real-ip",
+    "forwarded",
+    "cf-connecting-ip",
+    "true-client-ip",
+    "x-client-ip",
+    "x-forwarded-proto",
+    "x-forwarded-host",
+    "x-forwarded-port",
+)
+
+
+@router.get("/v1/debug/proxy-hops")
+async def debug_proxy_hops(request: Request) -> dict[str, object]:
+    """Return ONLY X-Forwarded-For hop count & forwarding header names (never IP addresses).
+
+    Strictly gated behind DEBUG_TOOLS=true AND a constant-time X-Proxy-Debug-Token match.
+    """
+    settings = getattr(request.app.state, "settings", None) or get_settings()
+    expected = settings.PROXY_DEBUG_TOKEN.strip()
+    if not settings.DEBUG_TOOLS or not expected:
+        raise HTTPException(status_code=404, detail="Not found.")
+    provided = (request.headers.get("x-proxy-debug-token") or "").strip()
+    if not provided or not hmac.compare_digest(expected, provided):
+        raise HTTPException(status_code=403, detail="Invalid debug token.")
+    xff = (request.headers.get("x-forwarded-for") or "").strip()
+    xff_count = len([part for part in xff.split(",") if part.strip()]) if xff else 0
+    present = sorted(name for name in _FORWARDING_HEADER_NAMES if name in request.headers)
+    return {"xff_count": xff_count, "forwarding_headers": present}

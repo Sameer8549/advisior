@@ -997,6 +997,7 @@ export interface VoiceSpeakResponse {
   fallback_used?: boolean;
   fallback?: "browser" | null;
   detail?: string;
+  request_id?: string | null;
 }
 
 export interface VoiceTranscribeResponse {
@@ -1009,6 +1010,7 @@ export interface VoiceTranscribeResponse {
   fallback?: "tiles" | null;
   format_rejected?: boolean;
   detail?: string;
+  request_id?: string | null;
 }
 
 export interface VoiceUnderstandRequest {
@@ -1103,6 +1105,9 @@ export interface ApiOperations {
     get: { request: unknown; response: PublicConfigResponse };
   };
   "/v1/crops": {
+    get: { request: unknown; response: Record<string, unknown> };
+  };
+  "/v1/debug/proxy-hops": {
     get: { request: unknown; response: Record<string, unknown> };
   };
   "/v1/feedback": {

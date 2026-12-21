@@ -18,9 +18,14 @@ RUN python -m venv /opt/venv \
 
 FROM python:3.11-slim AS runtime
 
+ARG GIT_SHA=unknown
+ARG BUILD_TIME=unknown
+
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    APP_ENV=production
+    APP_ENV=production \
+    GIT_SHA=${GIT_SHA} \
+    BUILD_TIME=${BUILD_TIME}
 
 RUN groupadd --system appuser \
     && useradd --system --gid appuser --home-dir /app --shell /sbin/nologin appuser
