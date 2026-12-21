@@ -311,3 +311,12 @@ def test_zcql_escaping_and_secret_redaction(tmp_path: Path) -> None:
     with pytest.raises(CatalystDataStoreError) as exc_info:
         ad._get_access_token(force_refresh=True)
     assert "fake-client-secret-value" not in str(exc_info.value)
+
+    def _http200_error(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"error": "invalid_code", "hint": "fake-refresh-token-value"})
+
+    ad._transport = httpx.MockTransport(_http200_error)
+    with pytest.raises(CatalystDataStoreError) as exc_info2:
+        ad._get_access_token(force_refresh=True)
+    assert "error=invalid_code" in str(exc_info2.value)
+    assert "fake-refresh-token-value" not in str(exc_info2.value)

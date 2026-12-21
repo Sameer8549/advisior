@@ -160,6 +160,14 @@ class CatalystDataStoreAdapter(StorageAdapter):
                 raise CatalystDataStoreError("Catalyst OAuth returned invalid JSON.") from exc
             token = str(payload.get("access_token") or "").strip()
             if not token:
+                raw_err = str(payload.get("error") or "").strip()[:80]
+                if raw_err:
+                    raise CatalystDataStoreError(
+                        redact_secrets(
+                            f"Catalyst OAuth response missing access_token (error={raw_err}).",
+                            self._secrets,
+                        )
+                    )
                 raise CatalystDataStoreError("Catalyst OAuth response missing access_token.")
             expires_in = max(60, _to_int(payload.get("expires_in"), 3600))
             self._access_token = token
