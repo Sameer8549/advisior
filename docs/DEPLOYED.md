@@ -78,6 +78,6 @@
 
 ## 6. Pending Follow-Ups Before Production Promotion
 
-1. **Replace `backend/tests/fixtures/soil_card.jpg`** (currently `"Rashtriya Avishkar Saptah 2022-23 Guidelines"`) with an anonymized Indian Soil Health Card (`kg/ha` units).
+1. **Replace `backend/tests/fixtures/soil_card.jpg`** — synthetic watermarked `kg/ha` Indian SHC fixture created (`158 KB`, gitignored); retry live Sarvam Vision test once upstream latency recovers or with a real anonymized Indian SHC scan.
 2. **Simultaneous two-network `429` proof (optional):** re-run `A=429` / `B=200` within the same 30 s window.
-3. **`CatalystDataStoreAdapter`:** still required before any promotion to **Production** (currently pilot `stored=false` / stats `503`).
+3. **`CatalystDataStoreAdapter` live-verified (`2026-12-21`, `cdf5774`):** all 12 tables + `feedback` create/read/delete round-trip passed on `dc=in, env=Development` (`scripts/verify_catalyst_datastore.py` → `PASS`). **Next step:** rebuild/redeploy `advisior-api` Development from `HEAD` (replacing `f1bd6c8`), then set `STORAGE_BACKEND=catalyst_datastore` + `PERSISTENT_STORE_VERIFIED=true` in Catalyst Console and verify `POST /v1/feedback` (`stored: true`) and `GET /v1/stats` (`200`) live before any Production promotion.

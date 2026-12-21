@@ -1,6 +1,8 @@
 # Zoho Catalyst Data Store Setup (`docs/CATALYST_DATASTORE.md`)
 
-> **Status:** `CatalystDataStoreAdapter` implemented and unit-tested (`backend/tests/test_catalyst_datastore.py`). Live verification against Catalyst IN is **`BLOCKED`** until the 12 tables below are created in Catalyst Console and OAuth env vars are configured. Keep `PERSISTENT_STORE_VERIFIED=false` until `scripts/verify_catalyst_datastore.py` prints `PASS`.
+> **Status:** **`VERIFIED LIVE (Development, 2026-12-21)`** on Catalyst India (`dc=in`, `env=Development`, commit `cdf5774`). All 12 tables responded to `POST /query` (ZCQL) and the synthetic `feedback` create → read → delete round-trip passed via `scripts/verify_catalyst_datastore.py`.
+>
+> **Important:** The currently running `advisior-api` Development container (`f1bd6c8`) predates `CatalystDataStoreAdapter` (`cfde4b9`), `DATASTORE_*` (`9ae0801`), and `/query` (`cdf5774`). Rebuild and redeploy `advisior-api` Development **before** switching `STORAGE_BACKEND=catalyst_datastore` and `PERSISTENT_STORE_VERIFIED=true` in Catalyst Console.
 
 ## 1. Create These 12 Tables in Catalyst Console (`Cloud Scale -> Data Store`)
 
