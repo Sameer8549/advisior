@@ -185,9 +185,16 @@ def test_whatsapp_catalog_covers_all_five_languages_equally():
 def test_webhook_disabled_by_default_returns_404(tmp_path: Path):
     cfg = Settings(DB_PATH=str(tmp_path / "off.db"), WHATSAPP_ENABLED=False)
     app = create_app(cfg)
+    wa_paths = [p for p in app.openapi().get("paths", {}) if p.startswith("/v1/whatsapp")]
+    assert wa_paths == [], f"WhatsApp routes must not be mounted when disabled: {wa_paths}"
     with TestClient(app) as client:
         assert client.get("/v1/whatsapp/webhook").status_code == 404
         assert client.post("/v1/whatsapp/webhook", json={}).status_code == 404
+        assert client.get("/v1/whatsapp/card/" + "a" * 16 + "." + "b" * 43 + ".png").status_code == 404
+        assert client.get("/v1/whatsapp/media/" + "c" * 24 + ".png").status_code == 404
+        pub = client.get("/v1/config/public")
+        assert pub.status_code == 200
+        assert pub.json()["whatsapp"]["enabled"] is False
 
 
 def test_meta_challenge_and_raw_body_signature_and_status_ignore(tmp_path: Path):

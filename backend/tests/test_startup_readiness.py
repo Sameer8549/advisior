@@ -139,6 +139,7 @@ def test_whatsapp_enabled_without_credentials_refuses_to_start(tmp_path: Path) -
         tmp_path,
         WHATSAPP_ENABLED=True,
         WHATSAPP_PROVIDER="meta",
+        WHATSAPP_SEND_IMAGES=False,
         WHATSAPP_META_APP_SECRET="",
         WHATSAPP_META_ACCESS_TOKEN="",
         WHATSAPP_META_PHONE_NUMBER_ID="",

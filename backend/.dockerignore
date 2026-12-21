@@ -1,13 +1,14 @@
 # Secrets & env files (NEVER bake into image)
 .env
 .env.*
-!.env.example
-!.env.production.example
 *.pem
 *.key
 
-# Tests, fixtures, caches, and dev tooling
+# Tests, scripts, e2e, docs, fixtures, caches, and dev tooling
 tests/
+scripts/
+e2e/
+docs/
 fixtures/
 .pytest_cache/
 .ruff_cache/
@@ -37,14 +38,25 @@ requirements-geo.txt
 *.webp
 *.gif
 *.svg
+*.bmp
+*.ico
+*.tif
+*.tiff
+*.avif
 *.mp3
 *.wav
 *.opus
 *.ogg
 *.m4a
+*.flac
+*.aac
 *.webm
 *.mp4
 *.zip
 *.tar
 *.tar.gz
+*.7z
+*.rar
+*.bz2
+*.xz
 *.gz.bak

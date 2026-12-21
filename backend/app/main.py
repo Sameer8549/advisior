@@ -283,7 +283,8 @@ def create_app(
     app.include_router(community.router)
     app.include_router(flags.router)
     app.include_router(review.router)
-    app.include_router(whatsapp.router)
+    if cfg.WHATSAPP_ENABLED:
+        app.include_router(whatsapp.router)
     app.include_router(ndvi.router)
     return app
 
