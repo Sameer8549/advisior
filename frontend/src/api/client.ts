@@ -52,13 +52,36 @@ export type {
   WeatherResponse,
 };
 
-const envMap = (import.meta as unknown as { env?: Record<string, string> }).env;
+const envMap = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
 const runtimeHost =
   typeof window !== "undefined" && window.location?.hostname
     ? window.location.hostname
     : "127.0.0.1";
-export const API_BASE =
-  envMap?.VITE_API_URL || envMap?.VITE_API_BASE || `http://${runtimeHost}:8000`;
+
+export function resolveApiBase(
+  env: Record<string, string | undefined> | undefined,
+  hostname: string,
+): string {
+  const raw =
+    env && Object.prototype.hasOwnProperty.call(env, "VITE_API_URL")
+      ? env.VITE_API_URL
+      : env && Object.prototype.hasOwnProperty.call(env, "VITE_API_BASE")
+        ? env.VITE_API_BASE
+        : undefined;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (trimmed === "" || trimmed === "/" || trimmed.toLowerCase() === "same-origin") {
+      return "";
+    }
+    return trimmed.replace(/\/+$/, "");
+  }
+  if (hostname.endsWith(".pages.dev")) {
+    return "";
+  }
+  return `http://${hostname}:8000`;
+}
+
+export const API_BASE = resolveApiBase(envMap, runtimeHost);
 
 export async function probeBackendHealth(signal?: AbortSignal): Promise<boolean> {
   try {

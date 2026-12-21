@@ -34,7 +34,7 @@ Real Chromium cross-origin verification against `https://advisior-api-5004928306
 - **Pages Environment Variable (non-secret):**
   - `BACKEND_ORIGIN=https://advisior-api-50049283067.development.catalystappsail.in` *(no trailing slash)*
 - **Frontend build-time env var when using the proxy:**
-  - `VITE_API_URL=` *(empty string → same-origin `/v1/*`, `/health`, `/ready`)*
+  - `VITE_API_URL=/` *(or empty string `""` / `"same-origin"`; also auto-defaults to same-origin on `*.pages.dev`)*
 - **Security & Streaming guarantees:**
   - Proxies strictly `/v1/*`, `/health`, and `/ready` (`404` on all other paths).
   - Strips hop-by-hop headers (`connection`, `transfer-encoding`, `host`, `origin`, etc.) and strips upstream `set-cookie` so Catalyst cookies never enter the frontend origin.

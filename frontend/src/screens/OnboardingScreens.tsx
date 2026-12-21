@@ -46,7 +46,12 @@ export function ServerUnreachableScreen({
       <h1 id="server-unreachable-heading" tabIndex={-1}>
         {t.serverUnreachableTitle}
       </h1>
-      <p>{t.serverUnreachableBody.replace("{url}", API_BASE)}</p>
+      <p>
+        {t.serverUnreachableBody.replace(
+          "{url}",
+          API_BASE || (typeof window !== "undefined" ? window.location.origin : ""),
+        )}
+      </p>
       <div className="server-unreachable-actions">
         <PrimaryButton disabled={retrying} icon="update" onClick={onRetry}>
           {retrying ? t.working : t.retry}

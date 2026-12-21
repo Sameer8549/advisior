@@ -5,6 +5,20 @@ import {
   isAllowedProxyPath,
   proxyToBackend,
 } from "../../functions/proxy";
+import { resolveApiBase } from "../api/client";
+
+describe("resolveApiBase", () => {
+  it("supports empty string, '/', 'same-origin', trailing slashes, and pages.dev fallback", () => {
+    expect(resolveApiBase({ VITE_API_URL: "" }, "localhost")).toBe("");
+    expect(resolveApiBase({ VITE_API_URL: "/" }, "localhost")).toBe("");
+    expect(resolveApiBase({ VITE_API_URL: "same-origin" }, "localhost")).toBe("");
+    expect(resolveApiBase({ VITE_API_URL: "https://api.example.com///" }, "localhost")).toBe(
+      "https://api.example.com",
+    );
+    expect(resolveApiBase(undefined, "advisior.pages.dev")).toBe("");
+    expect(resolveApiBase(undefined, "127.0.0.1")).toBe("http://127.0.0.1:8000");
+  });
+});
 
 describe("Cloudflare Pages same-origin proxy", () => {
   it("allows only /v1/*, /health, and /ready paths", () => {
