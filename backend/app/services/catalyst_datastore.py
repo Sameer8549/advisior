@@ -200,9 +200,22 @@ class CatalystDataStoreAdapter(StorageAdapter):
             if resp.status_code == 401 and attempt == 0:
                 continue
             if resp.status_code >= 400:
+                detail = ""
+                try:
+                    err_body = resp.json()
+                    if isinstance(err_body, dict):
+                        raw_data = err_body.get("data")
+                        err_data = raw_data if isinstance(raw_data, dict) else err_body
+                        code = str(err_data.get("error_code") or "").strip()[:40]
+                        msg = str(err_data.get("message") or "").strip()[:120]
+                        parts = [p for p in (code, msg) if p]
+                        if parts:
+                            detail = f" ({' - '.join(parts)})"
+                except ValueError:
+                    detail = ""
                 raise CatalystDataStoreError(
                     redact_secrets(
-                        f"Catalyst Data Store {method} {path} failed: HTTP {resp.status_code}",
+                        f"Catalyst Data Store {method} {path} failed: HTTP {resp.status_code}{detail}",
                         self._secrets,
                     )
                 )
@@ -216,7 +229,7 @@ class CatalystDataStoreAdapter(StorageAdapter):
         raise CatalystDataStoreError("Catalyst Data Store authentication failed after token refresh.")
 
     def _zcql(self, query: str) -> list[dict[str, Any]]:
-        data = self._request("POST", "/zcql", json_body={"query": query})
+        data = self._request("POST", "/query", json_body={"query": query})
         return data if isinstance(data, list) else []
 
     def _insert_row(self, table: str, row: dict[str, Any]) -> dict[str, Any]:

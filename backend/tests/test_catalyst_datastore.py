@@ -63,7 +63,7 @@ class _FakeCatalystServer:
         assert req.headers.get("environment") in {"Development", "Production"}
         path = req.url.path
 
-        if req.method == "POST" and path.endswith("/zcql"):
+        if req.method == "POST" and path.endswith("/query"):
             query = json.loads(req.content.decode("utf-8"))["query"]
             self.last_queries.append(query)
             return httpx.Response(200, json={"status": "success", "data": self._exec_zcql(query)})
