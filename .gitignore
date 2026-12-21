@@ -73,6 +73,9 @@ test-results/
 *.lhr.json
 logs/
 
+# Catalyst local CLI binding (commit only secret-free catalyst.json)
+.catalystrc
+
 # OS & Editor
 .DS_Store
 Thumbs.db

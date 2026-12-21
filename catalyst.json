@@ -1,0 +1,11 @@
+{
+  "appsail": [
+    {
+      "source": "docker-archive://..\\advisior-backend-dev.tar",
+      "name": "advisior-api",
+      "port": {
+        "http": 9000
+      }
+    }
+  ]
+}
