@@ -22,7 +22,7 @@
 ## 2. Create Zoho OAuth Refresh Token (India DC)
 
 1. Open [Zoho API Console (India)](https://api-console.zoho.in/) → create a **Self Client** with scopes:
-   `ZohoCatalyst.tables.rows.READ,ZohoCatalyst.tables.rows.CREATE,ZohoCatalyst.tables.rows.UPDATE,ZohoCatalyst.tables.rows.DELETE,ZohoCatalyst.zcql.READ`
+   `ZohoCatalyst.tables.rows.READ,ZohoCatalyst.tables.rows.CREATE,ZohoCatalyst.tables.rows.UPDATE,ZohoCatalyst.tables.rows.DELETE,ZohoCatalyst.zcql.CREATE`
 2. Exchange the authorization code for a `refresh_token`.
 3. Set these env vars privately (never commit or paste into chat):
    - `STORAGE_BACKEND=catalyst_datastore`
