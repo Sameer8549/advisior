@@ -1,8 +1,6 @@
 # Zoho Catalyst Data Store Setup (`docs/CATALYST_DATASTORE.md`)
 
-> **Status:** **`VERIFIED LIVE (Development, 2026-12-21)`** on Catalyst India (`dc=in`, `env=Development`, commit `cdf5774`). All 12 tables responded to `POST /query` (ZCQL) and the synthetic `feedback` create → read → delete round-trip passed via `scripts/verify_catalyst_datastore.py`.
->
-> **Important:** The currently running `advisior-api` Development container (`f1bd6c8`) predates `CatalystDataStoreAdapter` (`cfde4b9`), `DATASTORE_*` (`9ae0801`), and `/query` (`cdf5774`). Rebuild and redeploy `advisior-api` Development **before** switching `STORAGE_BACKEND=catalyst_datastore` and `PERSISTENT_STORE_VERIFIED=true` in Catalyst Console.
+> **Status:** **`VERIFIED END-TO-END LIVE (Development, 2026-12-22)`** on Catalyst India (`dc=in`, `env=Development`, deployed commit `74e921e`). All 12 tables responded to `POST /query` (ZCQL), `scripts/verify_catalyst_datastore.py` printed `PASS`, and the live AppSail container reported `checks.persistence.probe_detail="catalyst_datastore_ok"`, `POST /v1/feedback` → `stored: true` (`fb_67c9946d67be`), and `GET /v1/stats` → `200` (`total_feedback: 1`) directly and through `https://advisior.pages.dev`.
 
 ## 1. Create These 12 Tables in Catalyst Console (`Cloud Scale -> Data Store`)
 

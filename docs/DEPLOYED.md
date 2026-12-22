@@ -12,11 +12,11 @@
 | **Service Name** | `advisior-api` (`43505000001133001`, Docker Archive protocol, port `9000`) |
 | **Development URL (Backend)** | `https://advisior-api-50049283067.development.catalystappsail.in` |
 | **Frontend URL (Cloudflare Pages)** | `https://advisior.pages.dev` *(preview: `https://0bfce8f1.advisior.pages.dev`, same-origin proxy → Development backend)* |
-| **Deployed Git SHA** | `f1bd6c8` (`BUILD_TIME=2026-12-21T10:35:29Z`) |
-| **Image (`linux/amd64`)** | `advisior-backend:dev` (`sha256:ef87cdbb5e7c62739fc23cfb6241ac25805dd4dcddb3fce4001d6ce2551e7240`, `810,281,830` bytes) |
-| **Archive (outside repo)** | `C:\dev\advisior-backend-dev.tar` (`188,763,648` bytes / `180.0 MiB`) |
-| **Image Security Scans** | `FORBIDDEN_FILES=NONE`; `zricethezav/gitleaks` scanned `8.17 MB` (`/app`) → **`0` leaks found** |
-| **Upload Duration** | `3m 08s` (`catalyst deploy appsail --verbose`) |
+| **Deployed Git SHA** | `74e921e` (`BUILD_TIME=2026-12-21T17:14:53Z`) |
+| **Image (`linux/amd64`)** | `advisior-backend:dev` (`sha256:1e1d1f7e918db8af75f50a681c38402cab7094286c64a96f0e688a7ce57eed4c`, `810,420,543` bytes) |
+| **Archive (outside repo)** | `C:\dev\advisior-backend-dev.tar` (`188,788,736` bytes / `180.0 MiB`) |
+| **Image Security Scans** | `FORBIDDEN_FILES=NONE`; `zricethezav/gitleaks` scanned `8.27 MB` (`/app`) → **`0` leaks found** |
+| **Upload Duration** | `10m 24s` (`catalyst deploy --only appsail:advisior-api --verbose`; transient Stratus slowdown) |
 | **Config File** | Secret-free [`catalyst.json`](../catalyst.json) (`.catalystrc` gitignored) |
 
 ## 2. App Execution Settings & Env Vars (Names Only)
@@ -28,7 +28,8 @@
   - **Startup Command:** `sh -c 'exec /opt/venv/bin/uvicorn app.bootstrap:app --host 0.0.0.0 --port ${X_ZOHO_CATALYST_LISTEN_PORT:-9000}'`
     *(Root cause caught in Catalyst stderr logs: Catalyst overrides `PATH` at launch, dropping `/opt/venv/bin` → `sh: 1: exec: uvicorn: not found`. Also fixed permanently in [`backend/Dockerfile`](../backend/Dockerfile).)*
 - **Non-secret Development env vars set:**
-  - `APP_ENV=production`, `FRONTEND_ORIGIN=https://advisior.pages.dev`, `DB_PATH=/tmp/advisior.db` *(ephemeral)*, `STORAGE_BACKEND=sqlite`, `PERSISTENT_STORE_VERIFIED=false`, `TRUSTED_PROXY_COUNT=1` *(confirmed via live `xff_count=1` on both Wi-Fi and Hotspot)*
+  - `APP_ENV=production`, `FRONTEND_ORIGIN=https://advisior.pages.dev`, `DB_PATH=/tmp/advisior.db` *(ephemeral fallback/health check only)*, `STORAGE_BACKEND=catalyst_datastore`, `PERSISTENT_STORE_VERIFIED=true`, `TRUSTED_PROXY_COUNT=1` *(confirmed via live `xff_count=1` on both Wi-Fi and Hotspot)*
+  - Data Store env vars (`DATASTORE_*` avoids AppSail reserved `CATALYST` prefix): `DATASTORE_DC=in`, `DATASTORE_PROJECT_ID=43505000001127001`, `DATASTORE_ENVIRONMENT=Development`, plus secret OAuth values entered privately in Console only (`DATASTORE_CLIENT_ID`, `DATASTORE_CLIENT_SECRET`, `DATASTORE_REFRESH_TOKEN`).
   - Feature flags all `false`: `WHATSAPP_ENABLED`, `WHATSAPP_SEND_VOICE_REPLIES`, `EXPERT_REVIEW_ENABLED`, `SENTRY_ENABLED`, `SATELLITE_NDVI_ENABLED`, `SEASON_RISK_ENABLE_RANKING`, `ENABLE_TRENDS_TOOL`, `DEBUG_TOOLS`
   - Provider model IDs: `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER`, `SARVAM_TRANSLATE_MODEL`, `GROQ_MODEL_REASONING`, `GROQ_MODEL_FAST`, `GROQ_MODEL_STT`, `GROQ_MODEL_GUARD`
 - **Secret env vars (entered privately in Console only):** `SARVAM_API_KEY`, `GNANI_API_KEY`, `GROQ_API_KEY`, `DATA_GOV_IN_API_KEY`
@@ -63,7 +64,7 @@
 | WhatsApp OFF & unmounted | **PASS** | `/v1/config/public` → `enabled: false`; `/v1/whatsapp/webhook` → `404` |
 | `GET /v1/debug/proxy-hops` (disabled) | **PASS** | Confirmed `HTTP 404` both initially and again after temporary check (`DEBUG_TOOLS=false`, `PROXY_DEBUG_TOKEN` deleted). |
 | Proxy-hop check (Wi-Fi + Phone Hotspot) | **PASS** *(with note)* | Clean requests returned `{"xff_count": 1, "forwarding_headers": ["x-forwarded-for"]}` on **both** Wi-Fi and Phone Hotspot (`TRUSTED_PROXY_COUNT=1`). **Security finding:** sending 2-entry and 3-entry spoofed `X-Forwarded-For` headers returned `xff_count: 2` and `3` verbatim (ZGS does not append real IP), so direct traffic to `*.catalystappsail.in` relies on the **Cloudflare Pages Function proxy** (`CF-Connecting-IP` overwrite) plus global daily provider budgets (`DAILY_BUDGET_*`). Hotspot burst hit `{200: 59, 429: 9}` (`Retry-After: 39 s` at `11:32:07Z`); follow-up Wi-Fi check returned `200` at `11:33:10Z` (`63 s` later, after the 39 s window rolled over). |
-| Pilot persistence guard | **PASS** | `POST /v1/feedback` → `200` (`stored: false`); `GET /v1/stats` → `503` |
+| Persistent storage (`CatalystDataStoreAdapter`, `74e921e`) | **PASS** | Verified live (`2026-12-22T02:00Z`) on both Catalyst Dev and `https://advisior.pages.dev`: `/ready` `200` (`checks.persistence.status="ok"`, `probe_detail="catalyst_datastore_ok"`, `data_loss_risk=false`); `GET /v1/stats` `200` (`total_feedback: 0` → `1`); `POST /v1/feedback` `200` (`stored: true`, `id="fb_67c9946d67be"`); `pages.dev /v1/stats` `200` (`total_feedback: 1`, `average_rating: 5.0`); `pages.dev /v1/config/public` (`whatsapp.enabled: false`). *(Delete synthetic row `fb_67c9946d67be` in Data Store Console if clean zero stats are desired.)* |
 | `POST /v1/recommend` (golden + ML) | **PASS** | **`35/35` golden cases**, **`ml_used=True`** (`Jowar`, `sklearn==1.9.1`, `590 ms`) |
 | `GET /v1/weather` | **PASS** | `HTTP 200`, `daily=7`, `source=Open-Meteo` (`765 ms`) |
 | `GET /v1/insights` | **PASS** | `HTTP 200`, all 18 keys, `rain_status=ok` (`1394 ms`) |
@@ -80,4 +81,4 @@
 
 1. **Replace `backend/tests/fixtures/soil_card.jpg`** — synthetic watermarked `kg/ha` Indian SHC fixture created (`158 KB`, gitignored); retry live Sarvam Vision test once upstream latency recovers or with a real anonymized Indian SHC scan.
 2. **Simultaneous two-network `429` proof (optional):** re-run `A=429` / `B=200` within the same 30 s window.
-3. **`CatalystDataStoreAdapter` live-verified (`2026-12-21`, `cdf5774`):** all 12 tables + `feedback` create/read/delete round-trip passed on `dc=in, env=Development` (`scripts/verify_catalyst_datastore.py` → `PASS`). **Next step:** rebuild/redeploy `advisior-api` Development from `HEAD` (replacing `f1bd6c8`), then set `STORAGE_BACKEND=catalyst_datastore` + `PERSISTENT_STORE_VERIFIED=true` in Catalyst Console and verify `POST /v1/feedback` (`stored: true`) and `GET /v1/stats` (`200`) live before any Production promotion.
+3. **`CatalystDataStoreAdapter` (DONE on Development, `2026-12-22`):** live-verified end-to-end on `74e921e` (`catalyst_datastore_ok`, `POST /v1/feedback` `stored: true`, `GET /v1/stats` `200` via both Catalyst Dev and `https://advisior.pages.dev`). Before promoting to **Production**, replicate the 12 Data Store tables in Production and update `DATASTORE_ENVIRONMENT=Production`.
