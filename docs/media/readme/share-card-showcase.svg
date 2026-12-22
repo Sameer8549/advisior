@@ -1,121 +1,121 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="Dynamic 1080x1350 Share Card and WhatsApp Card Showcase">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="Dynamic 1080x1350 Shareable Crop Summary Cards">
   <defs>
     <linearGradient id="scBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#f6f4ff"/>
-      <stop offset="50%" stop-color="#fff8ea"/>
-      <stop offset="100%" stop-color="#effff7"/>
+      <stop offset="55%" stop-color="#fff9ef"/>
+      <stop offset="100%" stop-color="#effcf6"/>
     </linearGradient>
     <filter id="cardShad" x="-15%" y="-15%" width="140%" height="140%">
-      <feDropShadow dx="10" dy="10" stdDeviation="0" flood-color="#1b1230"/>
+      <feDropShadow dx="8" dy="8" stdDeviation="0" flood-color="#1b1230"/>
     </filter>
   </defs>
 
-  <rect width="1200" height="470" rx="28" fill="url(#scBg)" stroke="#1b1230" stroke-width="5"/>
+  <rect width="1200" height="470" rx="28" fill="url(#scBg)" stroke="#1b1230" stroke-width="4"/>
 
   <!-- Left Narrative -->
-  <g transform="translate(52,64)" font-family="Segoe UI, Arial, sans-serif">
-    <rect width="230" height="30" rx="15" fill="#1b1230"/>
-    <text x="115" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#b8f04a" letter-spacing="0.8">DYNAMIC VISUAL SHARING</text>
+  <g transform="translate(56,66)" font-family="Segoe UI, Inter, Arial, sans-serif">
+    <rect width="238" height="30" rx="15" fill="#1b1230"/>
+    <text x="119" y="19" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b8f04a" letter-spacing="0.9">CLIENT-SIDE PNG EXPORT</text>
 
-    <text x="0" y="84" font-size="40" font-weight="900" fill="#1b1230" letter-spacing="-1">
-      Not Just Text —
+    <text x="0" y="84" font-size="38" font-weight="900" fill="#1b1230" letter-spacing="-1">
+      Dynamic Crop
     </text>
-    <text x="0" y="130" font-size="40" font-weight="900" fill="#c21555" letter-spacing="-1">
-      Rich Poster Cards
+    <text x="0" y="128" font-size="38" font-weight="900" fill="#c21555" letter-spacing="-1">
+      Summary Cards
     </text>
-    <text x="0" y="172" font-size="17" font-weight="500" fill="#463d54">
-      Every recommendation generates a crisp 1080×1350 PNG
+    <text x="0" y="172" font-size="16.5" font-weight="500" fill="#463d54">
+      Generates a 1080×1350 PNG card directly on the device
     </text>
-    <text x="0" y="198" font-size="17" font-weight="500" fill="#463d54">
-      right on the farmer's phone with live stats &amp; app link.
+    <text x="0" y="196" font-size="16.5" font-weight="500" fill="#463d54">
+      with live market, weather, soil test &amp; deep app link.
     </text>
 
-    <!-- Checklist pills -->
-    <g transform="translate(0,228)" font-size="14" font-weight="800" fill="#1b1230">
-      <rect x="0" y="0" width="236" height="38" rx="12" fill="#ffb000" stroke="#1b1230" stroke-width="3"/>
-      <text x="18" y="24">✓ Live Mandi / MSP Price</text>
+    <g transform="translate(0,228)" font-size="13.5" font-weight="800" fill="#1b1230">
+      <rect x="0" y="0" width="232" height="38" rx="12" fill="#ffb000" stroke="#1b1230" stroke-width="2.5"/>
+      <text x="18" y="24">Live Mandi / MSP Price</text>
 
-      <rect x="250" y="0" width="224" height="38" rx="12" fill="#19c7d9" stroke="#1b1230" stroke-width="3"/>
-      <text x="268" y="24">✓ Forecast &amp; Soil Test</text>
+      <rect x="246" y="0" width="222" height="38" rx="12" fill="#19c7d9" stroke="#1b1230" stroke-width="2.5"/>
+      <text x="264" y="24">Forecast &amp; Soil Test</text>
 
-      <rect x="0" y="50" width="236" height="38" rx="12" fill="#b8f04a" stroke="#1b1230" stroke-width="3"/>
-      <text x="18" y="74">✓ 5-Language Localized</text>
+      <rect x="0" y="50" width="232" height="38" rx="12" fill="#b8f04a" stroke="#1b1230" stroke-width="2.5"/>
+      <text x="18" y="74">5-Language Localized</text>
 
-      <rect x="250" y="50" width="224" height="38" rx="12" fill="#ffffff" stroke="#1b1230" stroke-width="3"/>
-      <text x="268" y="74">✓ advisior.pages.dev</text>
+      <rect x="246" y="50" width="222" height="38" rx="12" fill="#ffffff" stroke="#1b1230" stroke-width="2.5"/>
+      <text x="264" y="74">advisior.pages.dev</text>
     </g>
 
-    <text x="0" y="352" font-size="13" font-weight="700" fill="#554b63">
+    <text x="0" y="352" font-size="12.5" font-weight="700" fill="#554b63">
       Mobile: native share sheet (PNG + text + link) · Desktop: auto-save PNG + WhatsApp
     </text>
   </g>
 
-  <!-- Floating Animated Mini Share Card Poster 1 (Left-back tilted: Tur) -->
-  <g transform="translate(650,76) rotate(-7)">
-    <rect width="236" height="310" rx="22" fill="#ffffff" stroke="#1b1230" stroke-width="4" filter="url(#cardShad)"/>
-    <rect width="236" height="110" rx="18" fill="#ffb000" stroke="#1b1230" stroke-width="4"/>
-    <text x="18" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#1b1230">🌱 Advisior</text>
-    <text x="18" y="76" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="900" fill="#1b1230">ತೊಗರಿ</text>
-    <text x="18" y="98" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#1b1230">Tur · Fit 4/5</text>
-    <rect x="18" y="130" width="90" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
-    <text x="63" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">ಕಪ್ಪು ಮಣ್ಣು</text>
-    <rect x="116" y="130" width="96" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
-    <text x="164" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">ಮುಂಗಾರು</text>
-    <rect x="18" y="170" width="200" height="58" rx="12" fill="#effce8" stroke="#1b1230" stroke-width="2"/>
-    <text x="30" y="194" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#0b7a43">MSP / Mandi</text>
-    <text x="30" y="214" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#1b1230">Live snapshot attached</text>
-    <rect x="18" y="248" width="200" height="38" rx="10" fill="#1b1230"/>
-    <text x="118" y="272" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#b8f04a">advisior.pages.dev</text>
+  <!-- Back Card: Tur (Kannada) -->
+  <g transform="translate(656,78) rotate(-6)">
+    <rect width="232" height="306" rx="22" fill="#ffffff" stroke="#1b1230" stroke-width="3.5" filter="url(#cardShad)"/>
+    <rect width="232" height="106" rx="18" fill="#ffb000" stroke="#1b1230" stroke-width="3.5"/>
+    <text x="18" y="32" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="900" fill="#1b1230">ADVISIOR</text>
+    <text x="18" y="74" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="29" font-weight="900" fill="#1b1230">ತೊಗರಿ</text>
+    <text x="18" y="96" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#1b1230">Tur · Fit 4/5</text>
+    <rect x="18" y="126" width="90" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
+    <text x="63" y="142" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">ಕಪ್ಪು ಮಣ್ಣು</text>
+    <rect x="116" y="126" width="96" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
+    <text x="164" y="142" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">ಮುಂಗಾರು</text>
+    <rect x="18" y="166" width="196" height="58" rx="12" fill="#effce8" stroke="#1b1230" stroke-width="2"/>
+    <text x="30" y="190" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#0b7a43">MSP / MANDI</text>
+    <text x="30" y="210" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#1b1230">Live snapshot attached</text>
+    <rect x="18" y="244" width="196" height="38" rx="10" fill="#1b1230"/>
+    <text x="116" y="268" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#b8f04a">advisior.pages.dev</text>
   </g>
 
-  <!-- Floating Animated Main Share Card Poster 2 (Front: Jowar) -->
-  <g transform="translate(835,44)">
-    <animateTransform attributeName="transform" type="translate" values="835,44;835,34;835,44" dur="4.2s" repeatCount="indefinite"/>
-    <rect width="290" height="378" rx="26" fill="#ffffff" stroke="#1b1230" stroke-width="5" filter="url(#cardShad)"/>
-    <rect width="290" height="148" rx="22" fill="#c21555" stroke="#1b1230" stroke-width="5"/>
-    <circle cx="222" cy="84" r="46" fill="#ffffff" stroke="#1b1230" stroke-width="4"/>
-    <text x="222" y="100" text-anchor="middle" font-size="48">🌾</text>
-    <rect x="18" y="18" width="128" height="24" rx="12" fill="#ffffff" stroke="#1b1230" stroke-width="2.5"/>
-    <text x="82" y="34" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="900" fill="#1b1230">🌱 Advisior</text>
-    <rect x="18" y="50" width="94" height="22" rx="11" fill="#b8f04a" stroke="#1b1230" stroke-width="2.5"/>
-    <text x="65" y="65" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="900" fill="#1b1230">Best · 5/5</text>
-    <text x="18" y="108" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="900" fill="#ffffff">Jowar</text>
-    <text x="18" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffe4ec">Great Match · Kharif</text>
+  <!-- Front Floating Card: Jowar -->
+  <g transform="translate(838,44)">
+    <animateTransform attributeName="transform" type="translate" values="838,44;838,34;838,44" dur="4.4s" repeatCount="indefinite"/>
+    <rect width="292" height="378" rx="26" fill="#ffffff" stroke="#1b1230" stroke-width="4" filter="url(#cardShad)"/>
+    <rect width="292" height="148" rx="22" fill="#c21555" stroke="#1b1230" stroke-width="4"/>
 
-    <!-- Pills -->
-    <g font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">
+    <!-- Minimal geometric botanical medallion (no OS emoji) -->
+    <circle cx="224" cy="84" r="44" fill="#ffffff" stroke="#1b1230" stroke-width="3.5"/>
+    <path d="M224 110 V66" stroke="#0b7a43" stroke-width="4" stroke-linecap="round"/>
+    <path d="M224 88 C206 86 198 72 204 62 C218 60 226 72 224 88 Z" fill="#0b7a43"/>
+    <path d="M224 78 C242 76 250 62 244 54 C230 52 222 64 224 78 Z" fill="#b8f04a"/>
+
+    <rect x="18" y="18" width="112" height="24" rx="12" fill="#ffffff" stroke="#1b1230" stroke-width="2.2"/>
+    <text x="74" y="34" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="900" fill="#1b1230" letter-spacing="0.6">ADVISIOR</text>
+    <rect x="18" y="50" width="96" height="22" rx="11" fill="#b8f04a" stroke="#1b1230" stroke-width="2.2"/>
+    <text x="66" y="65" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="900" fill="#1b1230">FIT · 5 / 5</text>
+    <text x="18" y="108" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="36" font-weight="900" fill="#ffffff">Jowar</text>
+    <text x="18" y="132" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#ffe4ec">Top Match · Kharif</text>
+
+    <g font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">
       <rect x="18" y="166" width="60" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
       <text x="48" y="182" text-anchor="middle">Black</text>
       <rect x="84" y="166" width="62" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
       <text x="115" y="182" text-anchor="middle">Kharif</text>
       <rect x="152" y="166" width="62" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
       <text x="183" y="182" text-anchor="middle">Medium</text>
-      <rect x="220" y="166" width="52" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
-      <text x="246" y="182" text-anchor="middle">Rain</text>
+      <rect x="220" y="166" width="54" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
+      <text x="247" y="182" text-anchor="middle">Rain</text>
     </g>
 
-    <!-- 3 metric boxes -->
-    <g transform="translate(18,202)" font-family="Segoe UI, Arial, sans-serif">
-      <rect x="0" y="0" width="80" height="50" rx="10" fill="#fff8d6" stroke="#1b1230" stroke-width="2.5"/>
+    <g transform="translate(18,202)" font-family="Segoe UI, Inter, Arial, sans-serif">
+      <rect x="0" y="0" width="80" height="50" rx="10" fill="#fff8d6" stroke="#1b1230" stroke-width="2"/>
       <text x="8" y="18" font-size="8.5" font-weight="800" fill="#554b63">DURATION</text>
-      <text x="8" y="38" font-size="12" font-weight="900" fill="#1b1230">100-115 d</text>
+      <text x="8" y="38" font-size="12" font-weight="900" fill="#1b1230">100–115 d</text>
 
-      <rect x="87" y="0" width="80" height="50" rx="10" fill="#e6faff" stroke="#1b1230" stroke-width="2.5"/>
-      <text x="95" y="18" font-size="8.5" font-weight="800" fill="#554b63">WATER</text>
-      <text x="95" y="38" font-size="12" font-weight="900" fill="#1b1230">Low</text>
+      <rect x="88" y="0" width="80" height="50" rx="10" fill="#e6faff" stroke="#1b1230" stroke-width="2"/>
+      <text x="96" y="18" font-size="8.5" font-weight="800" fill="#554b63">WATER</text>
+      <text x="96" y="38" font-size="12" font-weight="900" fill="#1b1230">Low</text>
 
-      <rect x="174" y="0" width="80" height="50" rx="10" fill="#f3f0ff" stroke="#1b1230" stroke-width="2.5"/>
-      <text x="182" y="18" font-size="8.5" font-weight="800" fill="#554b63">RISK</text>
-      <text x="182" y="38" font-size="12" font-weight="900" fill="#1b1230">Low</text>
+      <rect x="176" y="0" width="80" height="50" rx="10" fill="#f3f0ff" stroke="#1b1230" stroke-width="2"/>
+      <text x="184" y="18" font-size="8.5" font-weight="800" fill="#554b63">RISK</text>
+      <text x="184" y="38" font-size="12" font-weight="900" fill="#1b1230">Low</text>
     </g>
 
-    <!-- Live strip -->
-    <rect x="18" y="264" width="254" height="46" rx="12" fill="#effce8" stroke="#1b1230" stroke-width="2.5"/>
-    <text x="30" y="284" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#0b7a43">Live Mandi · Forecast · Soil Test</text>
-    <text x="30" y="301" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1230">Populated automatically when available</text>
+    <rect x="18" y="264" width="256" height="46" rx="12" fill="#effce8" stroke="#1b1230" stroke-width="2"/>
+    <text x="30" y="284" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#0b7a43">MANDI · FORECAST · SOIL TEST</text>
+    <text x="30" y="301" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#1b1230">Attached dynamically when available</text>
 
-    <!-- Dark footer -->
-    <rect x="18" y="320" width="254" height="42" rx="10" fill="#1b1230"/>
-    <text x="145" y="346" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="900" fill="#b8f04a">Try on advisior.pages.dev →</text>
+    <rect x="18" y="320" width="256" height="42" rx="10" fill="#1b1230"/>
+    <text x="146" y="346" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="900" fill="#b8f04a">Open advisior.pages.dev →</text>
   </g>
 </svg>

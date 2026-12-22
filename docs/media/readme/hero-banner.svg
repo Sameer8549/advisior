@@ -1,129 +1,144 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Advisior Crop Advisor Animated Banner">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Advisior — Crop Advisor Banner">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1b1230"/>
-      <stop offset="55%" stop-color="#251946"/>
-      <stop offset="100%" stop-color="#132b29"/>
+      <stop offset="0%" stop-color="#130e22"/>
+      <stop offset="60%" stop-color="#1d1636"/>
+      <stop offset="100%" stop-color="#0f2522"/>
     </linearGradient>
-    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+    <linearGradient id="topBar" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#ffb000"/>
-      <stop offset="33%" stop-color="#c21555"/>
-      <stop offset="66%" stop-color="#19c7d9"/>
+      <stop offset="35%" stop-color="#c21555"/>
+      <stop offset="70%" stop-color="#19c7d9"/>
       <stop offset="100%" stop-color="#b8f04a"/>
     </linearGradient>
-    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="4" result="b"/>
+    <radialGradient id="softGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#19c7d9" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#19c7d9" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="dotGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.8" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"/>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M 44 0 L 0 0 0 44" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
     </pattern>
   </defs>
 
-  <!-- Background -->
-  <rect width="1200" height="360" rx="28" fill="url(#bg)"/>
-  <rect width="1200" height="360" rx="28" fill="url(#grid)"/>
+  <clipPath id="heroClip">
+    <rect width="1200" height="360" rx="26"/>
+  </clipPath>
 
-  <!-- Top animated accent strip -->
-  <rect x="0" y="0" width="1200" height="7" rx="4" fill="url(#accentBar)"/>
+  <g clip-path="url(#heroClip)">
+    <!-- Background -->
+    <rect width="1200" height="360" fill="url(#bg)"/>
+    <rect width="1200" height="360" fill="url(#grid)"/>
+    <circle cx="965" cy="180" r="240" fill="url(#softGlow)"/>
+    <rect x="0" y="0" width="1200" height="5" fill="url(#topBar)"/>
+    <rect x="0.75" y="0.75" width="1198.5" height="358.5" rx="26" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
 
-  <!-- Animated radar / orbital rings on right -->
-  <g transform="translate(970,180)">
-    <circle r="130" fill="none" stroke="#19c7d9" stroke-opacity="0.18" stroke-width="2" stroke-dasharray="10 8">
-      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="36s" repeatCount="indefinite"/>
-    </circle>
-    <circle r="92" fill="none" stroke="#b8f04a" stroke-opacity="0.24" stroke-width="2" stroke-dasharray="6 10">
-      <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="24s" repeatCount="indefinite"/>
-    </circle>
-    <circle r="58" fill="#0b7a43" fill-opacity="0.28" stroke="#b8f04a" stroke-width="2.5">
-      <animate attributeName="r" values="55;62;55" dur="4s" repeatCount="indefinite"/>
-    </circle>
+    <!-- LEFT COLUMN: Clean editorial lockup (x=64, max width ~660px) -->
+    <g transform="translate(64,0)" font-family="Segoe UI, Inter, Arial, sans-serif">
+      <!-- Status badge -->
+      <g transform="translate(0,48)">
+        <rect width="276" height="30" rx="15" fill="rgba(11,122,67,0.28)" stroke="rgba(184,240,74,0.65)" stroke-width="1.2"/>
+        <circle cx="17" cy="15" r="4.5" fill="#b8f04a" filter="url(#dotGlow)">
+          <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <text x="31" y="20" font-size="11.5" font-weight="800" fill="#e9ffcf" letter-spacing="0.9">LIVE · CATALYST INDIA + PAGES</text>
+      </g>
 
-    <!-- Orbiting glowing data nodes -->
-    <g>
-      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite"/>
-      <circle cx="130" cy="0" r="7" fill="#ffb000" filter="url(#glow)"/>
-      <circle cx="-130" cy="0" r="6" fill="#c21555" filter="url(#glow)"/>
+      <!-- Main Wordmark (stacked cleanly — zero collision across any OS font) -->
+      <text x="0" y="142" font-size="64" font-weight="900" fill="#ffffff" letter-spacing="-1.8">Advisior</text>
+      <text x="2" y="176" font-size="19" font-weight="700" fill="#b8f04a" letter-spacing="0.4">Multilingual Crop Advisory Platform</text>
+
+      <!-- Concise Value Proposition -->
+      <text x="2" y="214" font-size="16.5" font-weight="500" fill="#d8d2e3">
+        Deterministic crop ranking, live weather, mandi prices, Soil Health Card OCR,
+      </text>
+      <text x="2" y="238" font-size="16.5" font-weight="500" fill="#a89ec0">
+        and grounded Q&amp;A across web and WhatsApp — zero simulated data.
+      </text>
+
+      <!-- Clean language strip (generous width) -->
+      <g transform="translate(0,264)">
+        <rect width="620" height="36" rx="18" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+        <text x="20" y="23" font-size="11.5" font-weight="800" fill="#ffb000" letter-spacing="0.8">LANGUAGES</text>
+        <line x1="112" y1="9" x2="112" y2="27" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+        <text x="130" y="23" font-size="14" font-weight="600" fill="#f3f0ff">English  ·  ಕನ್ನಡ  ·  हिन्दी  ·  తెలుగు  ·  தமிழ்</text>
+      </g>
+
+      <!-- Subtle bottom meta row -->
+      <g transform="translate(2,324)" font-size="12" font-weight="700" fill="#9c93b5" letter-spacing="0.3">
+        <text x="0" y="0">8 DETERMINISTIC CROPS</text>
+        <circle cx="176" cy="-4" r="2.2" fill="#b8f04a"/>
+        <text x="192" y="0">12 DATA STORE TABLES</text>
+        <circle cx="358" cy="-4" r="2.2" fill="#19c7d9"/>
+        <text x="374" y="0">44 OPENAPI ROUTES</text>
+        <circle cx="520" cy="-4" r="2.2" fill="#ffb000"/>
+        <text x="536" y="0">0 LEAKS</text>
+      </g>
     </g>
-    <g>
-      <animateTransform attributeName="transform" type="rotate" from="90" to="450" dur="10s" repeatCount="indefinite"/>
-      <circle cx="92" cy="0" r="6" fill="#19c7d9" filter="url(#glow)"/>
-      <circle cx="-92" cy="0" r="5" fill="#b8f04a" filter="url(#glow)"/>
+
+    <!-- RIGHT COLUMN: Balanced 2x2 Architecture Module Grid + Clean Orbital Emblem (no overlap) -->
+    <g transform="translate(768,52)" font-family="Segoe UI, Inter, Arial, sans-serif">
+      <!-- Vertical subtle divider -->
+      <line x1="-26" y1="8" x2="-26" y2="248" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+
+      <!-- Card 1: Top-Left -->
+      <g transform="translate(0,0)">
+        <rect width="176" height="112" rx="18" fill="rgba(255,255,255,0.05)" stroke="rgba(25,199,217,0.5)" stroke-width="1.5"/>
+        <rect x="16" y="16" width="32" height="32" rx="10" fill="rgba(25,199,217,0.18)"/>
+        <path d="M26 38 L29 29 L33 34 L38 25 L41 38" fill="none" stroke="#19c7d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="154" cy="24" r="3.5" fill="#19c7d9">
+          <animate attributeName="opacity" values="1;0.35;1" dur="2.1s" repeatCount="indefinite"/>
+        </circle>
+        <text x="16" y="72" font-size="14" font-weight="800" fill="#ffffff">Mandi &amp; MSP</text>
+        <text x="16" y="92" font-size="11.5" fill="#a89ec0">Agmarknet live feed</text>
+      </g>
+
+      <!-- Card 2: Top-Right -->
+      <g transform="translate(192,0)">
+        <rect width="176" height="112" rx="18" fill="rgba(255,255,255,0.05)" stroke="rgba(255,176,0,0.5)" stroke-width="1.5"/>
+        <rect x="16" y="16" width="32" height="32" rx="10" fill="rgba(255,176,0,0.18)"/>
+        <circle cx="32" cy="30" r="6" fill="none" stroke="#ffb000" stroke-width="2"/>
+        <path d="M24 39 H40" stroke="#ffb000" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="154" cy="24" r="3.5" fill="#ffb000">
+          <animate attributeName="opacity" values="1;0.35;1" dur="2.4s" begin="0.4s" repeatCount="indefinite"/>
+        </circle>
+        <text x="16" y="72" font-size="14" font-weight="800" fill="#ffffff">Weather Engine</text>
+        <text x="16" y="92" font-size="11.5" fill="#a89ec0">7d forecast · 30y archive</text>
+      </g>
+
+      <!-- Card 3: Bottom-Left -->
+      <g transform="translate(0,128)">
+        <rect width="176" height="112" rx="18" fill="rgba(255,255,255,0.05)" stroke="rgba(194,21,85,0.55)" stroke-width="1.5"/>
+        <rect x="16" y="16" width="32" height="32" rx="10" fill="rgba(194,21,85,0.22)"/>
+        <rect x="29" y="22" width="6" height="12" rx="3" fill="none" stroke="#ff7aa8" stroke-width="1.8"/>
+        <path d="M25 32 A7 7 0 0 0 39 32 M32 39 V42" fill="none" stroke="#ff7aa8" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="154" cy="24" r="3.5" fill="#ff7aa8">
+          <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" begin="0.2s" repeatCount="indefinite"/>
+        </circle>
+        <text x="16" y="72" font-size="14" font-weight="800" fill="#ffffff">Voice &amp; Ask AI</text>
+        <text x="16" y="92" font-size="11.5" fill="#a89ec0">Sarvam · Gnani · Groq</text>
+      </g>
+
+      <!-- Card 4: Bottom-Right -->
+      <g transform="translate(192,128)">
+        <rect width="176" height="112" rx="18" fill="rgba(255,255,255,0.05)" stroke="rgba(184,240,74,0.5)" stroke-width="1.5"/>
+        <rect x="16" y="16" width="32" height="32" rx="10" fill="rgba(184,240,74,0.18)"/>
+        <path d="M26 24 H38 V40 H26 Z M29 29 H35 M29 33 H35" fill="none" stroke="#b8f04a" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="154" cy="24" r="3.5" fill="#b8f04a">
+          <animate attributeName="opacity" values="1;0.35;1" dur="2.0s" begin="0.6s" repeatCount="indefinite"/>
+        </circle>
+        <text x="16" y="72" font-size="14" font-weight="800" fill="#ffffff">Soil Health OCR</text>
+        <text x="16" y="92" font-size="11.5" fill="#a89ec0">In-memory · Zero storage</text>
+      </g>
+
+      <!-- Clean bottom subtle line with moving highlight -->
+      <line x1="0" y1="258" x2="368" y2="258" stroke="rgba(255,255,255,0.1)" stroke-width="2" stroke-linecap="round"/>
+      <line x1="0" y1="258" x2="368" y2="258" stroke="#b8f04a" stroke-width="2" stroke-dasharray="54 314" stroke-linecap="round">
+        <animate attributeName="stroke-dashoffset" from="368" to="0" dur="3.4s" repeatCount="indefinite"/>
+      </line>
     </g>
-
-    <!-- Center stylized leaf/sprout icon -->
-    <g transform="translate(-26,-28)">
-      <path d="M26 52 V24" stroke="#b8f04a" stroke-width="5" stroke-linecap="round"/>
-      <path d="M26 30 C10 28 4 16 10 6 C22 4 28 14 26 30 Z" fill="#b8f04a"/>
-      <path d="M26 24 C42 22 50 10 44 2 C32 2 24 12 26 24 Z" fill="#19c7d9"/>
-    </g>
-
-    <!-- Floating micro labels around orbit -->
-    <g font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" text-anchor="middle">
-      <rect x="-152" y="-118" width="84" height="24" rx="12" fill="#251946" stroke="#ffb000" stroke-width="1.5"/>
-      <text x="-110" y="-102" fill="#ffb000">WEATHER</text>
-
-      <rect x="66" y="-118" width="76" height="24" rx="12" fill="#251946" stroke="#19c7d9" stroke-width="1.5"/>
-      <text x="104" y="-102" fill="#19c7d9">MANDI</text>
-
-      <rect x="-156" y="92" width="88" height="24" rx="12" fill="#251946" stroke="#c21555" stroke-width="1.5"/>
-      <text x="-112" y="108" fill="#ff7aa8">VOICE AI</text>
-
-      <rect x="64" y="92" width="88" height="24" rx="12" fill="#251946" stroke="#b8f04a" stroke-width="1.5"/>
-      <text x="108" y="108" fill="#b8f04a">SOIL OCR</text>
-    </g>
-  </g>
-
-  <!-- Live status pill -->
-  <g transform="translate(60,48)">
-    <rect width="290" height="32" rx="16" fill="rgba(11,122,67,0.32)" stroke="#b8f04a" stroke-width="1.5"/>
-    <circle cx="18" cy="16" r="5" fill="#b8f04a" filter="url(#glow)">
-      <animate attributeName="opacity" values="1;0.3;1" dur="1.8s" repeatCount="indefinite"/>
-    </circle>
-    <text x="32" y="21" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#e9ffcf" letter-spacing="0.6">LIVE · CLOUDFLARE + CATALYST IN</text>
-  </g>
-
-  <!-- Title -->
-  <text x="60" y="148" font-family="Segoe UI, Arial, sans-serif" font-size="68" font-weight="900" fill="#ffffff" letter-spacing="-2">
-    Advisior
-  </text>
-  <text x="336" y="148" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#b8f04a">
-    Crop Advisor
-  </text>
-
-  <!-- Subtitle -->
-  <text x="60" y="192" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="500" fill="#d8d2e3">
-    Voice-first, deterministic crop advice for Indian farmers.
-  </text>
-  <text x="60" y="220" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="500" fill="#a89ec0">
-    Real weather · Live mandi prices · Soil Health Card OCR · Grounded Ask AI · WhatsApp
-  </text>
-
-  <!-- Animated cycling language ribbon -->
-  <g transform="translate(60,248)">
-    <rect width="540" height="36" rx="18" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
-    <text x="20" y="23" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffb000">5 LANGUAGES:</text>
-    <text x="148" y="23" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">
-      English  ·  ಕನ್ನಡ  ·  हिन्दी  ·  తెలుగు  ·  தமிழ்
-      <animate attributeName="opacity" values="0.75;1;0.75" dur="3.5s" repeatCount="indefinite"/>
-    </text>
-  </g>
-
-  <!-- Bottom stats pills -->
-  <g transform="translate(60,300)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800">
-    <rect x="0" y="0" width="128" height="30" rx="15" fill="#ffb000"/>
-    <text x="64" y="20" text-anchor="middle" fill="#1b1230">8 CROPS · RULES</text>
-
-    <rect x="142" y="0" width="144" height="30" rx="15" fill="#19c7d9"/>
-    <text x="214" y="20" text-anchor="middle" fill="#1b1230">12 DATA TABLES</text>
-
-    <rect x="300" y="0" width="126" height="30" rx="15" fill="#b8f04a"/>
-    <text x="363" y="20" text-anchor="middle" fill="#1b1230">5 LIVE APIs</text>
-
-    <rect x="440" y="0" width="136" height="30" rx="15" fill="#c21555"/>
-    <text x="508" y="20" text-anchor="middle" fill="#ffffff">0 LEAKS · NO PII</text>
-
-    <rect x="590" y="0" width="150" height="30" rx="15" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
-    <text x="665" y="20" text-anchor="middle" fill="#ffffff">44 API ROUTES</text>
   </g>
 </svg>
