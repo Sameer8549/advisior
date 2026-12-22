@@ -8,6 +8,7 @@
 [![API Readiness](https://img.shields.io/badge/API%20STATUS-catalyst%20in%20dev-ffb000?style=for-the-badge&logo=zoho&logoColor=1b1230)](https://advisior-api-50049283067.development.catalystappsail.in/ready)
 [![WhatsApp Demo](https://img.shields.io/badge/WHATSAPP-twilio%20sandbox-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/14155238886?text=join%20firm-forget)
 [![Security Scan](https://img.shields.io/badge/GITLEAKS-0%20leaks-b8f04a?style=for-the-badge&logo=shield&logoColor=1b1230)](#security-privacy-and-resilience)
+[![License: MIT](https://img.shields.io/badge/LICENSE-MIT-19c7d9?style=for-the-badge)](#license)
 
 [Telemetry](#provider-telemetry) · [Capabilities](#platform-capabilities) · [Walkthrough](#application-walkthrough) · [Share Cards](#shareable-crop-summary-cards) · [Architecture](#system-architecture) · [Benchmarks](#evaluation-and-performance-benchmarks) · [Quick Start](#quick-start)
 
@@ -209,6 +210,12 @@ powershell -ExecutionPolicy Bypass -File scripts/verify_windows.ps1
 - **Product & Channels:** [`FEATURES.md`](docs/FEATURES.md) · [`PROVIDERS.md`](docs/PROVIDERS.md) · [`WHATSAPP.md`](docs/WHATSAPP.md) · [`WHATSAPP_TEST.md`](docs/WHATSAPP_TEST.md) · [`SATELLITE_SPIKE.md`](docs/SATELLITE_SPIKE.md) · [`PHONE_TESTING.md`](docs/PHONE_TESTING.md)
 - **Quality & ML:** [`TEST_RESULTS.md`](docs/TEST_RESULTS.md) · [`MODEL_CARD.md`](docs/MODEL_CARD.md) · [`ASK_EVAL.md`](docs/ASK_EVAL.md) · [`VOICE_REPORT.md`](docs/VOICE_REPORT.md) · [`DATA_SOURCES.md`](docs/DATA_SOURCES.md) · [`SIMULATION_AUDIT.md`](docs/SIMULATION_AUDIT.md) · [`KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 - **Ethics & Report:** [`ETHICS_AND_LIMITATIONS.md`](docs/ETHICS_AND_LIMITATIONS.md) · [`LICENSES.md`](docs/LICENSES.md) · [`USER_STUDY.md`](docs/USER_STUDY.md) · [`REPORT_NOTES.md`](docs/REPORT_NOTES.md) · [`DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
+
+---
+
+## License
+
+Code is MIT licensed. Data sources and APIs keep their own terms (see [docs/LICENSES.md](docs/LICENSES.md)). Crop recommendations are decision support; agronomy values are still under expert review and this is not professional advice.
 
 <br/>
 
