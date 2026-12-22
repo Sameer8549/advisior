@@ -12,11 +12,11 @@
 | **Service Name** | `advisior-api` (`43505000001133001`, Docker Archive protocol, port `9000`) |
 | **Development URL (Backend)** | `https://advisior-api-50049283067.development.catalystappsail.in` |
 | **Frontend URL (Cloudflare Pages)** | `https://advisior.pages.dev` *(preview: `https://0bfce8f1.advisior.pages.dev`, same-origin proxy → Development backend)* |
-| **Deployed Git SHA** | `74e921e` (`BUILD_TIME=2026-12-21T17:14:53Z`) |
-| **Image (`linux/amd64`)** | `advisior-backend:dev` (`sha256:1e1d1f7e918db8af75f50a681c38402cab7094286c64a96f0e688a7ce57eed4c`, `810,420,543` bytes) |
-| **Archive (outside repo)** | `C:\dev\advisior-backend-dev.tar` (`188,788,736` bytes / `180.0 MiB`) |
-| **Image Security Scans** | `FORBIDDEN_FILES=NONE`; `zricethezav/gitleaks` scanned `8.27 MB` (`/app`) → **`0` leaks found** |
-| **Upload Duration** | `10m 24s` (`catalyst deploy --only appsail:advisior-api --verbose`; transient Stratus slowdown) |
+| **Deployed Git SHA** | `19cc13a` (`BUILD_TIME=2026-12-22T02:19:37Z`) |
+| **Image (`linux/amd64`)** | `advisior-backend:dev` (`sha256:6475412c50c0e24f6f75f3ce881c29694e16088001a79bfd674a282c38123d68`, `810,426,798` bytes) |
+| **Archive (outside repo)** | `C:\dev\advisior-backend-dev.tar` (`188,797,952` bytes / `180.0 MiB`) |
+| **Image Security Scans** | `FORBIDDEN_FILES=NONE`; `zricethezav/gitleaks` scanned `8.28 MB` (`/app`) → **`0` leaks found** |
+| **Upload Duration** | `1m 36s` (`catalyst deploy --only appsail:advisior-api --verbose`) |
 | **Config File** | Secret-free [`catalyst.json`](../catalyst.json) (`.catalystrc` gitignored) |
 
 ## 2. App Execution Settings & Env Vars (Names Only)
@@ -61,7 +61,7 @@
 | `GET /v1/version` | **PASS** | `git_sha=f1bd6c8`, `build_time=2026-12-21T10:35:29Z`, `rules_version=2026.12.0-todo-verify` |
 | `GET /v1/crops` | **PASS** | `HTTP 200`, `count=8` |
 | `GET /v1/flags` | **PASS** | All 12 flags `False` |
-| WhatsApp OFF & unmounted | **PASS** | `/v1/config/public` → `enabled: false`; `/v1/whatsapp/webhook` → `404` |
+| WhatsApp (Twilio Sandbox demo, `19cc13a`) | **PASS** *(demo only)* | Opted in via `WHATSAPP_ALLOW_SANDBOX_IN_PROD=true` (default `false`) on Development only. Verified live (`2026-12-22T02:59Z`): `/ready` `200` (`catalyst_datastore_ok`, `0` WhatsApp warnings, `WHATSAPP_PHONE_HASH_SALT` set); `/v1/config/public` (backend & `pages.dev`) returns `enabled:true, mode:"sandbox", number:"14155238886", prefill:"join firm-forget"`; bad-signature `POST /v1/whatsapp/webhook` → `403`; invalid card token → `404`. *(Twilio Sandbox hard limit: 50 msgs/day, 72h join; approved sender still required for Catalyst Production.)* |
 | `GET /v1/debug/proxy-hops` (disabled) | **PASS** | Confirmed `HTTP 404` both initially and again after temporary check (`DEBUG_TOOLS=false`, `PROXY_DEBUG_TOKEN` deleted). |
 | Proxy-hop check (Wi-Fi + Phone Hotspot) | **PASS** *(with note)* | Clean requests returned `{"xff_count": 1, "forwarding_headers": ["x-forwarded-for"]}` on **both** Wi-Fi and Phone Hotspot (`TRUSTED_PROXY_COUNT=1`). **Security finding:** sending 2-entry and 3-entry spoofed `X-Forwarded-For` headers returned `xff_count: 2` and `3` verbatim (ZGS does not append real IP), so direct traffic to `*.catalystappsail.in` relies on the **Cloudflare Pages Function proxy** (`CF-Connecting-IP` overwrite) plus global daily provider budgets (`DAILY_BUDGET_*`). Hotspot burst hit `{200: 59, 429: 9}` (`Retry-After: 39 s` at `11:32:07Z`); follow-up Wi-Fi check returned `200` at `11:33:10Z` (`63 s` later, after the 39 s window rolled over). |
 | Persistent storage (`CatalystDataStoreAdapter`, `74e921e`) | **PASS** | Verified live (`2026-12-22T02:00Z`) on both Catalyst Dev and `https://advisior.pages.dev`: `/ready` `200` (`checks.persistence.status="ok"`, `probe_detail="catalyst_datastore_ok"`, `data_loss_risk=false`); `GET /v1/stats` `200` (`total_feedback: 0` → `1`); `POST /v1/feedback` `200` (`stored: true`, `id="fb_67c9946d67be"`); `pages.dev /v1/stats` `200` (`total_feedback: 1`, `average_rating: 5.0`); `pages.dev /v1/config/public` (`whatsapp.enabled: false`). *(Delete synthetic row `fb_67c9946d67be` in Data Store Console if clean zero stats are desired.)* |
