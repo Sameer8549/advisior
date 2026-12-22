@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 170" width="1200" height="170" role="img" aria-label="Advisior Animated Wave Footer">
+  <defs>
+    <linearGradient id="fgrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b1230"/>
+      <stop offset="100%" stop-color="#122723"/>
+    </linearGradient>
+    <linearGradient id="w1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffb000" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#c21555" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#19c7d9" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+
+  <clipPath id="fc">
+    <rect width="1200" height="170" rx="24"/>
+  </clipPath>
+
+  <g clip-path="url(#fc)">
+    <rect width="1200" height="170" fill="url(#fgrad)"/>
+
+    <!-- Flowing layered waves -->
+    <path fill="url(#w1)">
+      <animate attributeName="d" dur="8s" repeatCount="indefinite"
+        values="M0,115 C300,70 600,155 900,105 C1050,80 1125,100 1200,115 L1200,170 L0,170 Z;
+                M0,95 C300,145 600,75 900,125 C1050,150 1125,120 1200,95 L1200,170 L0,170 Z;
+                M0,115 C300,70 600,155 900,105 C1050,80 1125,100 1200,115 L1200,170 L0,170 Z"/>
+    </path>
+    <path fill="#b8f04a" fill-opacity="0.18">
+      <animate attributeName="d" dur="6.5s" repeatCount="indefinite"
+        values="M0,130 C280,155 560,95 880,135 C1040,155 1130,130 1200,130 L1200,170 L0,170 Z;
+                M0,140 C280,105 560,150 880,115 C1040,95 1130,125 1200,140 L1200,170 L0,170 Z;
+                M0,130 C280,155 560,95 880,135 C1040,155 1130,130 1200,130 L1200,170 L0,170 Z"/>
+    </path>
+
+    <g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+      <text x="600" y="64" font-size="22" font-weight="900" fill="#ffffff">
+        Built with care for Indian farmers · HKBK College of Engineering (ISE)
+      </text>
+      <text x="600" y="96" font-size="14" font-weight="600" fill="#d8d2e3">
+        Informational estimates only — verify sowing, market &amp; scheme decisions with your nearest ICAR KVK.
+      </text>
+      <text x="600" y="138" font-size="13" font-weight="800" fill="#b8f04a" letter-spacing="0.8">
+        ADVISIOR · REAL DATA · STRICT 5 LANGUAGES · PRIVACY FIRST
+      </text>
+    </g>
+  </g>
+</svg>
