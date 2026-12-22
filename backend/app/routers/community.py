@@ -71,6 +71,7 @@ async def share_text(
     rain: str = "medium",
     water: str = "rainfed",
     lang: LangCode = "en",
+    app_url: str = "",
 ) -> ShareTextResponse:
     """Return short localized share text paired with frontend Canvas image generation."""
     settings = getattr(request.app.state, "settings", None) or get_settings()
@@ -83,6 +84,7 @@ async def share_text(
         water=water,
         lang=lang,
         settings=settings,
+        app_url=app_url,
     )
 
 

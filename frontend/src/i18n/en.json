@@ -941,5 +941,22 @@
       "colStatus": "Clear pixels"
     }
   },
-  "soilTypicalNotMeasured": "Typical for this soil, not measured"
+  "soilTypicalNotMeasured": "Typical for this soil, not measured",
+  "shareCard": {
+    "shareImageAndLink": "Share card & link",
+    "downloadImage": "Save image (PNG)",
+    "copySummary": "Copy link & details",
+    "copied": "Copied with link!",
+    "whyTitle": "Why this crop fits",
+    "durationLabel": "Duration",
+    "waterLabel": "Water need",
+    "riskLabel": "Risk",
+    "mspLabel": "MSP",
+    "mandiLabel": "Mandi price",
+    "weatherLabel": "Forecast",
+    "soilTestLabel": "Soil test",
+    "openAppLabel": "Try on Crop Advisor",
+    "estimateNote": "Estimate only — confirm locally with your nearest KVK.",
+    "desktopTip": "Image downloaded — attach it in WhatsApp with your message."
+  }
 }

@@ -942,5 +942,22 @@
       "colStatus": "ಸ್ಪಷ್ಟ ಪಿಕ್ಸೆಲ್"
     }
   },
-  "soilTypicalNotMeasured": "ಈ ಮಣ್ಣಿಗೆ ಸಾಮಾನ್ಯ ವಿವರ, ಅಳತೆ ಮಾಡಿಲ್ಲ"
+  "soilTypicalNotMeasured": "ಈ ಮಣ್ಣಿಗೆ ಸಾಮಾನ್ಯ ವಿವರ, ಅಳತೆ ಮಾಡಿಲ್ಲ",
+  "shareCard": {
+    "shareImageAndLink": "ಕಾರ್ಡ್ ಮತ್ತು ಲಿಂಕ್ ಹಂಚಿಕೊಳ್ಳಿ",
+    "downloadImage": "ಚಿತ್ರ ಉಳಿಸಿ (PNG)",
+    "copySummary": "ಲಿಂಕ್ ಮತ್ತು ವಿವರ ನಕಲಿಸಿ",
+    "copied": "ಲಿಂಕ್‌ನೊಂದಿಗೆ ನಕಲಿಸಲಾಗಿದೆ!",
+    "whyTitle": "ಈ ಬೆಳೆ ಏಕೆ ಸೂಕ್ತ",
+    "durationLabel": "ಅವಧಿ",
+    "waterLabel": "ನೀರಿನ ಅಗತ್ಯ",
+    "riskLabel": "ಅಪಾಯ",
+    "mspLabel": "MSP",
+    "mandiLabel": "ಮಂಡಿ ದರ",
+    "weatherLabel": "ಹವಾಮಾನ",
+    "soilTestLabel": "ಮಣ್ಣು ಪರೀಕ್ಷೆ",
+    "openAppLabel": "ಕ್ರಾಪ್ ಅಡ್ವೈಸರ್ ತೆರೆಯಿರಿ",
+    "estimateNote": "ಅಂದಾಜು ಮಾತ್ರ — ಹತ್ತಿರದ KVK ನಲ್ಲಿ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+    "desktopTip": "ಚಿತ್ರ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ — WhatsApp ಸಂದೇಶದಲ್ಲಿ ಲಗತ್ತಿಸಿ."
+  }
 }

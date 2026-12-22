@@ -942,5 +942,22 @@
       "colStatus": "స్పష్టమైన పిక్సెల్స్"
     }
   },
-  "soilTypicalNotMeasured": "ఈ నేలకు సాధారణ విలువ, కొలవలేదు"
+  "soilTypicalNotMeasured": "ఈ నేలకు సాధారణ విలువ, కొలవలేదు",
+  "shareCard": {
+    "shareImageAndLink": "కార్డ్ & లింక్ పంచుకోండి",
+    "downloadImage": "చిత్రం సేవ్ చేయండి (PNG)",
+    "copySummary": "లింక్ & వివరాలు కాపీ చేయండి",
+    "copied": "లింక్‌తో కాపీ అయింది!",
+    "whyTitle": "ఈ పంట ఎందుకు అనుకూలం",
+    "durationLabel": "కాలవ్యవధి",
+    "waterLabel": "నీటి అవసరం",
+    "riskLabel": "ప్రమాదం",
+    "mspLabel": "MSP",
+    "mandiLabel": "మండి ధర",
+    "weatherLabel": "వాతావరణం",
+    "soilTestLabel": "మట్టి పరీక్ష",
+    "openAppLabel": "క్రాప్ అడ్వైజర్ తెరవండి",
+    "estimateNote": "అంచనా మాత్రమే — సమీప KVK వద్ద నిర్ధారించుకోండి.",
+    "desktopTip": "చిత్రం డౌన్‌లోడ్ అయింది — WhatsApp సందేశంతో జత చేయండి."
+  }
 }

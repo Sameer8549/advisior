@@ -2974,6 +2974,196 @@
   font-size: 8px;
 }
 
+.share-svg-source {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.share-preview-frame {
+  width: min(100%, 360px);
+  margin: 12px auto 16px;
+}
+
+.share-preview-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+}
+
+.share-card-rich {
+  width: min(100%, 360px);
+  aspect-ratio: auto;
+  padding: 16px;
+  margin: 12px auto 16px;
+  gap: 10px;
+  background: var(--sheet-surface);
+  color: var(--sheet-ink);
+  box-shadow: var(--hard-shadow);
+}
+
+.share-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.share-score-pill {
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.share-card-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.share-card-hero h3 {
+  margin: 2px 0;
+  font-size: 30px;
+  line-height: 1.05;
+  color: var(--sheet-ink);
+}
+
+.share-best-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sheet-muted);
+}
+
+.share-plant-badge {
+  flex: 0 0 84px;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.share-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.share-chip {
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--mist);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.share-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.share-metric-box {
+  padding: 8px;
+  background: var(--mist);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+
+.share-metric-box small {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.share-metric-box strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.share-live-strip {
+  padding: 8px 10px;
+  background: #effce8;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.share-live-row span {
+  font-weight: 800;
+  color: var(--paddy);
+}
+
+.share-card-footer {
+  padding: 8px 10px;
+  background: var(--ink);
+  color: var(--lime);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.share-secondary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.share-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 10px 12px;
+  background: var(--sheet-surface);
+  color: var(--sheet-ink);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 750;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.share-action-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.share-feedback-note {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #effce8;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: center;
+}
+
 .share-card {
   position: relative;
   display: flex;

@@ -942,5 +942,22 @@
       "colStatus": "साफ़ पिक्सेल"
     }
   },
-  "soilTypicalNotMeasured": "इस मिट्टी के लिए सामान्य, मापा नहीं गया"
+  "soilTypicalNotMeasured": "इस मिट्टी के लिए सामान्य, मापा नहीं गया",
+  "shareCard": {
+    "shareImageAndLink": "कार्ड और लिंक साझा करें",
+    "downloadImage": "इमेज सेव करें (PNG)",
+    "copySummary": "लिंक और विवरण कॉपी करें",
+    "copied": "लिंक सहित कॉपी हो गया!",
+    "whyTitle": "यह फसल क्यों सही है",
+    "durationLabel": "अवधि",
+    "waterLabel": "पानी की जरूरत",
+    "riskLabel": "जोखिम",
+    "mspLabel": "MSP",
+    "mandiLabel": "मंडी भाव",
+    "weatherLabel": "मौसम पूर्वानुमान",
+    "soilTestLabel": "मिट्टी जांच",
+    "openAppLabel": "क्रॉप एडवाइज़र खोलें",
+    "estimateNote": "केवल अनुमान — अपने नज़दीकी KVK से पुष्टि करें।",
+    "desktopTip": "इमेज डाउनलोड हो गई — WhatsApp संदेश में जोड़कर भेजें।"
+  }
 }

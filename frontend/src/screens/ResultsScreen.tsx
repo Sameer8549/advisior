@@ -730,8 +730,12 @@ export function ResultsScreen({
           <ShareSheet
             answers={answers}
             crop={crop}
+            insightsData={insightsQuery.data}
             locale={locale}
+            location={location}
             onClose={() => setShareOpen(false)}
+            soilTest={soilTest}
+            weatherData={weatherData}
             whatsappConfig={whatsappConfig}
           />
         )}

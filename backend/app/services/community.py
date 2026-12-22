@@ -52,6 +52,45 @@ _KVK_MESSAGES: dict[LangCode, str] = {
 }
 
 
+_OPTION_LABELS: dict[LangCode, dict[str, str]] = {
+    "en": {},
+    "kn": {
+        "black": "ಕಪ್ಪು", "red": "ಕೆಂಪು", "alluvial": "ಮೆಕ್ಕಲು", "sandy": "ಮರಳು",
+        "laterite": "ಲ್ಯಾಟರೈಟ್", "clay": "ಜೇಡಿ", "kharif": "ಮುಂಗಾರು (ಖರೀಫ್)",
+        "rabi": "ಹಿಂಗಾರು (ರಬಿ)", "zaid": "ಬೇಸಿಗೆ (ಜೈದ್)", "low": "ಕಡಿಮೆ",
+        "medium": "ಮಧ್ಯಮ", "high": "ಹೆಚ್ಚು", "rainfed": "ಮಳೆ ಆಧಾರಿತ",
+        "canal": "ಕಾಲುವೆ", "borewell": "ಕೊಳವೆಬಾವಿ", "drip": "ಹನಿ ನೀರಾವರಿ",
+        "mixed": "ಮಿಶ್ರ", "irrigated": "ನೀರಾವರಿ",
+    },
+    "hi": {
+        "black": "काली", "red": "लाल", "alluvial": "जलोढ़", "sandy": "रेतीली",
+        "laterite": "लैटेराइट", "clay": "चिकनी", "kharif": "खरीफ",
+        "rabi": "रबी", "zaid": "जायद", "low": "कम", "medium": "मध्यम",
+        "high": "अधिक", "rainfed": "वर्षा आधारित", "canal": "नहर",
+        "borewell": "बोरवेल", "drip": "ड्रिप", "mixed": "मिश्रित", "irrigated": "सिंचित",
+    },
+    "te": {
+        "black": "నల్లరేగడి", "red": "ఎర్ర", "alluvial": "ఒండ్రు", "sandy": "ఇసుక",
+        "laterite": "లాటరైట్", "clay": "బంకమట్టి", "kharif": "ఖరీఫ్",
+        "rabi": "రబీ", "zaid": "వేసవి", "low": "తక్కువ", "medium": "మధ్యస్థం",
+        "high": "ఎక్కువ", "rainfed": "వర్షాధారం", "canal": "కాలువ",
+        "borewell": "బోరుబావి", "drip": "డ్రిప్", "mixed": "మిశ్రమ", "irrigated": "నీటిపారుదల",
+    },
+    "ta": {
+        "black": "கரிசல்", "red": "செம்மண்", "alluvial": "வண்டல்", "sandy": "மணல்",
+        "laterite": "செம்புரை", "clay": "களிமண்", "kharif": "காரீப்",
+        "rabi": "ரபி", "zaid": "கோடை", "low": "குறைவு", "medium": "நடுத்தரம்",
+        "high": "அதிகம்", "rainfed": "மானாவாரி", "canal": "கால்வாய்",
+        "borewell": "ஆழ்துளை கிணறு", "drip": "சொட்டுநீர்", "mixed": "கலப்பு", "irrigated": "பாசனம்",
+    },
+}
+
+
+def _loc_opt(lang: LangCode, val: str) -> str:
+    key = val.strip().lower()
+    return _OPTION_LABELS.get(lang, {}).get(key, val)
+
+
 def build_share_text(
     *,
     crop_id: str,
@@ -62,6 +101,7 @@ def build_share_text(
     water: str,
     lang: LangCode,
     settings: Settings | None = None,
+    app_url: str = "",
 ) -> ShareTextResponse:
     """Return short localized share message paired with frontend Canvas image generation."""
     _ = settings
@@ -77,11 +117,14 @@ def build_share_text(
     text = tpl.format(
         crop=crop_name,
         fit=max(1, min(5, int(fit))),
-        soil=soil,
-        season=season,
-        rain=rain,
-        water=water,
+        soil=_loc_opt(lang, soil),
+        season=_loc_opt(lang, season),
+        rain=_loc_opt(lang, rain),
+        water=_loc_opt(lang, water),
     )
+    clean_url = app_url.strip()
+    if clean_url.startswith("https://") and len(clean_url) <= 200:
+        text = f"{text}\n{clean_url}"
     return ShareTextResponse(crop_id=cid, crop_name=crop_name, language=lang, text=text)
 
 

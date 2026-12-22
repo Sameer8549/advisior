@@ -942,5 +942,22 @@
       "colStatus": "தெளிவான பிக்சல்கள்"
     }
   },
-  "soilTypicalNotMeasured": "இந்த மண்ணிற்கு வழக்கமானது, அளவிடப்படவில்லை"
+  "soilTypicalNotMeasured": "இந்த மண்ணிற்கு வழக்கமானது, அளவிடப்படவில்லை",
+  "shareCard": {
+    "shareImageAndLink": "அட்டை & இணைப்பைப் பகிரவும்",
+    "downloadImage": "படத்தைச் சேமிக்கவும் (PNG)",
+    "copySummary": "இணைப்பு & விவரம் நகலெடு",
+    "copied": "இணைப்புடன் நகலெடுக்கப்பட்டது!",
+    "whyTitle": "இந்தப் பயிர் ஏன் பொருந்தும்",
+    "durationLabel": "கால அளவு",
+    "waterLabel": "நீர் தேவை",
+    "riskLabel": "அபாயம்",
+    "mspLabel": "MSP",
+    "mandiLabel": "சந்தை விலை",
+    "weatherLabel": "வானிலை",
+    "soilTestLabel": "மண் பரிசோதனை",
+    "openAppLabel": "கிராப் அட்வைசரைத் திறக்கவும்",
+    "estimateNote": "மதிப்பீடு மட்டுமே — அருகிலுள்ள KVK-இல் உறுதி செய்யவும்.",
+    "desktopTip": "படம் பதிவிறக்கம் செய்யப்பட்டது — WhatsApp செய்தியுடன் இணைக்கவும்."
+  }
 }

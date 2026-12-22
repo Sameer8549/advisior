@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { I18N_COPY, type Locale } from "../i18n";
 import {
   type AdvisorDaysResponse,
@@ -11,7 +11,6 @@ import {
   fetchInsights,
   fetchMandiPrices,
   fetchPlanner,
-  fetchShareText,
   fetchWeather,
   speakText,
 } from "../api/client";
@@ -29,6 +28,7 @@ import {
   type UiCropResult,
 } from "../engine/advisor";
 import { buildCompareRows } from "../engine/compareCrops";
+import { buildDynamicShareData, renderShareCardToBlob } from "../engine/shareCard";
 import {
   buildComputedWarnings,
   buildWhatIfHints,
@@ -478,82 +478,145 @@ export function ShareSheet({
   locale,
   crop,
   answers,
+  location,
+  weatherData,
+  insightsData,
+  soilTest,
   whatsappConfig,
   onClose,
 }: {
   locale: Locale;
   crop: UiCropResult;
   answers: Answers;
+  location?: FieldLocation | null;
+  weatherData?: WeatherResponse | null;
+  insightsData?: InsightsResponse | null;
+  soilTest?: SoilTest | null;
   whatsappConfig?: PublicWhatsAppConfig | null;
   onClose: () => void;
 }) {
   const t = I18N_COPY[locale];
+  const sc = t.shareCard;
   const waCopy = t.ux.whatsappSticky;
   const waChatUrl = buildWhatsAppChatUrl(whatsappConfig, waCopy.greeting);
-  const cropDisplay = crop.local[locale] || crop.name;
-  const send = async () => {
-    let message = t.shareMessageTemplate
-      .replace("{crop}", cropDisplay)
-      .replace("{fit}", crop.fit.toLowerCase())
-      .replace("{soil}", answers.soil)
-      .replace("{season}", answers.season)
-      .replace("{rain}", answers.rain)
-      .replace("{water}", answers.water);
-    try {
-      const fitNum = Math.max(1, Math.min(5, Math.round(crop.score || 4)));
-      const body = await fetchShareText({
-        cropId: crop.name.toLowerCase(),
-        fit: fitNum,
-        soil: answers.soil || "black",
-        season: answers.season || "kharif",
-        rain: answers.rain || "medium",
-        water: answers.water || "rainfed",
+  const plantRef = useRef<HTMLDivElement | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [cardBlob, setCardBlob] = useState<Blob | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [desktopTip, setDesktopTip] = useState(false);
+
+  const shareData = useMemo(
+    () =>
+      buildDynamicShareData({
         locale,
-      });
-      if (body.text) message = body.text;
-    } catch {
-      // Keep client-side localized template when offline.
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = 1080;
-    canvas.height = 1080;
-    const context = canvas.getContext("2d");
-    if (context) {
-      const styles = getComputedStyle(document.documentElement);
-      context.fillStyle = styles.getPropertyValue(
-        crop.name === "Tur" ? "--marigold" : crop.name === "Jowar" ? "--bougainvillea" : "--cyan",
+        crop,
+        answers,
+        location,
+        weatherData,
+        insightsData,
+        soilTest,
+      }),
+    [locale, crop, answers, location, weatherData, insightsData, soilTest],
+  );
+
+  useEffect(() => {
+    let active = true;
+    const render = async () => {
+      const svgEl = plantRef.current?.querySelector("svg") ?? null;
+      const rendered = await renderShareCardToBlob(
+        shareData,
+        t.appTitle,
+        t.bestCropMatch,
+        sc.whyTitle,
+        sc.openAppLabel,
+        svgEl,
       );
-      context.fillRect(0, 0, 1080, 1080);
-      context.fillStyle = styles.getPropertyValue("--ink");
-      context.font = "800 110px sans-serif";
-      context.fillText(crop.name, 90, 200);
-      context.font = "700 44px sans-serif";
-      context.fillText(crop.fit, 90, 290);
-      context.font = "500 38px sans-serif";
-      context.fillText(`${answers.soil} · ${answers.season}`, 90, 760);
-      context.fillText(`${answers.rain} rain · ${answers.water}`, 90, 820);
-      context.font = "700 42px sans-serif";
-      context.fillText(t.appTitle, 90, 960);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (
-        blob &&
-        navigator.share &&
-        navigator.canShare?.({
-          files: [new File([blob], `${crop.name}-crop-advisor.png`, { type: "image/png" })],
-        })
-      ) {
-        await navigator.share({
-          files: [new File([blob], `${crop.name}-crop-advisor.png`, { type: "image/png" })],
-          text: message,
-        });
-        return;
+      if (active && rendered) {
+        setCardBlob(rendered.blob);
+        setPreviewUrl(rendered.dataUrl);
       }
+    };
+    const timer = window.setTimeout(() => void render(), 40);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [shareData, t.appTitle, t.bestCropMatch, sc.whyTitle, sc.openAppLabel]);
+
+  const fileName = `${shareData.cropId || "crop"}-advisior-card.png`;
+
+  const triggerDownload = (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const ensureBlob = async (): Promise<Blob | null> => {
+    if (cardBlob) return cardBlob;
+    const svgEl = plantRef.current?.querySelector("svg") ?? null;
+    const rendered = await renderShareCardToBlob(
+      shareData,
+      t.appTitle,
+      t.bestCropMatch,
+      sc.whyTitle,
+      sc.openAppLabel,
+      svgEl,
+    );
+    if (rendered) {
+      setCardBlob(rendered.blob);
+      setPreviewUrl(rendered.dataUrl);
+      return rendered.blob;
+    }
+    return null;
+  };
+
+  const send = async () => {
+    const message = shareData.message;
+    const blob = await ensureBlob();
+    if (blob && typeof navigator !== "undefined" && navigator.share) {
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `${t.appTitle}: ${shareData.cropDisplay}`,
+            text: message,
+          });
+          return;
+        } catch {
+          // User cancelled or browser rejected file share; fall through to WhatsApp link.
+        }
+      }
+    }
+    if (blob) {
+      triggerDownload(blob);
+      setDesktopTip(true);
     }
     window.open(
       `https://wa.me/?text=${encodeURIComponent(message)}`,
       "_blank",
       "noopener,noreferrer",
     );
+  };
+
+  const downloadOnly = async () => {
+    const blob = await ensureBlob();
+    if (blob) triggerDownload(blob);
+  };
+
+  const copySummary = async () => {
+    try {
+      await navigator.clipboard.writeText(shareData.message);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Clipboard unavailable in restricted contexts.
+    }
   };
 
   return (
@@ -565,13 +628,8 @@ export function ShareSheet({
       sheetClass="share-sheet"
       title={t.shareYourMatch}
     >
-      <div className={`share-card ${crop.tone}`}>
-        <Logo label={t.appTitle} />
-        <div>
-          <span>{t.bestCropMatch}</span>
-          <h3>{cropDisplay}</h3>
-          <strong>{crop.fit}</strong>
-        </div>
+      {/* Hidden live CropPlant SVG serialized directly onto the downloadable 1080×1350 PNG */}
+      <div aria-hidden="true" className="share-svg-source" ref={plantRef}>
         <CropPlant
           cropId={normalizeCropId(crop.name)}
           day={getDefaultShowcaseDay(normalizeCropId(crop.name), "flowering")}
@@ -579,13 +637,100 @@ export function ShareSheet({
           size="md"
           stage="flowering"
         />
-        <p>
-          {answers.soil} · {answers.season} · {answers.rain} · {answers.water}
-        </p>
       </div>
+
+      {previewUrl ? (
+        <div className="share-preview-frame" data-testid="share-card-preview">
+          <img
+            alt={`${shareData.cropDisplay} — ${shareData.fitLabel} (${shareData.scoreOutOf5}/5)`}
+            className="share-preview-img"
+            src={previewUrl}
+          />
+        </div>
+      ) : (
+        <div className={`share-card share-card-rich ${crop.tone}`} data-testid="share-card-preview">
+          <div className="share-card-top">
+            <Logo label={t.appTitle} />
+            <span className="share-score-pill">
+              {shareData.scoreOutOf5}/5
+            </span>
+          </div>
+          <div className="share-card-hero">
+            <div>
+              <span className="share-best-label">{t.bestCropMatch}</span>
+              <h3>{shareData.cropDisplay}</h3>
+              <strong>{shareData.fitLabel}</strong>
+              {shareData.locationLabel && <small>{shareData.locationLabel}</small>}
+            </div>
+            <div className="share-plant-badge">
+              <CropPlant
+                cropId={normalizeCropId(crop.name)}
+                day={getDefaultShowcaseDay(normalizeCropId(crop.name), "flowering")}
+                locale={locale}
+                size="sm"
+                stage="flowering"
+              />
+            </div>
+          </div>
+          <div className="share-chip-row">
+            {shareData.fieldChips.map((chip) => (
+              <span className="share-chip" key={chip}>
+                {chip}
+              </span>
+            ))}
+          </div>
+          {shareData.metrics.length > 0 && (
+            <div className="share-metric-grid">
+              {shareData.metrics.slice(0, 3).map((m) => (
+                <div className="share-metric-box" key={m.label}>
+                  <small>{m.label}</small>
+                  <strong>{m.value}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+          {shareData.liveHighlights.length > 0 && (
+            <div className="share-live-strip">
+              {shareData.liveHighlights.slice(0, 3).map((h) => (
+                <div className="share-live-row" key={h.label}>
+                  <span>{h.label}:</span> <strong>{h.value}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="share-card-footer">
+            <span>{sc.openAppLabel} → {shareData.appHost}</span>
+          </div>
+        </div>
+      )}
+
       <PrimaryButton icon="share" onClick={send}>
-        {t.sendOnWhatsApp}
+        {sc.shareImageAndLink}
       </PrimaryButton>
+
+      <div className="share-secondary-actions">
+        <button
+          className="share-action-btn"
+          data-testid="share-download-png"
+          onClick={downloadOnly}
+          type="button"
+        >
+          <Icon name="download" size={18} />
+          <span>{sc.downloadImage}</span>
+        </button>
+        <button
+          className="share-action-btn"
+          data-testid="share-copy-summary"
+          onClick={copySummary}
+          type="button"
+        >
+          <Icon name={copied ? "check" : "share"} size={18} />
+          <span>{copied ? sc.copied : sc.copySummary}</span>
+        </button>
+      </div>
+
+      {desktopTip && <p className="share-feedback-note">{sc.desktopTip}</p>}
+
       {waChatUrl && (
         <a
           className="wa-share-chat-link"
