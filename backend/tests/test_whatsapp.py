@@ -1055,7 +1055,7 @@ def test_public_config_whatsapp_modes_and_production_safety(tmp_path: Path):
     with TestClient(create_app(cfg_sbx_empty)) as client:
         assert client.get("/v1/config/public").json()["whatsapp"]["enabled"] is False
 
-    # 4. Production backend MUST refuse to expose sandbox mode
+    # 4. Production backend MUST refuse to expose sandbox mode by default
     cfg_prod_sbx = cfg_sbx.model_copy(update={"APP_ENV": "production", "PERSISTENT_STORE_VERIFIED": True})
     with TestClient(create_app(cfg_prod_sbx)) as client:
         data = client.get("/v1/config/public").json()
@@ -1064,6 +1064,17 @@ def test_public_config_whatsapp_modes_and_production_safety(tmp_path: Path):
             "mode": "production",
             "number": "",
             "prefill": "",
+        }
+
+    # 4b. Explicit opt-in allows temporary sandbox demo on APP_ENV=production
+    cfg_prod_sbx_opt = cfg_prod_sbx.model_copy(update={"WHATSAPP_ALLOW_SANDBOX_IN_PROD": True})
+    with TestClient(create_app(cfg_prod_sbx_opt)) as client:
+        data = client.get("/v1/config/public").json()
+        assert data["whatsapp"] == {
+            "enabled": True,
+            "mode": "sandbox",
+            "number": "14155238886",
+            "prefill": "join demo-words",
         }
 
     # 5. Production mode with approved sender -> enabled + prefill "hi"

@@ -145,6 +145,7 @@ class Settings(BaseSettings):
     WHATSAPP_META_VERIFY_TOKEN: str = ""
     WHATSAPP_PUBLIC_NUMBER: str = ""
     WHATSAPP_SANDBOX: bool = False
+    WHATSAPP_ALLOW_SANDBOX_IN_PROD: bool = False
     WHATSAPP_SANDBOX_JOIN_PHRASE: str = ""
     WHATSAPP_MONTHLY_MESSAGE_CAP: int = Field(default=800, ge=1, le=100_000)
     WHATSAPP_WINDOW_HOURS: int = Field(default=24, ge=1, le=24)

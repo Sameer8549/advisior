@@ -18,8 +18,8 @@ _NON_DIGITS_RE = re.compile(r"\D+")
 def _build_public_whatsapp_config(settings: Settings) -> PublicWhatsAppConfig:
     """Derive non-secret public WhatsApp link config from backend settings."""
     mode = "sandbox" if settings.WHATSAPP_SANDBOX else "production"
-    # Never expose sandbox mode on a deployed production backend.
-    if settings.APP_ENV == "production" and mode == "sandbox":
+    # Never expose sandbox mode on a deployed production backend unless explicitly opted in for a demo.
+    if settings.APP_ENV == "production" and mode == "sandbox" and not settings.WHATSAPP_ALLOW_SANDBOX_IN_PROD:
         return PublicWhatsAppConfig(enabled=False, mode="production", number="", prefill="")
 
     digits = _NON_DIGITS_RE.sub("", settings.WHATSAPP_PUBLIC_NUMBER or "")
