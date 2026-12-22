@@ -1,111 +1,112 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-label="Advisior Platform Capabilities Grid">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 448" width="1200" height="448" role="img" aria-label="Advisior Platform Capabilities Grid">
   <defs>
-    <linearGradient id="bBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#140f24"/>
-      <stop offset="100%" stop-color="#1f1739"/>
-    </linearGradient>
-    <linearGradient id="gHero" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0b7a43"/>
-      <stop offset="100%" stop-color="#0e4f39"/>
-    </linearGradient>
-    <linearGradient id="gVoice" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#c21555"/>
-      <stop offset="100%" stop-color="#7c1042"/>
+    <linearGradient id="fbBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f6f4ff"/>
+      <stop offset="55%" stop-color="#fff9ef"/>
+      <stop offset="100%" stop-color="#effcf6"/>
     </linearGradient>
   </defs>
 
-  <rect width="1200" height="440" rx="28" fill="url(#bBg)" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+  <rect x="10" y="10" width="1182" height="430" rx="28" fill="#1b1230"/>
+  <rect x="2" y="2" width="1182" height="430" rx="28" fill="url(#fbBg)" stroke="#1b1230" stroke-width="4"/>
 
   <g font-family="Segoe UI, Inter, Arial, sans-serif">
-    <text x="36" y="46" font-size="22" font-weight="900" fill="#ffffff">Platform Capabilities — Real Data, Transparent Logic</text>
-    <rect x="970" y="22" width="194" height="30" rx="15" fill="rgba(184,240,74,0.14)" stroke="#b8f04a" stroke-width="1.4"/>
-    <text x="1067" y="41" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b8f04a" letter-spacing="0.6">NO MOCKS · NO PII</text>
+    <text x="36" y="48" font-size="22" font-weight="900" fill="#1b1230">Platform Capabilities — Real Data, Transparent Logic</text>
+    <rect x="960" y="22" width="192" height="32" rx="16" fill="#1b1230"/>
+    <text x="1056" y="42" text-anchor="middle" font-size="11.5" font-weight="900" fill="#b8f04a" letter-spacing="0.8">NO MOCKS · NO PII</text>
 
     <!-- Bento 1: Deterministic Crop Engine -->
-    <g transform="translate(36,70)">
-      <rect width="368" height="172" rx="22" fill="url(#gHero)" stroke="#b8f04a" stroke-width="1.8"/>
-      <text x="24" y="38" font-size="11.5" font-weight="800" fill="#b8f04a" letter-spacing="1">DETERMINISTIC ENGINE</text>
-      <text x="24" y="72" font-size="24" font-weight="900" fill="#ffffff">8 Crops · 35/35 Golden</text>
-      <text x="24" y="102" font-size="13.5" fill="#dcfce7">Soil · Season · Rainfall · Water source</text>
-      <text x="24" y="124" font-size="13.5" fill="#dcfce7">Tie-aware Compare sheet &amp; sowing windows</text>
-      <g transform="translate(24,142)" font-size="11" font-weight="800">
-        <rect width="102" height="22" rx="11" fill="#b8f04a"/>
+    <g transform="translate(36,74)">
+      <rect x="5" y="5" width="360" height="172" rx="22" fill="#1b1230"/>
+      <rect width="360" height="172" rx="22" fill="#0b7a43" stroke="#1b1230" stroke-width="3.5"/>
+      <text x="24" y="38" font-size="11.5" font-weight="900" fill="#b8f04a" letter-spacing="1">DETERMINISTIC ENGINE</text>
+      <text x="24" y="72" font-size="23.5" font-weight="900" fill="#ffffff">8 Crops · 35/35 Golden</text>
+      <text x="24" y="101" font-size="13.5" font-weight="600" fill="#dcfce7">Soil · Season · Rainfall · Water source</text>
+      <text x="24" y="123" font-size="13.5" font-weight="600" fill="#dcfce7">Tie-aware Compare sheet &amp; sowing windows</text>
+      <g transform="translate(24,139)" font-size="10.5" font-weight="900">
+        <rect width="102" height="22" rx="11" fill="#b8f04a" stroke="#1b1230" stroke-width="1.8"/>
         <text x="51" y="15" text-anchor="middle" fill="#1b1230">RULES-BASED</text>
-        <rect x="112" width="110" height="22" rx="11" fill="rgba(255,255,255,0.16)"/>
-        <text x="167" y="15" text-anchor="middle" fill="#ffffff">OFFLINE READY</text>
+        <rect x="112" width="110" height="22" rx="11" fill="#ffffff" stroke="#1b1230" stroke-width="1.8"/>
+        <text x="167" y="15" text-anchor="middle" fill="#1b1230">OFFLINE READY</text>
       </g>
     </g>
 
     <!-- Bento 2: Multilingual Voice AI -->
-    <g transform="translate(420,70)">
-      <rect width="368" height="172" rx="22" fill="url(#gVoice)" stroke="#ff8cb7" stroke-width="1.8"/>
-      <text x="24" y="38" font-size="11.5" font-weight="800" fill="#ffd1e1" letter-spacing="1">MULTILINGUAL VOICE AI</text>
-      <text x="24" y="72" font-size="24" font-weight="900" fill="#ffffff">Five Indian Languages</text>
-      <text x="24" y="102" font-size="13.5" fill="#ffe4ec">English · ಕನ್ನಡ · हिन्दी · తెలుగు · தமிழ்</text>
+    <g transform="translate(414,74)">
+      <rect x="5" y="5" width="360" height="172" rx="22" fill="#1b1230"/>
+      <rect width="360" height="172" rx="22" fill="#c21555" stroke="#1b1230" stroke-width="3.5"/>
+      <text x="24" y="38" font-size="11.5" font-weight="900" fill="#ffd9e6" letter-spacing="1">MULTILINGUAL VOICE AI</text>
+      <text x="24" y="72" font-size="23.5" font-weight="900" fill="#ffffff">Five Indian Languages</text>
+      <text x="24" y="101" font-size="13.5" font-weight="600" fill="#ffe8f0">English · ಕನ್ನಡ · हिन्दी · తెలుగు · தமிழ்</text>
       <g transform="translate(24,126)" fill="#b8f04a">
         <rect x="0" y="10" width="7" height="16" rx="3.5"><animate attributeName="height" values="10;26;10" dur="1.1s" repeatCount="indefinite"/><animate attributeName="y" values="14;6;14" dur="1.1s" repeatCount="indefinite"/></rect>
         <rect x="14" y="6" width="7" height="24" rx="3.5"><animate attributeName="height" values="24;10;24" dur="0.9s" repeatCount="indefinite"/><animate attributeName="y" values="6;14;6" dur="0.9s" repeatCount="indefinite"/></rect>
         <rect x="28" y="12" width="7" height="14" rx="3.5"><animate attributeName="height" values="12;30;12" dur="1.3s" repeatCount="indefinite"/><animate attributeName="y" values="12;3;12" dur="1.3s" repeatCount="indefinite"/></rect>
         <rect x="42" y="4" width="7" height="28" rx="3.5"><animate attributeName="height" values="28;8;28" dur="1.0s" repeatCount="indefinite"/><animate attributeName="y" values="4;14;4" dur="1.0s" repeatCount="indefinite"/></rect>
         <rect x="56" y="10" width="7" height="18" rx="3.5"><animate attributeName="height" values="14;26;14" dur="1.2s" repeatCount="indefinite"/><animate attributeName="y" values="11;5;11" dur="1.2s" repeatCount="indefinite"/></rect>
-        <text x="80" y="23" font-size="12.5" font-weight="700" fill="#ffe4ec">Sarvam → Gnani → Whisper</text>
+        <text x="80" y="23" font-size="12.5" font-weight="700" fill="#ffffff">Sarvam → Gnani → Whisper</text>
       </g>
     </g>
 
     <!-- Bento 3: Ask-the-Advisor SSE -->
-    <g transform="translate(804,70)">
-      <rect width="360" height="172" rx="22" fill="#2a204a" stroke="#19c7d9" stroke-width="1.8"/>
-      <text x="24" y="38" font-size="11.5" font-weight="800" fill="#19c7d9" letter-spacing="1">GROUNDED AI · SSE STREAM</text>
-      <text x="24" y="72" font-size="24" font-weight="900" fill="#ffffff">Ask the Advisor</text>
-      <text x="24" y="102" font-size="13.5" fill="#d8d2e3">First token ~1.3 s · 24-chunk KB</text>
-      <text x="24" y="124" font-size="13.5" fill="#d8d2e3">75/75 citations · 35/35 safe refusals</text>
-      <rect x="24" y="142" width="312" height="10" rx="5" fill="#1c1534"/>
-      <rect x="24" y="142" width="90" height="10" rx="5" fill="#19c7d9">
-        <animate attributeName="width" values="40;312;312;40" dur="3.8s" repeatCount="indefinite"/>
+    <g transform="translate(792,74)">
+      <rect x="5" y="5" width="356" height="172" rx="22" fill="#1b1230"/>
+      <rect width="356" height="172" rx="22" fill="#19c7d9" stroke="#1b1230" stroke-width="3.5"/>
+      <text x="24" y="38" font-size="11.5" font-weight="900" fill="#1b1230" letter-spacing="1">GROUNDED AI · SSE STREAM</text>
+      <text x="24" y="72" font-size="23.5" font-weight="900" fill="#1b1230">Ask the Advisor</text>
+      <text x="24" y="101" font-size="13.5" font-weight="700" fill="#1b1230">First token ~1.3 s · 24-chunk KB</text>
+      <text x="24" y="123" font-size="13.5" font-weight="700" fill="#1b1230">75/75 citations · 35/35 safe refusals</text>
+      <rect x="24" y="141" width="308" height="12" rx="6" fill="#ffffff" stroke="#1b1230" stroke-width="2"/>
+      <rect x="26" y="143" width="80" height="8" rx="4" fill="#1b1230">
+        <animate attributeName="width" values="36;304;304;36" dur="3.8s" repeatCount="indefinite"/>
       </rect>
     </g>
 
-    <!-- Bottom Row: 4 sleek cards with custom vector icons (zero OS emojis) -->
-    <g transform="translate(36,260)">
-      <rect width="272" height="148" rx="20" fill="#272017" stroke="#ffb000" stroke-width="1.6"/>
-      <rect x="22" y="20" width="32" height="32" rx="9" fill="rgba(255,176,0,0.18)"/>
-      <circle cx="38" cy="34" r="6" fill="none" stroke="#ffb000" stroke-width="2"/>
-      <path d="M30 43 H46" stroke="#ffb000" stroke-width="2" stroke-linecap="round"/>
-      <text x="66" y="42" font-size="17" font-weight="900" fill="#ffb000">Weather &amp; Rain</text>
-      <text x="22" y="78" font-size="13" fill="#f3e8d2">Open-Meteo 7-day forecast</text>
-      <text x="22" y="99" font-size="13" fill="#f3e8d2">+ 30-year archive with split</text>
-      <text x="22" y="120" font-size="13" fill="#f3e8d2">circuit breakers &amp; single-flight</text>
+    <!-- Bottom Row: 4 sleek light cards -->
+    <g transform="translate(36,264)">
+      <rect x="4" y="4" width="268" height="148" rx="20" fill="#1b1230"/>
+      <rect width="268" height="148" rx="20" fill="#fff8d6" stroke="#1b1230" stroke-width="3"/>
+      <rect x="20" y="20" width="34" height="34" rx="10" fill="#ffb000" stroke="#1b1230" stroke-width="2"/>
+      <circle cx="37" cy="35" r="6" fill="none" stroke="#1b1230" stroke-width="2"/>
+      <path d="M29 44 H45" stroke="#1b1230" stroke-width="2" stroke-linecap="round"/>
+      <text x="66" y="43" font-size="16.5" font-weight="900" fill="#1b1230">Weather &amp; Rain</text>
+      <text x="20" y="80" font-size="13" font-weight="600" fill="#463d54">Open-Meteo 7-day forecast</text>
+      <text x="20" y="101" font-size="13" font-weight="600" fill="#463d54">+ 30-year archive with split</text>
+      <text x="20" y="122" font-size="13" font-weight="600" fill="#463d54">circuit breakers &amp; single-flight</text>
     </g>
 
-    <g transform="translate(322,260)">
-      <rect width="272" height="148" rx="20" fill="#192836" stroke="#38bdf8" stroke-width="1.6"/>
-      <rect x="22" y="20" width="32" height="32" rx="9" fill="rgba(56,189,248,0.18)"/>
-      <path d="M30 43 L35 35 L40 39 L46 28" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <text x="66" y="42" font-size="17" font-weight="900" fill="#38bdf8">Mandi &amp; MSP</text>
-      <text x="22" y="78" font-size="13" fill="#e0f2fe">Live Agmarknet prices &amp;</text>
-      <text x="22" y="99" font-size="13" fill="#e0f2fe">official MSP/FRP history with</text>
-      <text x="22" y="120" font-size="13" fill="#e0f2fe">income comparison charts</text>
+    <g transform="translate(320,264)">
+      <rect x="4" y="4" width="268" height="148" rx="20" fill="#1b1230"/>
+      <rect width="268" height="148" rx="20" fill="#e6faff" stroke="#1b1230" stroke-width="3"/>
+      <rect x="20" y="20" width="34" height="34" rx="10" fill="#19c7d9" stroke="#1b1230" stroke-width="2"/>
+      <path d="M29 44 L34 36 L39 40 L45 29" fill="none" stroke="#1b1230" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="66" y="43" font-size="16.5" font-weight="900" fill="#1b1230">Mandi &amp; MSP</text>
+      <text x="20" y="80" font-size="13" font-weight="600" fill="#463d54">Live Agmarknet prices &amp;</text>
+      <text x="20" y="101" font-size="13" font-weight="600" fill="#463d54">official MSP/FRP history with</text>
+      <text x="20" y="122" font-size="13" font-weight="600" fill="#463d54">income comparison charts</text>
     </g>
 
-    <g transform="translate(608,260)">
-      <rect width="272" height="148" rx="20" fill="#2c1d33" stroke="#e879f9" stroke-width="1.6"/>
-      <rect x="22" y="20" width="32" height="32" rx="9" fill="rgba(232,121,249,0.18)"/>
-      <rect x="31" y="27" width="14" height="18" rx="2" fill="none" stroke="#e879f9" stroke-width="2"/>
-      <path d="M34 32 H42 M34 37 H42" stroke="#e879f9" stroke-width="1.8" stroke-linecap="round"/>
-      <text x="66" y="42" font-size="17" font-weight="900" fill="#e879f9">Soil Card OCR</text>
-      <text x="22" y="78" font-size="13" fill="#fae8ff">Reads N, P, K &amp; pH in memory</text>
-      <text x="22" y="99" font-size="13" fill="#fae8ff">(18 s timeout · manual review)</text>
-      <text x="22" y="120" font-size="13" fill="#fae8ff">Images are never persisted</text>
+    <g transform="translate(604,264)">
+      <rect x="4" y="4" width="268" height="148" rx="20" fill="#1b1230"/>
+      <rect width="268" height="148" rx="20" fill="#f3f0ff" stroke="#1b1230" stroke-width="3"/>
+      <rect x="20" y="20" width="34" height="34" rx="10" fill="#3a2fd8" stroke="#1b1230" stroke-width="2"/>
+      <rect x="30" y="28" width="14" height="18" rx="2" fill="none" stroke="#ffffff" stroke-width="2"/>
+      <path d="M33 33 H41 M33 38 H41" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="66" y="43" font-size="16.5" font-weight="900" fill="#1b1230">Soil Card OCR</text>
+      <text x="20" y="80" font-size="13" font-weight="600" fill="#463d54">Reads N, P, K &amp; pH in memory</text>
+      <text x="20" y="101" font-size="13" font-weight="600" fill="#463d54">(18 s timeout · manual review)</text>
+      <text x="20" y="122" font-size="13" font-weight="600" fill="#463d54">Images are never persisted</text>
     </g>
 
-    <g transform="translate(894,260)">
-      <rect width="270" height="148" rx="20" fill="#172c21" stroke="#4ade80" stroke-width="1.6"/>
-      <rect x="22" y="20" width="32" height="32" rx="9" fill="rgba(74,222,128,0.18)"/>
-      <path d="M29 30 H47 V41 H36 L30 45 V41 H29 Z" fill="none" stroke="#4ade80" stroke-width="2" stroke-linejoin="round"/>
-      <text x="66" y="42" font-size="17" font-weight="900" fill="#4ade80">WhatsApp &amp; Fields</text>
-      <text x="22" y="78" font-size="13" fill="#dcfce7">Twilio Sandbox (Demo) + Meta</text>
-      <text x="22" y="99" font-size="13" fill="#dcfce7">Signed PNG cards · My Fields</text>
-      <text x="22" y="120" font-size="13" fill="#dcfce7">12 Catalyst Data Store tables</text>
+    <g transform="translate(888,264)">
+      <rect x="4" y="4" width="260" height="148" rx="20" fill="#1b1230"/>
+      <rect width="260" height="148" rx="20" fill="#effce8" stroke="#1b1230" stroke-width="3"/>
+      <rect x="20" y="20" width="34" height="34" rx="10" fill="#b8f04a" stroke="#1b1230" stroke-width="2"/>
+      <path d="M28 31 H46 V42 H35 L29 46 V42 H28 Z" fill="none" stroke="#1b1230" stroke-width="2" stroke-linejoin="round"/>
+      <text x="66" y="43" font-size="16.5" font-weight="900" fill="#1b1230">WhatsApp &amp; Fields</text>
+      <text x="20" y="80" font-size="13" font-weight="600" fill="#463d54">Twilio Sandbox (Demo) + Meta</text>
+      <text x="20" y="101" font-size="13" font-weight="600" fill="#463d54">Signed PNG cards · My Fields</text>
+      <text x="20" y="122" font-size="13" font-weight="600" fill="#463d54">12 Catalyst Data Store tables</text>
     </g>
   </g>
 </svg>

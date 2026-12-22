@@ -17,16 +17,16 @@
     <rect width="238" height="30" rx="15" fill="#1b1230"/>
     <text x="119" y="19" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b8f04a" letter-spacing="0.9">CLIENT-SIDE PNG EXPORT</text>
 
-    <text x="0" y="84" font-size="38" font-weight="900" fill="#1b1230" letter-spacing="-1">
+    <text x="0" y="82" font-size="38" font-weight="900" fill="#1b1230" letter-spacing="-1">
       Dynamic Crop
     </text>
-    <text x="0" y="128" font-size="38" font-weight="900" fill="#c21555" letter-spacing="-1">
+    <text x="0" y="132" font-size="38" font-weight="900" fill="#c21555" letter-spacing="-1">
       Summary Cards
     </text>
-    <text x="0" y="172" font-size="16.5" font-weight="500" fill="#463d54">
+    <text x="0" y="176" font-size="16.5" font-weight="500" fill="#463d54">
       Generates a 1080×1350 PNG card directly on the device
     </text>
-    <text x="0" y="196" font-size="16.5" font-weight="500" fill="#463d54">
+    <text x="0" y="200" font-size="16.5" font-weight="500" fill="#463d54">
       with live market, weather, soil test &amp; deep app link.
     </text>
 
@@ -52,17 +52,17 @@
   <!-- Back Card: Tur (Kannada) -->
   <g transform="translate(656,78) rotate(-6)">
     <rect width="232" height="306" rx="22" fill="#ffffff" stroke="#1b1230" stroke-width="3.5" filter="url(#cardShad)"/>
-    <rect width="232" height="106" rx="18" fill="#ffb000" stroke="#1b1230" stroke-width="3.5"/>
-    <text x="18" y="32" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="900" fill="#1b1230">ADVISIOR</text>
-    <text x="18" y="74" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="29" font-weight="900" fill="#1b1230">ತೊಗರಿ</text>
-    <text x="18" y="96" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="800" fill="#1b1230">Tur · Fit 4/5</text>
-    <rect x="18" y="126" width="90" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
-    <text x="63" y="142" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">ಕಪ್ಪು ಮಣ್ಣು</text>
-    <rect x="116" y="126" width="96" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
-    <text x="164" y="142" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">ಮುಂಗಾರು</text>
-    <rect x="18" y="166" width="196" height="58" rx="12" fill="#effce8" stroke="#1b1230" stroke-width="2"/>
-    <text x="30" y="190" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#0b7a43">MSP / MANDI</text>
-    <text x="30" y="210" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#1b1230">Live snapshot attached</text>
+    <rect width="232" height="112" rx="18" fill="#ffb000" stroke="#1b1230" stroke-width="3.5"/>
+    <text x="18" y="26" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11" font-weight="900" fill="#1b1230">ADVISIOR</text>
+    <text x="18" y="68" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="26" font-weight="900" fill="#1b1230">ತೊಗರಿ</text>
+    <text x="18" y="99" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="800" fill="#1b1230">Tur · Fit 4/5</text>
+    <rect x="18" y="128" width="90" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
+    <text x="63" y="144" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">ಕಪ್ಪು ಮಣ್ಣು</text>
+    <rect x="116" y="128" width="96" height="24" rx="12" fill="#f6f4ff" stroke="#1b1230" stroke-width="2"/>
+    <text x="164" y="144" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#1b1230">ಮುಂಗಾರು</text>
+    <rect x="18" y="164" width="196" height="64" rx="12" fill="#effce8" stroke="#1b1230" stroke-width="2"/>
+    <text x="30" y="185" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="800" fill="#0b7a43">MSP / MANDI</text>
+    <text x="30" y="213" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#1b1230">Live snapshot</text>
     <rect x="18" y="244" width="196" height="38" rx="10" fill="#1b1230"/>
     <text x="116" y="268" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#b8f04a">advisior.pages.dev</text>
   </g>

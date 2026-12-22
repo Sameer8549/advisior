@@ -1,88 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 128" width="1200" height="128" role="img" aria-label="Live Provider Telemetry Pulse Strip">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 138" width="1200" height="138" role="img" aria-label="Live Provider Telemetry Pulse Strip">
   <defs>
-    <linearGradient id="stripBg" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#140e24"/>
-      <stop offset="50%" stop-color="#1e1738"/>
-      <stop offset="100%" stop-color="#13251e"/>
+    <linearGradient id="pStripBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f6f4ff"/>
+      <stop offset="50%" stop-color="#fff9ef"/>
+      <stop offset="100%" stop-color="#effcf6"/>
     </linearGradient>
-    <filter id="g" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="2.5" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
   </defs>
 
-  <rect width="1200" height="128" rx="22" fill="url(#stripBg)" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+  <rect x="8" y="8" width="1184" height="122" rx="22" fill="#1b1230"/>
+  <rect x="2" y="2" width="1184" height="122" rx="22" fill="url(#pStripBg)" stroke="#1b1230" stroke-width="4"/>
 
-  <!-- Subtle animated pulse rail across bottom -->
-  <line x1="28" y1="108" x2="1172" y2="108" stroke="rgba(184,240,74,0.18)" stroke-width="2"/>
-  <line x1="28" y1="108" x2="1172" y2="108" stroke="#b8f04a" stroke-width="2" stroke-dasharray="60 1100" stroke-linecap="round">
-    <animate attributeName="stroke-dashoffset" from="1160" to="-60" dur="3.6s" repeatCount="indefinite"/>
-  </line>
+  <!-- Subtle animated pulse line along bottom -->
+  <rect x="26" y="106" width="1136" height="4" rx="2" fill="rgba(27,18,48,0.12)"/>
+  <rect x="26" y="106" width="120" height="4" rx="2" fill="#0b7a43">
+    <animate attributeName="x" values="26;1042;26" dur="4.2s" repeatCount="indefinite"/>
+  </rect>
 
-  <g font-family="Segoe UI, Arial, sans-serif">
-    <!-- 1: Catalyst DS -->
+  <g font-family="Segoe UI, Inter, Arial, sans-serif">
     <g transform="translate(22,20)">
-      <rect width="180" height="72" rx="16" fill="rgba(255,176,0,0.09)" stroke="#ffb000" stroke-width="1.5"/>
-      <circle cx="20" cy="24" r="5" fill="#b8f04a" filter="url(#g)">
-        <animate attributeName="opacity" values="1;0.3;1" dur="1.7s" repeatCount="indefinite"/>
-      </circle>
-      <text x="32" y="29" font-size="13" font-weight="800" fill="#ffffff">Catalyst DS</text>
-      <text x="16" y="54" font-size="19" font-weight="900" fill="#ffb000">12 / 12 OK</text>
+      <rect x="3" y="3" width="176" height="72" rx="14" fill="#1b1230"/>
+      <rect width="176" height="72" rx="14" fill="#fff8d6" stroke="#1b1230" stroke-width="2.5"/>
+      <circle cx="18" cy="24" r="4.5" fill="#0b7a43"><animate attributeName="opacity" values="1;0.3;1" dur="1.7s" repeatCount="indefinite"/></circle>
+      <text x="30" y="29" font-size="12.5" font-weight="800" fill="#1b1230">Catalyst DS</text>
+      <text x="16" y="55" font-size="18.5" font-weight="900" fill="#1b1230">12 / 12 OK</text>
     </g>
 
-    <!-- 2: Sarvam -->
-    <g transform="translate(218,20)">
-      <rect width="180" height="72" rx="16" fill="rgba(194,21,85,0.12)" stroke="#ff7aa8" stroke-width="1.5"/>
-      <circle cx="20" cy="24" r="5" fill="#b8f04a" filter="url(#g)">
-        <animate attributeName="opacity" values="1;0.3;1" dur="1.9s" begin="0.2s" repeatCount="indefinite"/>
-      </circle>
-      <text x="32" y="29" font-size="13" font-weight="800" fill="#ffffff">Sarvam AI</text>
-      <text x="16" y="54" font-size="19" font-weight="900" fill="#ff7aa8">242 ms</text>
-      <path d="M116 54 L126 54 L132 42 L138 60 L144 48 L150 54 L164 54" fill="none" stroke="#ff7aa8" stroke-width="2" stroke-linecap="round"/>
+    <g transform="translate(214,20)">
+      <rect x="3" y="3" width="176" height="72" rx="14" fill="#1b1230"/>
+      <rect width="176" height="72" rx="14" fill="#ffe8f0" stroke="#1b1230" stroke-width="2.5"/>
+      <circle cx="18" cy="24" r="4.5" fill="#0b7a43"><animate attributeName="opacity" values="1;0.3;1" dur="1.9s" begin="0.2s" repeatCount="indefinite"/></circle>
+      <text x="30" y="29" font-size="12.5" font-weight="800" fill="#1b1230">Sarvam AI</text>
+      <text x="16" y="55" font-size="18.5" font-weight="900" fill="#c21555">242 ms</text>
+      <path d="M114 55 L123 55 L129 44 L135 60 L141 49 L147 55 L160 55" fill="none" stroke="#c21555" stroke-width="2" stroke-linecap="round"/>
     </g>
 
-    <!-- 3: Gnani -->
-    <g transform="translate(414,20)">
-      <rect width="180" height="72" rx="16" fill="rgba(192,132,252,0.11)" stroke="#c084fc" stroke-width="1.5"/>
-      <circle cx="20" cy="24" r="5" fill="#b8f04a" filter="url(#g)">
-        <animate attributeName="opacity" values="1;0.3;1" dur="1.6s" begin="0.4s" repeatCount="indefinite"/>
-      </circle>
-      <text x="32" y="29" font-size="13" font-weight="800" fill="#ffffff">Gnani Voice</text>
-      <text x="16" y="54" font-size="19" font-weight="900" fill="#c084fc">93 ms</text>
-      <path d="M116 54 L126 54 L132 40 L138 60 L144 50 L150 54 L164 54" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/>
+    <g transform="translate(406,20)">
+      <rect x="3" y="3" width="176" height="72" rx="14" fill="#1b1230"/>
+      <rect width="176" height="72" rx="14" fill="#f3f0ff" stroke="#1b1230" stroke-width="2.5"/>
+      <circle cx="18" cy="24" r="4.5" fill="#0b7a43"><animate attributeName="opacity" values="1;0.3;1" dur="1.6s" begin="0.4s" repeatCount="indefinite"/></circle>
+      <text x="30" y="29" font-size="12.5" font-weight="800" fill="#1b1230">Gnani Voice</text>
+      <text x="16" y="55" font-size="18.5" font-weight="900" fill="#3a2fd8">93 ms</text>
+      <path d="M114 55 L123 55 L129 42 L135 60 L141 51 L147 55 L160 55" fill="none" stroke="#3a2fd8" stroke-width="2" stroke-linecap="round"/>
     </g>
 
-    <!-- 4: Groq -->
-    <g transform="translate(610,20)">
-      <rect width="180" height="72" rx="16" fill="rgba(184,240,74,0.10)" stroke="#b8f04a" stroke-width="1.5"/>
-      <circle cx="20" cy="24" r="5" fill="#b8f04a" filter="url(#g)">
-        <animate attributeName="opacity" values="1;0.3;1" dur="1.4s" begin="0.6s" repeatCount="indefinite"/>
-      </circle>
-      <text x="32" y="29" font-size="13" font-weight="800" fill="#ffffff">Groq · 11 Models</text>
-      <text x="16" y="54" font-size="19" font-weight="900" fill="#b8f04a">276 ms</text>
-      <path d="M116 54 L126 54 L132 44 L138 58 L144 46 L150 54 L164 54" fill="none" stroke="#b8f04a" stroke-width="2" stroke-linecap="round"/>
+    <g transform="translate(598,20)">
+      <rect x="3" y="3" width="176" height="72" rx="14" fill="#1b1230"/>
+      <rect width="176" height="72" rx="14" fill="#effce8" stroke="#1b1230" stroke-width="2.5"/>
+      <circle cx="18" cy="24" r="4.5" fill="#0b7a43"><animate attributeName="opacity" values="1;0.3;1" dur="1.4s" begin="0.6s" repeatCount="indefinite"/></circle>
+      <text x="30" y="29" font-size="12.5" font-weight="800" fill="#1b1230">Groq · 11 Models</text>
+      <text x="16" y="55" font-size="18.5" font-weight="900" fill="#0b7a43">276 ms</text>
+      <path d="M114 55 L123 55 L129 45 L135 58 L141 47 L147 55 L160 55" fill="none" stroke="#0b7a43" stroke-width="2" stroke-linecap="round"/>
     </g>
 
-    <!-- 5: Open-Meteo -->
-    <g transform="translate(806,20)">
-      <rect width="180" height="72" rx="16" fill="rgba(25,199,217,0.10)" stroke="#19c7d9" stroke-width="1.5"/>
-      <circle cx="20" cy="24" r="5" fill="#b8f04a" filter="url(#g)">
-        <animate attributeName="opacity" values="1;0.3;1" dur="2.1s" begin="0.3s" repeatCount="indefinite"/>
-      </circle>
-      <text x="32" y="29" font-size="13" font-weight="800" fill="#ffffff">Open-Meteo</text>
-      <text x="16" y="54" font-size="19" font-weight="900" fill="#19c7d9">603 ms</text>
-      <path d="M116 54 L126 54 L132 46 L138 58 L144 42 L150 54 L164 54" fill="none" stroke="#19c7d9" stroke-width="2" stroke-linecap="round"/>
+    <g transform="translate(790,20)">
+      <rect x="3" y="3" width="176" height="72" rx="14" fill="#1b1230"/>
+      <rect width="176" height="72" rx="14" fill="#e6faff" stroke="#1b1230" stroke-width="2.5"/>
+      <circle cx="18" cy="24" r="4.5" fill="#0b7a43"><animate attributeName="opacity" values="1;0.3;1" dur="2.1s" begin="0.3s" repeatCount="indefinite"/></circle>
+      <text x="30" y="29" font-size="12.5" font-weight="800" fill="#1b1230">Open-Meteo</text>
+      <text x="16" y="55" font-size="18.5" font-weight="900" fill="#0369a1">603 ms</text>
+      <path d="M114 55 L123 55 L129 47 L135 59 L141 44 L147 55 L160 55" fill="none" stroke="#0369a1" stroke-width="2" stroke-linecap="round"/>
     </g>
 
-    <!-- 6: Agmarknet -->
-    <g transform="translate(1002,20)">
-      <rect width="176" height="72" rx="16" fill="rgba(11,122,67,0.18)" stroke="#4ade80" stroke-width="1.5"/>
-      <circle cx="20" cy="24" r="5" fill="#b8f04a" filter="url(#g)">
-        <animate attributeName="opacity" values="1;0.3;1" dur="2.3s" begin="0.5s" repeatCount="indefinite"/>
-      </circle>
-      <text x="32" y="29" font-size="13" font-weight="800" fill="#ffffff">Agmarknet</text>
-      <text x="16" y="54" font-size="19" font-weight="900" fill="#4ade80">872 ms</text>
-      <path d="M116 54 L124 54 L130 44 L136 59 L142 47 L148 54 L160 54" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+    <g transform="translate(982,20)">
+      <rect x="3" y="3" width="178" height="72" rx="14" fill="#1b1230"/>
+      <rect width="178" height="72" rx="14" fill="#ffffff" stroke="#1b1230" stroke-width="2.5"/>
+      <circle cx="18" cy="24" r="4.5" fill="#0b7a43"><animate attributeName="opacity" values="1;0.3;1" dur="2.3s" begin="0.5s" repeatCount="indefinite"/></circle>
+      <text x="30" y="29" font-size="12.5" font-weight="800" fill="#1b1230">Agmarknet</text>
+      <text x="16" y="55" font-size="18.5" font-weight="900" fill="#0b7a43">872 ms</text>
+      <path d="M114 55 L123 55 L129 45 L135 59 L141 48 L147 55 L160 55" fill="none" stroke="#0b7a43" stroke-width="2" stroke-linecap="round"/>
     </g>
   </g>
 </svg>
