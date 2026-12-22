@@ -2,6 +2,37 @@
 
 Advisior never mixes simulated values into production outputs and surfaces licence and provenance metadata on every `/v1/insights` response.
 
+## Project code license: MIT
+
+The original source code in this repository is licensed under the **MIT License** — see [`/LICENSE`](../LICENSE) (`Copyright (c) 2026 Abdul Sameer`).
+
+Root `package.json` and `frontend/package.json` declare `"license": "MIT"`. (`backend/pyproject.toml` contains only `pytest` and `ruff` tool settings with no `[project]` packaging table, so no packaging table was added solely for this.)
+
+## Not covered by the MIT license
+
+The MIT License applies **only** to original project source code. The items below keep their own licenses and terms of service:
+
+- **Open-Meteo** (Weather Forecast & ERA5/ERA5-Land Archive) — **CC BY 4.0**; public free API tier is **non-commercial** (see §1 below).
+- **`data.gov.in` & DES/UPAg Official Statistics** (Agmarknet mandi prices & APY crop yields) — **GODL-India** (see §§2–3 below).
+- **ICRISAT District Level Database (DLD)** — **CC BY 4.0** (see §4 below).
+- **ISRIC SoilGrids 2.0** (`backend/app/data/soil/soilgrids_india_v1.npz`) — **CC BY 4.0**, citation Poggio et al. (2021) (see §6 below).
+- **geoBoundaries India ADM2** — **ODbL 1.0** (see §7 below).
+- **Copernicus Sentinel-2 L2A & OpenFreeMap / OpenStreetMap** — Copernicus free/open terms & **ODbL 1.0** (see §8 below).
+- **External API Providers** (governed by each provider's current terms of service; zero API keys or outputs are relicensed under MIT):
+  - **Sarvam AI** (STT, TTS, Translate, Vision OCR) — https://docs.sarvam.ai/api/llms.txt
+  - **Gnani Vachana** (Indic STT/TTS backup) — https://docs.gnani.ai/
+  - **Groq Cloud** (LLM streaming, guard, Whisper STT) — https://console.groq.com/docs
+  - **Twilio** (WhatsApp Sandbox demo webhook & outbound messaging) — https://www.twilio.com/en-us/legal/tos
+  - **Meta WhatsApp Cloud API** (optional primary adapter) — https://developers.facebook.com/terms/
+- **Bundled Self-Hosted Fonts** (`@fontsource/anek-latin`, `@fontsource/anek-kannada`, `@fontsource/anek-devanagari`, `@fontsource/anek-tamil`, `@fontsource/anek-telugu`, all `v5.3.1`) — **SIL Open Font License 1.1 (`OFL-1.1`)** (Google Inc. / Ek Type). Redistributing fonts under OFL-1.1 is compatible with MIT code; do not sell standalone font files.
+- **Third-Party Software Dependencies** — see [`docs/THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+- **ML Model Training Datasets** (raw datasets are **not** committed to git):
+  - `backend/app/data/model.joblib` (legacy auxiliary scorer): trained on Kaggle **Crop Recommendation Dataset** (`https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset`, **Apache 2.0**). Never used when farmer `soil_test` is provided due to unit mismatch.
+  - `backend/app/data/season_risk_model.joblib` (display-only, `applied_to_ranking=false`): trained on `ml/data/season_risk_dataset.csv.gz`, derived from `data.gov.in` APY (**GODL-India**), `geoBoundaries IND ADM2` (**ODbL 1.0**), Open-Meteo ERA5 (**CC BY 4.0**, free tier non-commercial), and ISRIC SoilGrids 2.0 (**CC BY 4.0**).
+- **Agronomic advice disclaimer:** Crop recommendations are decision support; agronomy values marked `TODO-VERIFY` are still under expert review and this is not professional advice.
+
+## Third-Party Data Sources & Attributions
+
 ## 1. Open-Meteo (Weather Forecast & Historical Weather Archive)
 - **URL**: https://open-meteo.com/en/docs and https://open-meteo.com/en/docs/historical-weather-api
 - **Underlying Climate Data**: ECMWF / Copernicus Climate Change Service **ERA5** (~25 km grid) and **ERA5-Land** (~9 km / ~0.1° grid).
@@ -59,3 +90,21 @@ Advisior never mixes simulated values into production outputs and surfaces licen
 - **Basemap Vector Tiles**: **OpenFreeMap** (`https://openfreemap.org/`, style `https://tiles.openfreemap.org/styles/liberty`) powered by OpenStreetMap data.
   - **Licence**: **Open Data Commons Open Database License 1.0 (ODbL 1.0)** — visible attribution **`© OpenStreetMap contributors`** required on every map view.
   - **Policy**: Never calls `tile.openstreetmap.org` directly. Polygons drawn by farmers are stored strictly on-device (`localStorage`) and never stored in the backend database.
+
+## 9. Bundled Data & Asset Provenance Audit
+
+Every tracked asset under `backend/app/data/`, `docs/media/`, and `frontend/` (audited `2026-12-22`; raw ML datasets are **not** committed):
+
+| Path / Asset Group | Origin & Terms | Status |
+| :--- | :--- | :--- |
+| `backend/app/data/crops.json`, `day_advice.json`, `reasons.json`, `feature_flags.json`, `languages.json`, `synonyms/*.json`, `whatsapp_messages.json`, `kb_index.json`, `yield/district_aliases.json` | Original project files (MIT with repo code); agronomic thresholds carry `TODO-VERIFY` | Known |
+| `backend/app/data/yield/{cotton,groundnut,jowar,maize,ragi,rice,sugarcane,tur}.json`, `yield/manifest.json` | `data.gov.in` resource `35be999b-0208-4354-b557-f6ca9a5355de` (`GODL-India`) | Known |
+| `backend/app/data/soil/soilgrids_india_v1.{npz,meta.json}` | ISRIC SoilGrids 2.0 (`CC BY 4.0`, Poggio et al. 2021) | Known |
+| `backend/app/data/msp.json`, `msp_history.json`, `wpi_india.json`, `schemes.json`, `cost_of_cultivation.json` *(empty)*, `soil_test_thresholds.json`, `soil_profiles.json`, `soil_type_mapping.json` | Official GoI / ICAR / RBI / PIB / NRCS references (`TODO-VERIFY`, public government disclosures) | Known (`TODO-VERIFY`) |
+| `backend/app/data/model.joblib`, `model_meta.json` | Trained on Kaggle **Crop Recommendation Dataset** (`https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset`, **Apache 2.0**; raw CSV not committed) | Known |
+| `backend/app/data/season_risk_model.joblib`, `season_risk_meta.json` | Trained on `data.gov.in` APY (`GODL-India`) + `geoBoundaries IND ADM2` (`ODbL 1.0`) + **Open-Meteo ERA5 (`CC BY 4.0`, free tier non-commercial)** + SoilGrids 2.0 (`CC BY 4.0`) | **needs owner decision** *(commercial use of Open-Meteo free-tier derived weights)* |
+| `backend/app/data/karnataka_markets.json` | Listed as `"Approximate Karnataka district HQ coordinates"` (`TODO-VERIFY`); no upstream dataset URL/license cited | **needs owner decision** |
+| `docs/media/readme/*.svg` (9 animated SVGs), `docs/media/readme/app-walkthrough.gif` | Original project artwork generated from repo screenshots (MIT with repo code) | Known |
+| `docs/media/manifest.json` | References local/gitignored `advisior_demo_kn.webm` and `docs/media/screenshots/*.png` (not committed) | **needs owner decision** *(confirm local-only)* |
+| `frontend/src/components/plants/*` | 8 original folk-print botanical SVG crop illustrations & icons authored in Phase 12 (MIT) | Known |
+| `frontend/public/favicon.png` (`2,410` bytes) | Imported in initial Figma Make commit `7bacba2`; original generator/license not recorded | **needs owner decision** *(recommend replacing with original leaf-mark SVG/PNG)* |
