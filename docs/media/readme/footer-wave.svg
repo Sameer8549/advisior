@@ -1,47 +1,115 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 170" width="1200" height="170" role="img" aria-label="Advisior Animated Wave Footer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="1200" height="220" role="img" aria-label="Advisior Footer — Developed by Abdul Sameer">
   <defs>
-    <linearGradient id="fgrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1b1230"/>
-      <stop offset="100%" stop-color="#122723"/>
+    <linearGradient id="fBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#130e22"/>
+      <stop offset="55%" stop-color="#1c1535"/>
+      <stop offset="100%" stop-color="#0e2521"/>
     </linearGradient>
-    <linearGradient id="w1" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#ffb000" stop-opacity="0.45"/>
-      <stop offset="50%" stop-color="#c21555" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#19c7d9" stop-opacity="0.45"/>
+    <linearGradient id="topEdge" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffb000"/>
+      <stop offset="35%" stop-color="#c21555"/>
+      <stop offset="70%" stop-color="#19c7d9"/>
+      <stop offset="100%" stop-color="#b8f04a"/>
     </linearGradient>
+    <linearGradient id="waveA" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffb000" stop-opacity="0.24"/>
+      <stop offset="50%" stop-color="#c21555" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#19c7d9" stop-opacity="0.24"/>
+    </linearGradient>
+    <linearGradient id="waveB" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#19c7d9" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#b8f04a" stop-opacity="0.22"/>
+    </linearGradient>
+    <pattern id="fGrid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M 44 0 L 0 0 0 44" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1"/>
+    </pattern>
+    <filter id="fGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
 
-  <clipPath id="fc">
-    <rect width="1200" height="170" rx="24"/>
+  <clipPath id="footerClip">
+    <rect width="1200" height="220" rx="26"/>
   </clipPath>
 
-  <g clip-path="url(#fc)">
-    <rect width="1200" height="170" fill="url(#fgrad)"/>
+  <g clip-path="url(#footerClip)">
+    <rect width="1200" height="220" fill="url(#fBg)"/>
+    <rect width="1200" height="220" fill="url(#fGrid)"/>
 
-    <!-- Flowing layered waves -->
-    <path fill="url(#w1)">
-      <animate attributeName="d" dur="8s" repeatCount="indefinite"
-        values="M0,115 C300,70 600,155 900,105 C1050,80 1125,100 1200,115 L1200,170 L0,170 Z;
-                M0,95 C300,145 600,75 900,125 C1050,150 1125,120 1200,95 L1200,170 L0,170 Z;
-                M0,115 C300,70 600,155 900,105 C1050,80 1125,100 1200,115 L1200,170 L0,170 Z"/>
+    <!-- Flowing layered horizon waves -->
+    <path fill="url(#waveA)">
+      <animate attributeName="d" dur="9s" repeatCount="indefinite"
+        values="M0,152 C260,118 520,186 800,142 C980,114 1110,138 1200,150 L1200,220 L0,220 Z;
+                M0,138 C260,184 520,116 800,162 C980,186 1110,152 1200,136 L1200,220 L0,220 Z;
+                M0,152 C260,118 520,186 800,142 C980,114 1110,138 1200,150 L1200,220 L0,220 Z"/>
     </path>
-    <path fill="#b8f04a" fill-opacity="0.18">
-      <animate attributeName="d" dur="6.5s" repeatCount="indefinite"
-        values="M0,130 C280,155 560,95 880,135 C1040,155 1130,130 1200,130 L1200,170 L0,170 Z;
-                M0,140 C280,105 560,150 880,115 C1040,95 1130,125 1200,140 L1200,170 L0,170 Z;
-                M0,130 C280,155 560,95 880,135 C1040,155 1130,130 1200,130 L1200,170 L0,170 Z"/>
+    <path fill="url(#waveB)">
+      <animate attributeName="d" dur="7s" repeatCount="indefinite"
+        values="M0,168 C300,192 600,134 900,174 C1050,192 1140,166 1200,168 L1200,220 L0,220 Z;
+                M0,178 C300,142 600,190 900,154 C1050,136 1140,162 1200,174 L1200,220 L0,220 Z;
+                M0,168 C300,192 600,134 900,174 C1050,192 1140,166 1200,168 L1200,220 L0,220 Z"/>
     </path>
 
-    <g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
-      <text x="600" y="64" font-size="22" font-weight="900" fill="#ffffff">
-        Built with care for Indian farmers · HKBK College of Engineering (ISE)
-      </text>
-      <text x="600" y="96" font-size="14" font-weight="600" fill="#d8d2e3">
-        Informational estimates only — verify sowing, market &amp; scheme decisions with your nearest ICAR KVK.
-      </text>
-      <text x="600" y="138" font-size="13" font-weight="800" fill="#b8f04a" letter-spacing="0.8">
-        ADVISIOR · REAL DATA · STRICT 5 LANGUAGES · PRIVACY FIRST
-      </text>
+    <!-- Thin top gradient edge + outer hairline -->
+    <rect x="0" y="0" width="1200" height="4" fill="url(#topEdge)"/>
+    <rect x="0.75" y="0.75" width="1198.5" height="218.5" rx="26" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+
+    <!-- LEFT: Brand emblem + engineering statement -->
+    <g transform="translate(56,46)" font-family="Segoe UI, Inter, Arial, sans-serif">
+      <!-- Emblem mark -->
+      <rect width="58" height="58" rx="16" fill="rgba(11,122,67,0.28)" stroke="#b8f04a" stroke-width="1.8"/>
+      <path d="M29 44 V20" stroke="#b8f04a" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M29 30 C18 28 14 20 18 14 C26 13 30 20 29 30 Z" fill="#b8f04a"/>
+      <path d="M29 25 C40 23 44 15 40 10 C32 9 28 16 29 25 Z" fill="#19c7d9"/>
+
+      <g transform="translate(78,0)">
+        <text x="0" y="24" font-size="25" font-weight="900" fill="#ffffff" letter-spacing="-0.4">
+          Built with precision for Indian farmers
+        </text>
+        <text x="0" y="52" font-size="14" font-weight="500" fill="#c7c0d8">
+          Informational estimates only — verify sowing, market and scheme
+        </text>
+        <text x="0" y="72" font-size="14" font-weight="500" fill="#a89ec0">
+          decisions locally with your nearest ICAR Krishi Vigyan Kendra (KVK).
+        </text>
+      </g>
+    </g>
+
+    <!-- RIGHT: Glassmorphic Developer Credit Card -->
+    <g transform="translate(804,34)" font-family="Segoe UI, Inter, Arial, sans-serif">
+      <rect width="340" height="114" rx="20" fill="rgba(255,255,255,0.06)" stroke="rgba(184,240,74,0.45)" stroke-width="1.5"/>
+      <!-- Live dot -->
+      <circle cx="24" cy="24" r="4" fill="#b8f04a" filter="url(#fGlow)">
+        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite"/>
+      </circle>
+      <text x="36" y="28" font-size="11" font-weight="800" fill="#b8f04a" letter-spacing="1.4">DEVELOPER</text>
+
+      <!-- Vertical accent bar -->
+      <rect x="20" y="42" width="3.5" height="52" rx="2" fill="#19c7d9"/>
+
+      <text x="36" y="64" font-size="24" font-weight="900" fill="#ffffff" letter-spacing="-0.4">Abdul Sameer</text>
+      <text x="36" y="84" font-size="12" font-weight="600" fill="#b8b0cb">HKBK College of Engineering, Bengaluru · ISE</text>
+      <text x="36" y="101" font-size="11.5" font-weight="700" fill="#19c7d9">github.com/Sameer8549/advisior</text>
+    </g>
+
+    <!-- Subtle moving light line above bottom metadata -->
+    <line x1="56" y1="168" x2="1144" y2="168" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+    <line x1="56" y1="168" x2="1144" y2="168" stroke="#b8f04a" stroke-width="1.5" stroke-dasharray="90 1000" stroke-linecap="round">
+      <animate attributeName="stroke-dashoffset" from="1090" to="-90" dur="4.2s" repeatCount="indefinite"/>
+    </line>
+
+    <!-- Clean bottom metadata row -->
+    <g transform="translate(56,195)" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="800" fill="#e9ffcf" letter-spacing="1.1">
+      <text x="0" y="0">ADVISIOR</text>
+      <circle cx="88" cy="-4" r="2" fill="#ffb000"/>
+      <text x="104" y="0" fill="#d8d2e3">REAL DATA ONLY</text>
+      <circle cx="242" cy="-4" r="2" fill="#19c7d9"/>
+      <text x="258" y="0" fill="#d8d2e3">FIVE INDIAN LANGUAGES</text>
+      <circle cx="458" cy="-4" r="2" fill="#c21555"/>
+      <text x="474" y="0" fill="#d8d2e3">PRIVACY FIRST · ZERO PII</text>
+
+      <text x="1088" y="0" text-anchor="end" fill="#b8f04a">DESIGN &amp; ENGINEERING · ABDUL SAMEER</text>
     </g>
   </g>
 </svg>
