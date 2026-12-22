@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Advisior 4-Step Animated Farmer Flow">
+  <defs>
+    <linearGradient id="fbg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f6f4ff"/>
+      <stop offset="100%" stop-color="#eefbf6"/>
+    </linearGradient>
+    <filter id="dotGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <path id="flowRail" d="M 155 180 L 1045 180"/>
+  </defs>
+
+  <rect width="1200" height="360" rx="26" fill="url(#fbg)" stroke="#1b1230" stroke-width="5"/>
+
+  <text x="48" y="50" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="900" fill="#1b1230">
+    How Advisior Works — From Field Question to Shareable Plan
+  </text>
+  <text x="48" y="74" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#554b63">
+    Every crop match runs deterministic rules first — never LLM guessing — then adds live weather, mandi &amp; grounded Q&amp;A.
+  </text>
+
+  <!-- Animated connecting rail behind cards -->
+  <line x1="155" y1="196" x2="1045" y2="196" stroke="#1b1230" stroke-width="6" stroke-dasharray="14 10" stroke-opacity="0.22">
+    <animate attributeName="stroke-dashoffset" from="24" to="0" dur="1.2s" repeatCount="indefinite"/>
+  </line>
+  <circle r="9" fill="#0b7a43" filter="url(#dotGlow)">
+    <animateMotion dur="4.2s" repeatCount="indefinite" path="M 155 196 L 1045 196"/>
+  </circle>
+
+  <!-- Step 1 -->
+  <g transform="translate(48,108)">
+    <rect x="6" y="6" width="244" height="202" rx="22" fill="#1b1230"/>
+    <rect width="244" height="202" rx="22" fill="#ffb000" stroke="#1b1230" stroke-width="4"/>
+    <circle cx="38" cy="36" r="18" fill="#1b1230"/>
+    <text x="38" y="42" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="900" fill="#ffb000">1</text>
+    <text x="68" y="42" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="900" fill="#1b1230">Speak or Tap</text>
+    <g font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#1b1230">
+      <text x="22" y="86">• Pick 1 of 5 languages</text>
+      <text x="22" y="112">• Soil · Season · Rain · Water</text>
+      <text x="22" y="138">• Optional Soil Card photo</text>
+      <text x="22" y="164">• Voice note (Sarvam/Gnani)</text>
+    </g>
+    <!-- Mini pulsing mic bar -->
+    <g transform="translate(22,178)">
+      <rect x="0" y="0" width="200" height="8" rx="4" fill="rgba(27,18,48,0.2)"/>
+      <rect x="0" y="0" width="60" height="8" rx="4" fill="#1b1230">
+        <animate attributeName="width" values="40;180;70;200;40" dur="3.6s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+  </g>
+
+  <!-- Step 2 -->
+  <g transform="translate(334,108)">
+    <rect x="6" y="6" width="244" height="202" rx="22" fill="#1b1230"/>
+    <rect width="244" height="202" rx="22" fill="#19c7d9" stroke="#1b1230" stroke-width="4"/>
+    <circle cx="38" cy="36" r="18" fill="#1b1230"/>
+    <text x="38" y="42" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="900" fill="#19c7d9">2</text>
+    <text x="68" y="42" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="900" fill="#1b1230">Rank &amp; Enrich</text>
+    <g font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#1b1230">
+      <text x="22" y="86">• Transparent rules engine</text>
+      <text x="22" y="112">• Top 3 of 8 crops + ties</text>
+      <text x="22" y="138">• 7-day &amp; 30-yr weather</text>
+      <text x="22" y="164">• Agmarknet mandi + MSP</text>
+    </g>
+    <g transform="translate(22,178)">
+      <rect x="0" y="0" width="62" height="8" rx="4" fill="#1b1230"/>
+      <rect x="68" y="0" width="52" height="8" rx="4" fill="#1b1230" opacity="0.65">
+        <animate attributeName="opacity" values="0.3;1;0.3" dur="2.2s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="126" y="0" width="44" height="8" rx="4" fill="#1b1230" opacity="0.4">
+        <animate attributeName="opacity" values="0.2;0.9;0.2" dur="2.2s" begin="0.5s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+  </g>
+
+  <!-- Step 3 -->
+  <g transform="translate(620,108)">
+    <rect x="6" y="6" width="244" height="202" rx="22" fill="#1b1230"/>
+    <rect width="244" height="202" rx="22" fill="#c21555" stroke="#1b1230" stroke-width="4"/>
+    <circle cx="38" cy="36" r="18" fill="#ffffff"/>
+    <text x="38" y="42" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="900" fill="#c21555">3</text>
+    <text x="68" y="42" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="900" fill="#ffffff">Ask Safely</text>
+    <g font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#ffffff">
+      <text x="22" y="86">• Safety guard blocks</text>
+      <text x="32" y="108" font-size="12.5" fill="#ffd9e6">dosing / medical / loans</text>
+      <text x="22" y="136">• 24-chunk grounded KB</text>
+      <text x="22" y="162">• SSE stream (~1.3s 1st tok)</text>
+    </g>
+    <!-- Animated streaming token bar -->
+    <g transform="translate(22,178)">
+      <rect x="0" y="0" width="200" height="8" rx="4" fill="rgba(255,255,255,0.25)"/>
+      <rect x="0" y="0" width="30" height="8" rx="4" fill="#b8f04a">
+        <animate attributeName="width" values="20;200;200;20" dur="3.4s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+  </g>
+
+  <!-- Step 4 -->
+  <g transform="translate(906,108)">
+    <rect x="6" y="6" width="244" height="202" rx="22" fill="#1b1230"/>
+    <rect width="244" height="202" rx="22" fill="#b8f04a" stroke="#1b1230" stroke-width="4"/>
+    <circle cx="38" cy="36" r="18" fill="#1b1230"/>
+    <text x="38" y="42" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="900" fill="#b8f04a">4</text>
+    <text x="68" y="42" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="900" fill="#1b1230">Share &amp; Track</text>
+    <g font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#1b1230">
+      <text x="22" y="86">• 1080×1350 visual PNG</text>
+      <text x="22" y="112">• App link + live stats</text>
+      <text x="22" y="138">• WhatsApp Bot + Cards</text>
+      <text x="22" y="164">• Save to My Fields (.ics)</text>
+    </g>
+    <g transform="translate(22,178)">
+      <rect x="0" y="0" width="200" height="8" rx="4" fill="#1b1230" opacity="0.22"/>
+      <rect x="0" y="0" width="200" height="8" rx="4" fill="#0b7a43">
+        <animate attributeName="opacity" values="0.5;1;0.5" dur="2s" repeatCount="indefinite"/>
+      </rect>
+    </g>
+  </g>
+
+  <text x="48" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#554b63">
+    All estimates clearly show source + timestamp  ·  Zero audio, soil photos, or phone numbers stored
+  </text>
+</svg>
