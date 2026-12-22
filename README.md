@@ -5,13 +5,32 @@
 <br/><br/>
 
 [![Live Application](https://img.shields.io/badge/LIVE%20APP-advisior.pages.dev-0b7a43?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://advisior.pages.dev)
-[![API Readiness](https://img.shields.io/badge/API%20STATUS-catalyst%20in%20dev-ffb000?style=for-the-badge&logo=zoho&logoColor=1b1230)](https://advisior-api-50049283067.development.catalystappsail.in/ready)
-[![WhatsApp Demo](https://img.shields.io/badge/WHATSAPP-twilio%20sandbox-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/14155238886?text=join%20firm-forget)
+![API Environment](https://img.shields.io/badge/API-Zoho%20Catalyst%20India%20(Development)-ffb000?style=for-the-badge&logo=zoho&logoColor=1b1230)
 [![Security Scan](https://img.shields.io/badge/GITLEAKS-0%20leaks-b8f04a?style=for-the-badge&logo=shield&logoColor=1b1230)](#security-privacy-and-resilience)
 [![License: MIT](https://img.shields.io/badge/LICENSE-MIT-19c7d9?style=for-the-badge)](#license)
 
-[Telemetry](#provider-telemetry) · [Capabilities](#platform-capabilities) · [Walkthrough](#application-walkthrough) · [Share Cards](#shareable-crop-summary-cards) · [Architecture](#system-architecture) · [Benchmarks](#evaluation-and-performance-benchmarks) · [Quick Start](#quick-start)
+<br/>
 
+**API:** Zoho Catalyst India (Development) · **WhatsApp demo:** Twilio sandbox, available on request
+
+[Telemetry](#provider-telemetry) · [Stack &amp; APIs](#technologies-and-apis) · [Capabilities](#platform-capabilities) · [Walkthrough](#application-walkthrough) · [Share Cards](#shareable-crop-summary-cards) · [Architecture](#system-architecture) · [Benchmarks](#evaluation-and-performance-benchmarks) · [Quick Start](#quick-start)
+
+</div>
+
+---
+
+## Start Here
+
+- **What it is:** A voice-first, 5-language crop advisory PWA and FastAPI backend combining deterministic crop ranking, live weather and mandi prices, Soil Health Card OCR, grounded Ask-the-Advisor Q&A, and dynamic shareable summary cards.
+- **Who it is for:** Smallholder Indian farmers (plus reviewers and evaluators inspecting a transparent, zero-PII, real-data agricultural advisory architecture).
+- **What is verified and what is not:** Verified locally and on Catalyst India **Development** (`12/12` Data Store tables, `5/5` live provider probes, `35/35` golden rules, Ask SSE, and Lighthouse `99/100/100/91` in the `2026-12-19` snapshot). **Not** yet promoted to Production; agronomy values remain `TODO-VERIFY` pending expert review, and the WhatsApp demo uses a Twilio sandbox (available on request).
+
+---
+
+## Technologies and APIs
+
+<div align="center">
+  <img src="docs/media/readme/tech-stack-logos.svg" alt="Animated Logos of Technologies, Cloud Platforms and APIs Used in Advisior" width="100%" />
 </div>
 
 ---
@@ -91,7 +110,7 @@
 | <img src="docs/report_figures/model_validation_chart.svg" alt="Model Validation Chart" width="100%"/> | [`performance_latency_chart.svg`](docs/report_figures/performance_latency_chart.svg) · [`lighthouse_scores_chart.svg`](docs/report_figures/lighthouse_scores_chart.svg) · [`ask_eval_chart.svg`](docs/report_figures/ask_eval_chart.svg) · [`voice_accuracy_chart.svg`](docs/report_figures/voice_accuracy_chart.svg) |
 
 - **Season-Risk Model ([`docs/MODEL_CARD.md`](docs/MODEL_CARD.md)):** `hist_gradient_boosting` (`4,386` rows, `36` districts, `1997–2014`) did **not** beat both baselines in both LOYO and LDGO — kept strictly **display-only** (`applied_to_ranking=false`).
-- **Verification suite ([`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md)):** Mobile Lighthouse `perf=99, a11y=100, best-practices=100, seo=91`; `tsc`, `vitest`, `build`, `language scope`, `openapi types`, `no simulation` passed. A consolidated single-commit re-run of `ruff`, audits, Playwright matrix, and live pytest is tracked prior to Production promotion.
+- **Verification suite ([`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md) — historical snapshot `2026-12-19T23:06:06+05:30`):** Mobile Lighthouse `perf=99, a11y=100, best-practices=100, seo=91`; `tsc`, `vitest`, `build`, `language scope`, `openapi types`, and `no simulation` (`44` OpenAPI endpoints) passed. Earlier `ruff`, `pip-audit`, `pnpm audit`, Playwright, and live pytest failures are recorded honestly in that historical file and require a fresh consolidated `scripts/collect_results.py` re-run before Production promotion.
 - **3D Soil Cross-Section:** Removed by owner decision (`2026-12-20`); replaced by accessible soil-data panels.
 
 </details>
@@ -103,9 +122,9 @@
 | Layer | Target / URL | Status | Details |
 | :--- | :--- | :---: | :--- |
 | **Frontend PWA** | [`https://advisior.pages.dev`](https://advisior.pages.dev) | Live | React 19 + Vite 8 + Cloudflare Pages Functions (`CSP: connect-src 'self'`), dynamic `1080×1350` PNG Share Card |
-| **Backend API** | [`advisior-api` (Catalyst IN Dev)](https://advisior-api-50049283067.development.catalystappsail.in/ready) | Live | `linux/amd64` container (`19cc13a`, `1024 MB` RAM / `1024 MB` Disk / Port `9000`), `app.bootstrap` |
+| **Backend API** | Zoho Catalyst India (Development) | Live | `linux/amd64` container (`19cc13a`, `1024 MB` RAM / `1024 MB` Disk / Port `9000`), `app.bootstrap` |
 | **Persistent Store** | Zoho Catalyst Data Store (`dc=in`) | Live | **12/12 tables verified** (`catalyst_datastore_ok`), `POST /v1/feedback` → `stored: true`, `GET /v1/stats` → `200` |
-| **WhatsApp Channel** | Twilio Sandbox (`+1 415 523 8886`) | Demo | Opt-in `WHATSAPP_ALLOW_SANDBOX_IN_PROD=true` on Dev (`0` warnings, `403` bad sig, `404` bad card). 50 msgs/day cap, 72h join. |
+| **WhatsApp Channel** | WhatsApp demo: Twilio sandbox, available on request | Demo | Opt-in `WHATSAPP_ALLOW_SANDBOX_IN_PROD=true` on Dev (`0` warnings, `403` bad sig, `404` bad card). 50 msgs/day cap, 72h join. |
 | **Catalyst Production** | Not yet promoted | Pending | Requires approved WhatsApp sender, Production Data Store tables, and real Indian SHC scan check |
 
 ---

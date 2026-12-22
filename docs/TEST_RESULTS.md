@@ -1,5 +1,7 @@
 # Verification Results
 
+> **HISTORICAL SNAPSHOT (`2026-12-19T23:06:06+05:30`):** This file has **not** been regenerated on `HEAD`. Re-run `scripts/collect_results.py` on a clean commit before promoting to Production.
+
 - **Generated at**: `2026-12-19T23:06:06+05:30`
 - **Overall**: **NOT READY**
 - **Python**: `3.11.9`
