@@ -271,6 +271,19 @@ def check_openapi_types_drift() -> CheckResult:
     return CheckResult("openapi types", status, dur, summary, out)
 
 
+def check_license_script() -> CheckResult:
+    py_bin = venv_exe("python") or sys.executable
+    script = SCRIPTS_DIR / "check_license.py"
+    if not script.is_file():
+        return CheckResult(
+            "license", "BLOCKED", 0.0, "scripts/check_license.py missing"
+        )
+    rc, out, dur = run_cmd([py_bin, str(script)])
+    status = "PASS" if rc == 0 else "FAIL"
+    summary = out.splitlines()[-1] if out else f"Exit {rc}"
+    return CheckResult("license", status, dur, summary, out)
+
+
 def check_no_simulation_script() -> CheckResult:
     py_bin = venv_exe("python") or sys.executable
     script = SCRIPTS_DIR / "check_no_simulation.py"
@@ -659,6 +672,7 @@ def main() -> int:
         check_network_and_quotas,
         check_bootstrap_startup,
         check_language_scope_script,
+        check_license_script,
         check_openapi_types_drift,
         check_no_simulation_script,
         lambda: check_ruff(["check"], "ruff check"),
